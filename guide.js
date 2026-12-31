@@ -61,3 +61,86 @@ window.GUIDE = {
     ],
   },
 };
+
+/* Help rows for the feature screens (feat_*.js). Same row format as above: [screen name, plain text, screen id].
+   Each text says what the screen is for, who uses it, and three steps. Rows are added to the "weekly, monthly or yearly" list. */
+(function () {
+  var A = [ // admin only
+    ['Expenses', 'Record what the school spends (admin). 1) Add the expense with head, vendor and amount. 2) Pick cash or bank. 3) Check the total on the Cash book.', 'acc_expenses'],
+    ['Cash book', 'One day of money, income against expenses (admin). 1) Pick the day. 2) Check opening and closing cash. 3) Fix any wrong entry in Expenses.', 'acc_cashbook'],
+    ['Income and expense statement', 'A month at a glance (admin). 1) Pick the month. 2) Read surplus or deficit. 3) Download the CSV for the accountant.', 'acc_statement'],
+    ['Budgets', 'Limit what each expense head may spend (admin). 1) Pick the month. 2) Type a budget for each head. 3) Heads shown in red went over.', 'acc_budgets'],
+    ['Send centre', 'Message many parents at once (admin). 1) Pick a template. 2) Choose who gets it and check the preview. 3) Send.', 'alerts'],
+    ['Change log', 'See who changed what and when (admin). 1) Open the page. 2) Filter by person or date. 3) Read the list; it shows changes only.', 'audit'],
+    ['Timetable generator', 'Build the timetable automatically (admin). 1) Enter periods per subject for each class and when teachers are not free. 2) Press Generate and read the conflict list. 3) Publish.', 'autottable'],
+    ['Canteen', 'Menu, prices and child wallets (admin). 1) Set the menu and prices. 2) Top up a child. 3) Record a purchase or see the day sales.', 'canteen'],
+    ['ID cards', 'Print ID cards (admin). 1) Pick a class or all staff. 2) Check the preview. 3) Print; eight cards come on one A4 page.', 'cards_id'],
+    ['Exam datesheet', 'Make the exam datesheet (admin). 1) Pick exam and class. 2) Add each paper with date, time and room. 3) Print for the notice board.', 'cards_sheet'],
+    ['Admit cards and seating', 'Hall tickets and exam rooms (admin). 1) Add exam rooms. 2) Seat students automatically. 3) Print admit cards for a class.', 'cards_admit'],
+    ['Certificates', 'Issue bonafide, character, transfer and other certificates (admin). 1) Pick the student. 2) Pick the type. 3) Issue and print; it gets a serial number.', 'certs'],
+    ['Concessions and fines', 'Discounts and late fines (admin). 1) Add a concession for a student. 2) Set the late fine rule. 3) Check what one student owes.', 'concessions'],
+    ['Fee defaulters', 'Students with unpaid months (admin). 1) Open the page. 2) Read the list with guardian mobile. 3) Call or send reminders; download CSV if needed.', 'defaulters'],
+    ['Enquiries', 'Track parents asking about admission (admin). 1) Add the enquiry with a follow-up date. 2) Move it through the stages. 3) Convert it to an admission when they apply.', 'enquiry'],
+    ['Health records', 'Keep each child\'s health details (admin). 1) Open the student. 2) Add allergies, conditions and checkups. 3) Save; the nurse can look it up fast.', 'health'],
+    ['Hostel rooms', 'Set up the hostel (admin). 1) Add blocks, rooms and beds. 2) Set a monthly fee per room. 3) See how full the hostel is.', 'hostel-rooms'],
+    ['Hostel residents', 'Run the hostel day to day (admin). 1) Put a student in a bed or vacate. 2) Collect the monthly fee and print the receipt. 3) Use the visitor and leave logs.', 'hostel-residents'],
+    ['Insights', 'Charts on fees, attendance, students and admissions (admin). 1) Open the page. 2) Read the charts. 3) Click a chart title to go to that area.', 'insights'],
+    ['Student risk list', 'Students who need a call (admin). 1) Open the page. 2) Read why each is listed: low attendance, fees due, falling marks. 3) Call the parent.', 'riskList'],
+    ['Inventory', 'School stores and assets (admin). 1) Add items and vendors. 2) Record stock in and stock issued. 3) Items at or below reorder level are flagged.', 'inventory'],
+    ['Uniform and book shop', 'Sell uniform and books (admin). 1) Pick the student. 2) Add items; stock drops by itself. 3) Print the receipt.', 'inventory_shop'],
+    ['Promotion', 'End-of-year class change (admin). 1) Choose the class to move. 2) Mark those who repeat or leave and check the preview. 3) Apply; the latest run can be undone.', 'promotion'],
+    ['Alumni and leavers', 'Students who left (admin). 1) Open the list. 2) Check reason and date. 3) Print a transfer certificate.', 'alumni'],
+    ['Visitors', 'Gate register (admin). 1) Write the visitor in with badge number. 2) Tick them out when they leave. 3) Today shows who is inside now.', 'visitors'],
+    ['Staff attendance', 'Mark staff present, late or absent (admin). 1) Pick the day. 2) Mark each person, tick half day if needed. 3) Open the monthly sheet to review.', 'staffhr-att'],
+    ['Staff profile and appraisal', 'Staff records (admin). 1) Open a staff member. 2) Keep qualification, emergency contact, appraisal and increments. 3) Print the salary slip.', 'staffhr-profile'],
+    ['Transport fees', 'Bus fees (admin). 1) Set a monthly fee per stop. 2) Put students on a route and stop. 3) Collect the fee and print the receipt.', 'transportfees'],
+    ['Route sheets', 'Printable bus lists (admin). 1) Pick the bus. 2) Check stops and guardian mobiles. 3) Print one copy for the driver.', 'routesheets'],
+    ['Vehicle compliance', 'Bus papers and upkeep (admin). 1) Add insurance, fitness, permit, pollution and tax dates. 2) Add driver licences, services and fuel. 3) Red means expired or due soon.', 'vehicles'],
+  ];
+  var T = [ // admin and teacher
+    ['Calendar', 'School year at a glance (admin, teacher). 1) Open the month. 2) Admin adds holidays, exams, events and PTM. 3) Everyone reads what is coming.', 'calendar'],
+    ['Leave requests', 'Student leave asked by parents (admin, teacher). 1) Open pending requests. 2) Approve or reject. 3) Write a short remark the parent can read.', 'leave'],
+    ['Documents', 'Scanned documents for students and staff (admin, teacher). 1) Pick the person. 2) Upload PDF, JPG or PNG. 3) Open or delete later.', 'documents'],
+    ['Gallery', 'Photo albums (admin, teacher). 1) Create an album for the school or one class. 2) Add photos and captions. 3) Parents see it in their app.', 'gallery'],
+    ['Circulars', 'Written notices to parents (admin, teacher). 1) Write the circular and choose school or class. 2) Publish. 3) Watch how many parents pressed Read.', 'circulars'],
+    ['Pickup and gate passes', 'Child safety at leaving time (admin, teacher). 1) Keep the authorised pickup list. 2) At the gate check the 4-digit PIN. 3) Give an early-leave pass when needed.', 'pickup'],
+    ['Study material', 'Share notes and links (admin, teacher). 1) Pick class and subject. 2) Add the note or link. 3) Parents see it for their child.', 'learn_material'],
+    ['Behaviour and achievements', 'Record good work and concerns (admin, teacher). 1) Pick the student. 2) Choose praise or concern and add a note. 3) Parents see it.', 'learn_behaviour'],
+    ['Houses', 'House points (admin, teacher). 1) Award points with a reason. 2) Check the leaderboard. 3) Announce the winners.', 'learn_houses'],
+    ['Library desk', 'Issue and return books (admin, teacher). 1) Pick the student and book. 2) Issue; the due date comes from the rules. 3) Return and collect any fine.', 'library2'],
+    ['Library reports', 'Library numbers (admin, teacher). 1) Open the page. 2) See most read, overdue loans and fines. 3) Print barcode labels and member cards.', 'library2rep'],
+    ['PTM slots', 'Parent-teacher meetings (admin, teacher). 1) Admin sets date and hours. 2) Each class teacher gets slots. 3) Parents book from their app.', 'ptm'],
+    ['Quizzes', 'Multiple-choice quizzes (admin, teacher). 1) Press New quiz and add questions. 2) Set opens and closes. 3) Read results; marking is automatic.', 'quiz'],
+    ['Report cards', 'Print report cards (admin, teacher). 1) Pick exam and class. 2) Write a remark per child. 3) Print the card.', 'reportcard'],
+    ['Results analysis', 'How a class did (admin, teacher). 1) Pick exam and class. 2) Read toppers, subject averages and pass percentage. 3) Download the CSV.', 'resultsanalysis'],
+    ['Staff leave', 'Staff leave (admin, teacher). 1) Teacher applies for leave. 2) The principal approves or rejects. 3) Balances show days left.', 'staffleave'],
+    ['Substitutions', 'Cover for a teacher on leave (admin, teacher). 1) Open the day. 2) Pick a free teacher for each period. 3) Print the list for the staff room.', 'substitutions'],
+  ];
+  var P = [ // parent
+    ['Quizzes (parent)', 'Quizzes from your child\'s teachers (parent). 1) Open Quizzes. 2) Press Attempt while it is open; one try only. 3) See the score, and correct answers after it closes.', 'pquiz'],
+    ['Gallery (parent)', 'Photos from school (parent). 1) Open Gallery. 2) Pick an album. 3) View the photos.', 'pgallery'],
+    ['Circulars (parent)', 'Notices from the school (parent). 1) Open Circulars. 2) Read the circular. 3) Press Read so the school knows you saw it.', 'pcirculars'],
+  ];
+  function add(who, rows) { var g = window.GUIDE[who]; if (g && g.periodic) rows.forEach(function (r) { g.periodic.push(r); }); }
+  add('admin', A.concat(T)); add('teacher', T); add('parent', P);
+})();
+
+/* More feature rows (clubs, scholarships, surveys, syllabus and others). */
+(function () {
+  var A = [
+    ['Data export', 'Download your school data (admin). 1) Open Data export. 2) Pick what you want, for example students or fees. 3) Download the file.', 'dataexport'],
+    ['Scholarships', 'Scholarship schemes (admin). 1) Define a scheme. 2) Award it to a student and approve it. 3) Check the list and renewals due.', 'scholar'],
+    ['Fee installment plans', 'Split unpaid fees into dates (admin). 1) Pick the student and the amount. 2) Set the installment dates. 3) Tick each payment as it arrives; late ones show.', 'instplans'],
+    ['Surveys', 'Ask parents questions (admin). 1) Create a survey with rating, choice or text questions and a closing date. 2) Publish. 3) Read the added-up answers; names are hidden.', 'surveys'],
+    ['Feedback and complaints', 'Messages from parents (admin). 1) Open a message. 2) Set the status. 3) Write a reply the parent can read.', 'feedbackinbox'],
+  ];
+  var T = [
+    ['Clubs and sports', 'School clubs and teams (admin, teacher). 1) Create a club and add members. 2) Mark who came to each session. 3) Record competition results.', 'activities'],
+    ['Student 360', 'Everything about one child on a page (admin, teacher). 1) Search by name, admission number, parent mobile or class. 2) Open the student. 3) Read attendance, fees, marks and notes.', 'student360'],
+    ['Syllabus tracker', 'Chapters per class and subject (admin, teacher). 1) Pick class and subject. 2) Add chapters with the planned month. 3) Tick each done; teachers update their own subjects.', 'syllabus'],
+    ['Lesson plans', 'Plan lessons (admin, teacher). 1) Pick class, subject and date. 2) Write the plan. 3) Save and review it later.', 'lessonplans'],
+  ];
+  var P = [['Surveys and feedback (parent)', 'Answer the school\'s surveys and send feedback (parent). 1) Open Surveys and feedback. 2) Answer a survey once, before it closes. 3) Send a message or complaint and read the reply.', 'psurvey']];
+  function add(w, r) { var g = window.GUIDE[w]; if (g && g.periodic) r.forEach(function (x) { g.periodic.push(x); }); }
+  add('admin', A.concat(T)); add('teacher', T); add('parent', P);
+})();

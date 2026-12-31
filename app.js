@@ -518,7 +518,7 @@
   function route() {
     if (!me) return; let name = (location.hash || '#dashboard').slice(1); if (!V[name] || !allowed(name)) name = me.role === 'owner' ? 'platform' : me.role === 'parent' ? 'ptoday' : 'dashboard';
     $$('.side a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + name)); $('#modal').hidden = true;
-    const el = $('#view'); el.innerHTML = '<p class="muted">Loading...</p>';
+    const old = $('#view'); const el = old.cloneNode(false); old.replaceWith(el); el.innerHTML = '<p class="muted">Loading...</p>';
     V[name](el).catch((e) => { if (e && e.message !== 'Please sign in.') el.innerHTML = '<p class="err">Could not load this page. ' + esc(e.message) + '</p>'; });
   }
   function showLogin() { me = null; $('#shell').classList.add('hidden'); $('#login').classList.remove('hidden'); }

@@ -13,7 +13,7 @@ window.SCHOOL_PLUGINS = window.SCHOOL_PLUGINS || [];
   window.SCHOOL_PLUGINS.push({ id: 'acc_expenses', label: 'Expenses', roles: 'a', group: G, feature: 'accounts',
     view: async (el, { api, esc, toast, table, hint, money, $ }) => {
       el.innerHTML = '<h1>Expenses</h1>' + hint('<b>What this is for:</b> record what the school spends (rent, electricity, repairs and so on), keep the vendor list and petty cash. Salaries are not entered here: they come from Payroll.') +
-        '<div class="panel"><h2>New expense</h2><div class="bar"><label>Date<input id="ed" type="date"></label><label>Head<select id="eh"></select></label><label>Amount Rs<input id="ea" type="number" min="1" style="width:100px"></label><label>Paid to<input id="ep" maxlength="80" list="vl"></label><datalist id="vl"></datalist><label>Mode<select id="em">' + modeOpts(['Petty cash']) + '</select></label></div><div class="bar"><label>Bill number<input id="eb" maxlength="40" style="width:110px"></label><label>Note<input id="en" maxlength="200" style="width:220px"></label><label>Approved by<input id="eo" maxlength="60" style="width:130px"></label><button id="eg" type="button">Save expense</button></div></div>' +
+        '<div class="panel"><h2>New expense</h2><div class="bar"><label>Date<input id="ed" type="date"></label><label>Head<select id="eh"></select></label><label>Amount Rs<input id="ea" type="number" min="1" style="width:100px"></label><label>Paid to<input id="ep" maxlength="80" list="vl"></label><datalist id="vl"></datalist><label>Mode<select id="exm">' + modeOpts(['Petty cash']) + '</select></label></div><div class="bar"><label>Bill number<input id="eb" maxlength="40" style="width:110px"></label><label>Note<input id="en" maxlength="200" style="width:220px"></label><label>Approved by<input id="eo" maxlength="60" style="width:130px"></label><button id="eg" type="button">Save expense</button></div></div>' +
         '<div class="panel"><div class="bar"><label>Month<input id="fm" type="month"></label></div><div id="el"></div></div>' +
         '<div class="grid2"><div class="panel"><h2>Petty cash</h2><div id="pc"></div></div><div class="panel"><h2>Other income</h2><div class="bar"><label>Date<input id="id" type="date"></label><label>Source<input id="is" maxlength="80" style="width:150px"></label><label>Amount Rs<input id="ia" type="number" min="1" style="width:90px"></label><label>Mode<select id="im">' + modeOpts() + '</select></label><button id="ig" type="button">Add</button></div><div id="il"></div></div></div>' +
         '<div class="grid2"><div class="panel"><h2>Expense heads</h2><div class="bar"><input id="hn" maxlength="60" placeholder="New head"><button id="hg" type="button">Add head</button></div><div id="hl"></div></div><div class="panel"><h2>Vendors</h2><div class="bar"><input id="vn" maxlength="80" placeholder="Name"><input id="vm" maxlength="20" placeholder="Mobile" style="width:110px"><button id="vg" type="button">Add vendor</button></div><div id="vs"></div></div></div>';
@@ -24,7 +24,7 @@ window.SCHOOL_PLUGINS = window.SCHOOL_PLUGINS || [];
       async function pet() { const p = await api('GET', '/accounts/petty'); $('#pc').innerHTML = '<p>Petty cash in hand: <b>' + money(p.balance) + '</b></p><div class="bar"><label>Date<input id="pd" type="date" value="' + today() + '"></label><label>Type<select id="pk"><option value="topup">Top-up from cash</option><option value="spend">Spent</option></select></label><label>Rs<input id="pa" type="number" min="1" style="width:80px"></label><label>Note<input id="pn" maxlength="120" style="width:130px"></label><button id="pg" type="button">Save</button></div>' + (p.entries.length ? table(['Date', 'Type', 'Amount', 'Note'], p.entries.slice(0, 8).map((r) => '<tr><td>' + esc(r.day) + '</td><td>' + (r.kind === 'topup' ? 'Top-up' : 'Spent') + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.note || '') + '</td></tr>')) : ''); }
       async function inc() { const l = await api('GET', '/accounts/income'); $('#il').innerHTML = l.length ? table(['Date', 'Source', 'Amount', 'Mode', ''], l.slice(0, 8).map((r) => '<tr data-id="' + r.id + '"><td>' + esc(r.day) + '</td><td>' + esc(r.source) + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.mode) + '</td><td><button class="sec ix" type="button">Delete</button></td></tr>')) : '<p class="muted">No other income yet.</p>'; }
       const run = async (fn) => { try { await fn(); } catch (e) { /* api shows the message */ } };
-      $('#eg').addEventListener('click', () => run(async () => { await api('POST', '/accounts/expenses', { day: $('#ed').value, head_id: $('#eh').value, amount: $('#ea').value, paid_to: $('#ep').value, mode: $('#em').value, bill_no: $('#eb').value, note: $('#en').value, approved_by: $('#eo').value }); toast('Expense saved'); ['#ea', '#ep', '#eb', '#en'].forEach((i) => ($(i).value = '')); exps(); vendors(); }));
+      $('#eg').addEventListener('click', () => run(async () => { await api('POST', '/accounts/expenses', { day: $('#ed').value, head_id: $('#eh').value, amount: $('#ea').value, paid_to: $('#ep').value, mode: $('#exm').value, bill_no: $('#eb').value, note: $('#en').value, approved_by: $('#eo').value }); toast('Expense saved'); ['#ea', '#ep', '#eb', '#en'].forEach((i) => ($(i).value = '')); exps(); vendors(); }));
       $('#fm').addEventListener('change', exps);
       $('#el').addEventListener('click', (e) => run(async () => { const b = e.target.closest('.ex'); if (!b || !confirm('Delete this expense?')) return; await api('DELETE', '/accounts/expenses/' + b.closest('tr').dataset.id); exps(); }));
       $('#ig').addEventListener('click', () => run(async () => { await api('POST', '/accounts/income', { day: $('#id').value, source: $('#is').value, amount: $('#ia').value, mode: $('#im').value }); toast('Income added'); $('#is').value = ''; $('#ia').value = ''; inc(); }));
@@ -86,6 +86,112 @@ window.SCHOOL_PLUGINS = window.SCHOOL_PLUGINS || [];
       $('#bm').addEventListener('change', draw);
       $('#bl').addEventListener('click', async (e) => { const b = e.target.closest('.bs'); if (!b) return; const tr = b.closest('tr'); try { await api('PUT', '/accounts/budgets', { month: $('#bm').value, head_id: tr.dataset.id, amount: tr.querySelector('.bv').value }); toast('Budget saved'); draw(); } catch (er) { /* shown */ } });
       draw();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
+  const P = window.SCHOOL_PLUGINS;
+  P.push({ id: 'activities', label: 'Clubs and sports', roles: 'at', group: 'Academics', feature: 'activities',
+    view: async (el, { api, esc, toast, hint, todayIso, me, dl }) => {
+      let tab = 'clubs', staff = [], studs = [];
+      const stuOpts = (list) => '<option value="">Student</option>' + list.map((s) => '<option value="' + s.id + '">' + esc(s.class + ' - ' + s.roll + '. ' + s.name) + '</option>').join('');
+      const pct = (p, m) => (m ? Math.round(100 * p / m) + '%' : '-');
+      const fail = (e) => toast(e.message || 'Something went wrong');
+      async function init() {
+        studs = await api('GET', '/activities/students');
+        if (me.role === 'admin') staff = await api('GET', '/activities/staff');
+      }
+      function shell() {
+        el.innerHTML = '<h1>Clubs and sports</h1>' + hint('Run school clubs and sports teams, mark who came to each session, and record competition results.') +
+          '<div class="card">' + [['clubs', 'Clubs and sports'], ['events', 'Competitions'], ['history', 'Student history'], ['summary', 'Summary']].map((t) => '<button data-tab="' + t[0] + '"' + (t[0] === tab ? '' : ' class="sec"') + '>' + t[1] + '</button> ').join('') + '</div><div id="body"></div>';
+        el.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { tab = b.dataset.tab; shell(); draw(); });
+      }
+      const body = () => el.querySelector('#body');
+      const draw = () => ({ clubs: drawClubs, events: drawEvents, history: drawHistory, summary: drawSummary })[tab]().catch(fail);
+
+      async function drawClubs() {
+        const clubs = await api('GET', '/activities/clubs');
+        body().innerHTML = (me.role === 'admin' ? '<div class="card"><h3>New club or sport</h3><div class="row"><input id="cn" placeholder="Name" maxlength="80"><select id="ck"><option value="club">Club</option><option value="sport">Sport</option></select><select id="cs"><option value="">In-charge staff</option>' + staff.map((s) => '<option value="' + s.id + '">' + esc(s.name) + '</option>').join('') + '</select><input id="csch" placeholder="Schedule, e.g. Mon 3:30 pm" maxlength="120"><input id="cc" type="number" min="1" max="500" value="30" style="width:80px" title="Capacity"><button id="cadd">Add</button></div></div>' : '') +
+          '<div class="card"><table><tr><th>Name</th><th>Type</th><th>In-charge</th><th>Schedule</th><th>Enrolled</th><th>Sessions</th><th></th></tr>' + (clubs.length ? clubs.map((c) => '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.kind) + '</td><td>' + esc(c.in_charge || '-') + '</td><td>' + esc(c.schedule || '-') + '</td><td>' + c.members + ' / ' + c.capacity + '</td><td>' + c.sessions + '</td><td><button data-open="' + c.id + '">' + (c.can_manage ? 'Manage' : 'View') + '</button>' + (me.role === 'admin' ? ' <button class="sec" data-del="' + c.id + '">Delete</button>' : '') + '</td></tr>').join('') : '<tr><td colspan="7">No clubs yet.</td></tr>') + '</table></div><div id="detail"></div>';
+        const add = el.querySelector('#cadd');
+        if (add) add.onclick = async () => { try { await api('POST', '/activities/clubs', { name: el.querySelector('#cn').value, kind: el.querySelector('#ck').value, staff_id: +el.querySelector('#cs').value || null, schedule: el.querySelector('#csch').value, capacity: el.querySelector('#cc').value }); toast('Club added'); drawClubs(); } catch (e) { fail(e); } };
+        el.querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => { if (!confirm('Delete this club with its members and sessions?')) return; try { await api('DELETE', '/activities/clubs/' + b.dataset.del); drawClubs(); } catch (e) { fail(e); } });
+        el.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => openClub(clubs.find((c) => c.id === +b.dataset.open)));
+      }
+      async function openClub(c) {
+        const [mem, ses] = await Promise.all([api('GET', '/activities/clubs/' + c.id + '/members'), api('GET', '/activities/clubs/' + c.id + '/sessions')]);
+        const free = studs.filter((s) => !mem.some((m) => m.id === s.id));
+        const d = el.querySelector('#detail');
+        d.innerHTML = '<div class="card"><h3>' + esc(c.name) + '</h3><p>' + mem.length + ' of ' + c.capacity + ' places taken.</p>' +
+          (c.can_manage ? '<div class="row"><select id="es">' + stuOpts(free) + '</select><button id="eadd">Enrol</button></div>' : '') +
+          '<table><tr><th>Student</th><th>Class</th><th>Joined</th><th>Attendance</th><th></th></tr>' + (mem.length ? mem.map((m) => '<tr><td>' + esc(m.roll + '. ' + m.name) + '</td><td>' + esc(m.class) + '</td><td>' + esc(m.joined_on) + '</td><td>' + pct(m.present, m.marked) + ' (' + m.present + '/' + m.marked + ')</td><td>' + (c.can_manage ? '<button class="sec" data-wd="' + m.id + '">Withdraw</button>' : '') + '</td></tr>').join('') : '<tr><td colspan="5">Nobody enrolled yet.</td></tr>') + '</table></div>' +
+          '<div class="card"><h3>Sessions and attendance</h3>' + (c.can_manage ? '<div class="row"><input id="sd" type="date" value="' + todayIso() + '"><input id="st" placeholder="Topic or activity" maxlength="200"><button id="sadd">Add session</button></div>' : '') +
+          '<table><tr><th>Date</th><th>Topic</th><th>Present</th><th></th></tr>' + (ses.length ? ses.map((s) => '<tr><td>' + esc(s.day) + '</td><td>' + esc(s.topic || '-') + '</td><td>' + (s.marked ? s.present + ' / ' + s.marked : 'not marked') + '</td><td><button data-ses="' + s.id + '">' + (c.can_manage ? 'Mark attendance' : 'View') + '</button></td></tr>').join('') : '<tr><td colspan="4">No sessions yet.</td></tr>') + '</table><div id="roster"></div></div>';
+        const re = () => openClub(c);
+        const ea = d.querySelector('#eadd');
+        if (ea) ea.onclick = async () => { try { await api('POST', '/activities/clubs/' + c.id + '/enrol', { student_id: +d.querySelector('#es').value || null }); c.members++; re(); } catch (e) { fail(e); } };
+        d.querySelectorAll('[data-wd]').forEach((b) => b.onclick = async () => { if (!confirm('Withdraw this student?')) return; try { await api('DELETE', '/activities/clubs/' + c.id + '/members/' + b.dataset.wd); re(); } catch (e) { fail(e); } });
+        const sa = d.querySelector('#sadd');
+        if (sa) sa.onclick = async () => { try { await api('POST', '/activities/clubs/' + c.id + '/sessions', { day: d.querySelector('#sd').value, topic: d.querySelector('#st').value }); re(); } catch (e) { fail(e); } };
+        d.querySelectorAll('[data-ses]').forEach((b) => b.onclick = async () => {
+          try {
+            const s = await api('GET', '/activities/sessions/' + b.dataset.ses);
+            const r = d.querySelector('#roster');
+            r.innerHTML = '<h4>' + esc(s.day) + (s.topic ? ' - ' + esc(s.topic) : '') + '</h4>' + (s.roster.length ? '<table>' + s.roster.map((m) => '<tr><td>' + esc(m.class + ' - ' + m.roll + '. ' + m.name) + '</td><td><label><input type="checkbox" data-pr="' + m.id + '"' + (m.present ? ' checked' : '') + (s.can_manage ? '' : ' disabled') + '> Present</label></td></tr>').join('') + '</table>' + (s.can_manage ? '<button id="asave">Save attendance</button> <button class="sec" id="adel">Delete session</button>' : '') : '<p>Enrol students first.</p>');
+            const sv = r.querySelector('#asave');
+            if (sv) sv.onclick = async () => { try { await api('PUT', '/activities/sessions/' + s.id + '/attendance', { marks: [...r.querySelectorAll('[data-pr]')].map((x) => ({ student_id: +x.dataset.pr, present: x.checked })) }); toast('Attendance saved'); re(); } catch (e) { fail(e); } };
+            const dd = r.querySelector('#adel');
+            if (dd) dd.onclick = async () => { if (!confirm('Delete this session?')) return; try { await api('DELETE', '/activities/sessions/' + s.id); re(); } catch (e) { fail(e); } };
+          } catch (e) { fail(e); }
+        });
+      }
+
+      async function drawEvents() {
+        const [evs, clubs] = await Promise.all([api('GET', '/activities/events'), api('GET', '/activities/clubs')]);
+        const mine = clubs.filter((c) => c.can_manage);
+        body().innerHTML = (me.role === 'admin' || mine.length ? '<div class="card"><h3>New competition</h3><div class="row"><input id="vn" placeholder="Event name" maxlength="120"><input id="vd" type="date" value="' + todayIso() + '"><select id="vl"><option value="inter-house">Inter-house</option><option value="school">School</option><option value="district">District</option></select><select id="vc"><option value="">' + (me.role === 'admin' ? 'No club' : 'Club') + '</option>' + mine.map((c) => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join('') + '</select><button id="vadd">Add</button></div></div>' : '') +
+          '<div class="card"><table><tr><th>Date</th><th>Event</th><th>Level</th><th>Club</th><th>Participants</th><th>Certificates</th><th></th></tr>' + (evs.length ? evs.map((v) => '<tr><td>' + esc(v.day) + '</td><td>' + esc(v.name) + '</td><td>' + esc(v.level) + '</td><td>' + esc(v.club || '-') + '</td><td>' + v.participants + '</td><td>' + v.certificates + '</td><td><button data-ev="' + v.id + '">' + (v.can_manage ? 'Manage' : 'View') + '</button>' + (v.can_manage ? ' <button class="sec" data-vd="' + v.id + '">Delete</button>' : '') + '</td></tr>').join('') : '<tr><td colspan="7">No competitions yet.</td></tr>') + '</table></div><div id="detail"></div>';
+        const a = el.querySelector('#vadd');
+        if (a) a.onclick = async () => { try { await api('POST', '/activities/events', { name: el.querySelector('#vn').value, day: el.querySelector('#vd').value, level: el.querySelector('#vl').value, club_id: +el.querySelector('#vc').value || null }); toast('Competition added'); drawEvents(); } catch (e) { fail(e); } };
+        el.querySelectorAll('[data-vd]').forEach((b) => b.onclick = async () => { if (!confirm('Delete this competition and its results?')) return; try { await api('DELETE', '/activities/events/' + b.dataset.vd); drawEvents(); } catch (e) { fail(e); } });
+        el.querySelectorAll('[data-ev]').forEach((b) => b.onclick = () => openEvent(evs.find((v) => v.id === +b.dataset.ev)));
+      }
+      async function openEvent(v) {
+        const ps = await api('GET', '/activities/events/' + v.id + '/participants');
+        const free = studs.filter((s) => !ps.some((p) => p.id === s.id));
+        const d = el.querySelector('#detail'), ro = v.can_manage ? '' : ' disabled';
+        d.innerHTML = '<div class="card"><h3>' + esc(v.name) + ' (' + esc(v.level) + ', ' + esc(v.day) + ')</h3>' + (v.can_manage ? '<div class="row"><select id="ps">' + stuOpts(free) + '</select><button id="padd">Add participant</button></div>' : '') +
+          '<table><tr><th>Student</th><th>Class</th><th>Position</th><th>Result</th><th>Certificate issued</th><th></th></tr>' + (ps.length ? ps.map((p) => '<tr data-s="' + p.id + '"><td>' + esc(p.roll + '. ' + p.name) + '</td><td>' + esc(p.class) + '</td><td><input class="pp" type="number" min="1" max="999" style="width:70px" value="' + (p.position || '') + '"' + ro + '></td><td><input class="pr" maxlength="200" value="' + esc(p.result || '') + '"' + ro + '></td><td><input class="pc" type="checkbox"' + (p.certificate ? ' checked' : '') + ro + '></td><td>' + (v.can_manage ? '<button class="sv">Save</button> <button class="sec rm">Remove</button>' : '') + '</td></tr>').join('') : '<tr><td colspan="6">No participants yet.</td></tr>') + '</table></div>';
+        const pa = d.querySelector('#padd');
+        if (pa) pa.onclick = async () => { try { await api('POST', '/activities/events/' + v.id + '/participants', { student_id: +d.querySelector('#ps').value || null }); openEvent(v); } catch (e) { fail(e); } };
+        d.querySelectorAll('tr[data-s]').forEach((tr) => {
+          const sv = tr.querySelector('.sv'); if (!sv) return;
+          sv.onclick = async () => { try { await api('PUT', '/activities/events/' + v.id + '/participants/' + tr.dataset.s, { position: tr.querySelector('.pp').value === '' ? null : +tr.querySelector('.pp').value, result: tr.querySelector('.pr').value, certificate: tr.querySelector('.pc').checked }); toast('Saved'); } catch (e) { fail(e); } };
+          tr.querySelector('.rm').onclick = async () => { try { await api('DELETE', '/activities/events/' + v.id + '/participants/' + tr.dataset.s); openEvent(v); } catch (e) { fail(e); } };
+        });
+      }
+
+      async function drawHistory() {
+        body().innerHTML = '<div class="card"><div class="row"><select id="hs">' + stuOpts(studs) + '</select></div></div><div id="detail"></div>';
+        el.querySelector('#hs').onchange = async (e) => {
+          const d = el.querySelector('#detail'); if (!e.target.value) { d.innerHTML = ''; return; }
+          try {
+            const r = await api('GET', '/activities/student/' + e.target.value);
+            d.innerHTML = '<div class="card"><h3>' + esc(r.student.name) + ' (' + esc(r.student.class) + ')</h3><h4>Clubs and sports</h4><table><tr><th>Name</th><th>Type</th><th>Joined</th><th>Attendance</th></tr>' + (r.clubs.length ? r.clubs.map((c) => '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.kind) + '</td><td>' + esc(c.joined_on) + '</td><td>' + pct(c.present, c.marked) + '</td></tr>').join('') : '<tr><td colspan="4">None.</td></tr>') + '</table><h4>Competitions</h4><table><tr><th>Date</th><th>Event</th><th>Level</th><th>Position</th><th>Result</th><th>Certificate</th></tr>' + (r.events.length ? r.events.map((x) => '<tr><td>' + esc(x.day) + '</td><td>' + esc(x.name) + '</td><td>' + esc(x.level) + '</td><td>' + esc(x.position || '-') + '</td><td>' + esc(x.result || '-') + '</td><td>' + (x.certificate ? 'Issued' : 'No') + '</td></tr>').join('') : '<tr><td colspan="6">None.</td></tr>') + '</table></div>';
+          } catch (er) { fail(er); }
+        };
+      }
+
+      async function drawSummary() {
+        const s = await api('GET', '/activities/summary'), t = s.totals;
+        body().innerHTML = '<div class="card"><button id="csv">Download CSV</button></div><div class="card"><table><tr><th>Clubs and sports</th><th>Enrolments</th><th>Students involved</th><th>Competitions</th><th>Participations</th><th>First places</th><th>Podium finishes</th><th>Certificates</th></tr><tr><td>' + t.clubs + '</td><td>' + t.enrolments + '</td><td>' + t.students + '</td><td>' + t.events + '</td><td>' + t.participations + '</td><td>' + t.firsts + '</td><td>' + t.podiums + '</td><td>' + t.certificates + '</td></tr></table></div>' +
+          '<div class="card"><h3>By club</h3><table><tr><th>Name</th><th>In-charge</th><th>Enrolled</th><th>Capacity</th><th>Sessions</th></tr>' + s.clubs.map((c) => '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.in_charge || '-') + '</td><td>' + c.members + '</td><td>' + c.capacity + '</td><td>' + c.sessions + '</td></tr>').join('') + '</table></div>' +
+          '<div class="card"><h3>By level</h3><table><tr><th>Level</th><th>Events</th><th>Participants</th><th>Podiums</th></tr>' + s.levels.map((l) => '<tr><td>' + esc(l.level) + '</td><td>' + l.events + '</td><td>' + l.participants + '</td><td>' + l.podiums + '</td></tr>').join('') + '</table></div>';
+        el.querySelector('#csv').onclick = () => dl('/activities/summary.csv');
+      }
+      await init(); shell(); draw();
     } });
 })();
 
@@ -206,7 +312,7 @@ window.SCHOOL_PLUGINS.push({ id: 'audit', label: 'Change log', roles: 'a', group
           const cls = setup.classes.filter((c) => d.draft.class_ids.includes(c.id)), tch = [...new Map(d.rows.filter((x) => x.staff_id).map((x) => [x.staff_id, x.teacher])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
           h += '<div class="at-two"><div class="panel"><h2>Class view</h2><label>Class<select id="vc">' + cls.map((c) => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join('') + '</select></label><div id="vcg"></div></div><div class="panel"><h2>Teacher view</h2><label>Teacher<select id="vt">' + tch.map((t) => '<option value="' + t[0] + '">' + esc(t[1]) + '</option>').join('') + '</select></label><div id="vtg"></div></div></div>';
         }
-        h += '<div class="panel"><h2>Published history</h2>' + (pubs.length ? table(['When', 'By', 'Classes', 'Status', ''], pubs.map((p) => '<tr><td>' + esc(p.at) + '</td><td>' + esc(p.published_by || '') + '</td><td>' + p.classes + '</td><td>' + (p.restored ? 'Restored' : 'Live') + '</td><td>' + (p.restored ? '' : '<button type="button" class="sec rs" data-id="' + p.id + '">Restore the replaced timetable</button>') + '</td></tr>')) : '<p class="muted">Nothing published yet.</p>') + '</div>';
+        h += '<div class="panel"><h2>Published history</h2>' + (pubs.length ? table(['When', 'By', 'Classes', 'Status', ''], pubs.map((p, ix) => '<tr><td>' + esc(p.at) + '</td><td>' + esc(p.published_by || '') + '</td><td>' + p.classes + '</td><td>' + (p.restored ? 'Restored' : ix === 0 ? 'Live' : 'Replaced later') + '</td><td>' + (p.restored ? '' : '<button type="button" class="sec rs" data-id="' + p.id + '">Restore the replaced timetable</button>') + '</td></tr>')) : '<p class="muted">Nothing published yet.</p>') + '</div>';
         body.innerHTML = h;
         const L = lessonIdx();
         const grid = (cells, label) => table(['Day'].concat(L.map((p) => esc(setup.cfg.periods[p].name))), setup.cfg.days.map((dd) => '<tr><td><b>' + DN[dd] + '</b></td>' + L.map((p) => { const c = cells[dd + ':' + p]; return '<td class="at-cell">' + (c ? esc(c[0]) + '<small>' + esc(c[1] || '') + '</small>' : '-') + '</td>'; }).join('') + '</tr>'));
@@ -465,11 +571,50 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
     } });
   window.SCHOOL_PLUGINS.push({ id: 'defaulters', label: 'Fee defaulters', roles: 'a', group: 'Money and reports', feature: 'concessions',
     view: async (el, { api, esc, table, hint, money, $, dl }) => {
-      el.innerHTML = '<h1>Fee defaulters</h1>' + hint('<b>What this is for:</b> students with unpaid months, after concessions and late fines, with the guardian mobile for follow-up. Download the list as a CSV file.') + '<div class="panel"><div class="bar"><label>Months due at least<input id="mn" type="number" min="1" max="24" value="2" style="width:70px"></label><button id="go" type="button">Show</button><button id="cv" class="sec" type="button">Download CSV</button></div><div id="out"></div></div>';
-      async function draw() { const l = await api('GET', '/concessions/defaulters?min=' + $('#mn').value); $('#out').innerHTML = l.length ? '<p class="muted">' + l.length + ' student(s), total due ' + money(l.reduce((a, s) => a + s.net, 0)) + '</p>' + table(['Student', 'Class', 'Months', 'Fee', 'Concession', 'Late fine', 'Amount due', 'Guardian', 'Mobile'], l.map((s) => '<tr><td>' + esc(s.name) + '</td><td>' + esc(s.class) + '</td><td>' + s.months + '</td><td>' + money(s.gross) + '</td><td>- ' + money(s.concession) + '</td><td>+ ' + money(s.fine) + '</td><td><b>' + money(s.net) + '</b></td><td>' + esc(s.guardian) + '</td><td>' + esc(s.mobile) + '</td></tr>')) : '<p class="muted">No defaulters.</p>'; }
+      el.innerHTML = '<h1>Fee defaulters</h1>' + hint('<b>What this is for:</b> students with unpaid months, after concessions and late fines, with the guardian mobile for follow-up. Download the list as a CSV file.') + '<div class="panel"><div class="bar"><label>Months due at least<input id="mn" type="number" min="1" max="24" value="2" style="width:70px"></label><button id="go" type="button">Show</button><button id="cv" class="sec" type="button">Download CSV</button></div><div id="dfo"></div></div>';
+      async function draw() { const l = await api('GET', '/concessions/defaulters?min=' + $('#mn').value); $('#dfo').innerHTML = l.length ? '<p class="muted">' + l.length + ' student(s), total due ' + money(l.reduce((a, s) => a + s.net, 0)) + '</p>' + table(['Student', 'Class', 'Months', 'Fee', 'Concession', 'Late fine', 'Amount due', 'Guardian', 'Mobile'], l.map((s) => '<tr><td>' + esc(s.name) + '</td><td>' + esc(s.class) + '</td><td>' + s.months + '</td><td>' + money(s.gross) + '</td><td>- ' + money(s.concession) + '</td><td>+ ' + money(s.fine) + '</td><td><b>' + money(s.net) + '</b></td><td>' + esc(s.guardian) + '</td><td>' + esc(s.mobile) + '</td></tr>')) : '<p class="muted">No defaulters.</p>'; }
       $('#go').addEventListener('click', draw); $('#cv').addEventListener('click', () => dl('/concessions/defaulters.csv?min=' + $('#mn').value)); draw();
     } });
 })();
+
+})();
+;(function(){
+// Data export: CSV downloads, full backup and data health report (admin).
+window.SCHOOL_PLUGINS.push({ id: 'dataexport', label: 'Data export', roles: 'a', group: 'Set up', feature: 'dataexport',
+  view: async (el, { api, esc, table, hint, dl }) => {
+    const info = await api('GET', '/dataexport/datasets');
+    const first = info.datasets[0];
+    el.innerHTML = '<h1>Data export</h1>' + hint('Download your school\'s records as a spreadsheet (CSV), take a full backup of everything in one file, or check the data for gaps. Passwords and photo or document files are never included.') +
+      '<div class="panel"><h2>Download a spreadsheet</h2><div class="bar"><label>Data<select id="dxd">' + info.datasets.map((d) => '<option value="' + esc(d.key) + '">' + esc(d.label) + '</option>').join('') + '</select></label><label id="dxfl" hidden></label></div><div id="dxc" class="bar" style="flex-wrap:wrap"></div><div class="bar"><button type="button" id="dxgo">Download CSV</button></div></div>' +
+      '<div class="panel"><h2>Full backup</h2><p class="muted">One JSON file with all of this school\'s main tables (students, staff, fees, marks, attendance and more).</p><div class="bar"><button type="button" id="dxbk">Download full backup</button></div></div>' +
+      '<div class="panel"><h2>Data health</h2><div id="dxh"><p class="muted">Checking...</p></div></div>' +
+      '<div class="panel"><h2>Recent downloads</h2><div id="dxl"></div></div>';
+    const $ = (s) => el.querySelector(s);
+    const draw = () => {
+      const d = info.datasets.find((x) => x.key === $('#dxd').value) || first;
+      $('#dxc').innerHTML = d.columns.map((c) => '<label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" class="dxcol" value="' + esc(c.key) + '" checked> ' + esc(c.label) + '</label>').join('');
+      const fl = $('#dxfl'); fl.hidden = !d.filter;
+      fl.innerHTML = d.filter === 'month' ? 'Month (blank = all)<input id="dxf" type="month">' : d.filter === 'exam' ? 'Exam<select id="dxf"><option value="">All exams</option>' + info.exams.map((e) => '<option value="' + e.id + '">' + esc(e.name) + '</option>').join('') + '</select>' : '';
+    };
+    $('#dxd').addEventListener('change', draw); draw();
+    $('#dxgo').addEventListener('click', () => {
+      const cols = [...el.querySelectorAll('.dxcol:checked')].map((c) => c.value);
+      if (!cols.length) return alert('Choose at least one column.');
+      const f = $('#dxfl').hidden ? '' : ($('#dxf').value || '');
+      dl('/dataexport/csv?dataset=' + encodeURIComponent($('#dxd').value) + '&cols=' + encodeURIComponent(cols.join(',')) + (f ? '&filter=' + encodeURIComponent(f) : ''));
+      setTimeout(loadLog, 1500);
+    });
+    $('#dxbk').addEventListener('click', () => { dl('/dataexport/backup'); setTimeout(loadLog, 2500); });
+    const loadLog = async () => { const l = await api('GET', '/dataexport/log'); $('#dxl').innerHTML = l.length ? table(['When', 'By', 'What', 'Detail', 'Rows'], l.map((r) => '<tr><td>' + esc(r.at) + '</td><td>' + esc(r.by || '-') + '</td><td>' + esc(r.what) + '</td><td>' + esc(r.detail || '') + '</td><td>' + r.rows_out + '</td></tr>')) : '<p class="muted">Nothing downloaded yet.</p>'; };
+    const sect = (title, rows, heads, cell) => '<h3>' + esc(title) + ' (' + rows.length + (rows.length >= 200 ? '+' : '') + ')</h3>' + (rows.length ? table(heads, rows.map((r) => '<tr>' + cell(r).map((x) => '<td>' + esc(x == null ? '' : x) + '</td>').join('') + '</tr>')) : '<p class="muted">None. All good.</p>');
+    const h = await api('GET', '/dataexport/health');
+    $('#dxh').innerHTML = sect('Students with no class', h.students_no_class, ['Admission no', 'Name'], (r) => [r.code, r.name]) +
+      sect('Students with no guardian mobile', h.students_no_mobile, ['Admission no', 'Name', 'Class'], (r) => [r.code, r.name, r.class]) +
+      sect('Duplicate admission numbers', h.duplicate_admission_numbers, ['Admission no', 'Times', 'Students'], (r) => [r.code, r.times, r.students]) +
+      sect('Classes with no class teacher', h.classes_no_teacher, ['Class', 'Students'], (r) => [r.name, r.students]) +
+      '<h3>Rows per table</h3>' + table(['Table', 'Rows'], h.tables.filter((t) => t.rows).map((t) => '<tr><td>' + esc(t.table) + '</td><td>' + t.rows + '</td></tr>'));
+    loadLog();
+  } });
 
 })();
 ;(function(){
@@ -790,7 +935,7 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
   const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const run = (toast, fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message || 'Failed'); } };
   window.SCHOOL_PLUGINS.push({ id: 'hostel-rooms', label: 'Hostel rooms', roles: 'a', group: 'Facilities', feature: 'hostel',
-    view: async (el, { api, esc, toast, table, hint, money, $ }) => {
+    view: async (el, { api, esc, toast, table, hint, money, $, dl }) => {
       el.innerHTML = '<h1>Hostel rooms</h1>' + hint('<b>What this is for:</b> set up hostel blocks, rooms and beds, give each room a monthly fee, and see how full the hostel is. Students are put in beds on the Hostel residents page.') +
         '<div id="ho"></div><div class="panel"><h2>Blocks</h2><div id="hb"></div><div class="bar"><label>Block<input id="bn" maxlength="40"></label><label>Warden<input id="bw" maxlength="60"></label><label>Warden phone<input id="bp" maxlength="20" placeholder="00000 12345"></label><button type="button" id="bad">Add block</button></div></div>' +
         '<div class="panel"><h2>Rooms and beds</h2><div id="hr"></div><div class="bar"><label>Block<select id="rb"></select></label><label>Room no<input id="rn" maxlength="20"></label><label>Beds<input type="number" id="rbd" min="1" max="20" value="3"></label><label>Monthly fee (Rs)<input type="number" id="rf" min="0" value="3000"></label><button type="button" id="radd">Add room</button> <button type="button" id="rcsv">Download residents CSV</button></div></div>';
@@ -804,7 +949,7 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
       }
       $('#bad').onclick = R(async () => { await api('POST', '/hostelmgmt/blocks', { name: $('#bn').value, warden: $('#bw').value, warden_phone: $('#bp').value }); $('#bn').value = ''; await draw(); });
       $('#radd').onclick = R(async () => { await api('POST', '/hostelmgmt/rooms', { block_id: Number($('#rb').value), no: $('#rn').value, beds: Number($('#rbd').value), monthly_fee: Number($('#rf').value) }); $('#rn').value = ''; await draw(); });
-      $('#rcsv').onclick = () => window.open('/api/hostelmgmt/residents.csv');
+      $('#rcsv').onclick = () => dl('/hostelmgmt/residents.csv');
       el.onclick = R(async (e) => { const b = e.target.closest('.bdel'), r = e.target.closest('.rdel'); if (b) { await api('DELETE', '/hostelmgmt/blocks/' + b.dataset.id); await draw(); } if (r) { await api('DELETE', '/hostelmgmt/rooms/' + r.dataset.id); await draw(); } });
       await draw();
     } });
@@ -844,8 +989,8 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
       async function all() { await top(); await Promise.all([fees(), visitors(), outings()]); }
       $('#ar').onchange = beds; $('#cs').onchange = due;
       $('#aok').onclick = R(async () => { await api('POST', '/hostelmgmt/allocate', { student_id: Number($('#as').value), room_id: Number($('#ar').value), bed_no: Number($('#ab').value) }); toast('Allocated'); await all(); });
-      $('#dcsv').onclick = () => window.open('/api/hostelmgmt/dues.csv');
-      $('#ocsv').onclick = () => window.open('/api/hostelmgmt/outings.csv');
+      $('#dcsv').onclick = () => dl('/hostelmgmt/dues.csv');
+      $('#ocsv').onclick = () => dl('/hostelmgmt/outings.csv');
       $('#vadd').onclick = R(async () => { await api('POST', '/hostelmgmt/visitors', { student_id: Number($('#vs').value), visitor: $('#vn').value, relation: $('#vr').value, phone: $('#vp').value, purpose: $('#vu').value }); $('#vn').value = ''; await visitors(); });
       $('#oadd').onclick = R(async () => { await api('POST', '/hostelmgmt/outings', { student_id: Number($('#os').value), reason: $('#or').value, destination: $('#od').value, guardian_name: $('#og').value, guardian_phone: $('#op').value }); $('#or').value = ''; await outings(); });
       el.onclick = R(async (e) => {
@@ -1150,7 +1295,7 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
     } });
 
   window.SCHOOL_PLUGINS.push({ id: 'library2rep', label: 'Library reports', roles: 'at', group: 'Facilities', feature: 'library',
-    view: async (el, { api, esc, toast, table, opts, hint, money, $ }) => {
+    view: async (el, { api, esc, toast, table, opts, hint, money, $, dl }) => {
       const classes = await api('GET', '/classes');
       el.innerHTML = '<h1>Library reports</h1>' + hint('See what is read most, who reads most, which classes borrow, books nobody has borrowed, overdue loans and fines. Print barcode labels for books and cards for members, and add many books at once from a CSV file.') +
         '<div id="l2s"></div><div class="panel"><h2>Overdue books</h2><div id="l2od"></div></div><div class="panel"><h2>Fine history</h2><div id="l2fh"></div></div>' +
@@ -1175,7 +1320,7 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
         if (!r.ok) return toast(j.error || 'Upload failed');
         $('#l2res').innerHTML = '<p>' + (j.errors.length ? '<b>Nothing saved.</b> Fix these rows:' : dry ? 'File is fine: ' + j.counts.added + ' new, ' + j.counts.updated + ' existing (copies added).' : 'Imported: ' + j.counts.added + ' new, ' + j.counts.updated + ' existing.') + '</p>' + (j.errors.length ? '<ul>' + j.errors.map((e) => '<li>Line ' + e.line + ': ' + esc(e.error) + '</li>').join('') + '</ul>' : '');
       };
-      $('#l2t').onclick = (e) => { e.preventDefault(); window.open('/api/library2/books/template'); };
+      $('#l2t').onclick = (e) => { e.preventDefault(); dl('/library2/books/template'); };
       $('#l2chk').onclick = () => run(() => up(true)); $('#l2imp').onclick = () => run(() => up(false));
       $('#l2pl').onclick = () => run(async () => { const l = await api('GET', '/library2/labels'); $('#l2print').innerHTML = l.map((b) => '<div class="l2lab">' + code39(b.code, 40) + '<br><b>' + esc(b.code) + '</b><br>' + esc(b.title) + (b.shelf ? '<br>Shelf ' + esc(b.shelf) : '') + '</div>').join('') || '<p class="muted">No books.</p>'; });
       $('#l2pm').onclick = () => run(async () => { const l = await api('GET', '/library2/members?class_id=' + $('#l2mc').value); $('#l2print').innerHTML = l.map((m) => '<div class="l2card"><b>Library member</b><br>' + esc(m.name) + '<br>Class ' + esc(m.class) + ', roll ' + m.roll + '<br>' + code39(m.code, 36) + '<br>' + esc(m.code) + '</div>').join('') || '<p class="muted">No students.</p>'; });
@@ -1399,7 +1544,7 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
           document.getElementById('qsv').addEventListener('click', async () => {
             const questions = [...box.children].map((d) => { const os = [...d.querySelectorAll('.qo')], keep = []; let cor = 0; os.forEach((o, i) => { if (o.value.trim()) { if (d.querySelector('input[type=radio]:checked').value === String(i)) cor = keep.length; keep.push(o.value.trim()); } }); return { body: d.querySelector('.qb').value, marks: Number(d.querySelector('.qm').value) || 1, options: keep, correct: cor }; });
             await api('POST', '/quiz', { title: document.getElementById('qt').value, class_id: Number(document.getElementById('qc').value), subject_id: Number(document.getElementById('qs').value), opens_at: dt('qo'), closes_at: dt('qx'), questions });
-            toast('Quiz saved.'); document.querySelector('.modal, #modal, dialog') && document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); draw();
+            toast('Quiz saved.'); var md = document.getElementById('modal'); if (md) md.hidden = true; draw();
           });
         });
       };
@@ -1613,6 +1758,76 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
 })();
 ;(function(){
 (function () {
+  const ST = { pending: ['Waiting for approval', 'tag'], approved: ['Approved', 'tag ok'], rejected: ['Rejected', 'tag'] };
+  const win = (title, body) => { const w = window.open('', '_blank'); if (!w) return false; w.document.write('<!doctype html><title>' + title + '</title><style>body{font:14px Arial,sans-serif;max-width:720px;margin:30px auto;color:#111}table{border-collapse:collapse;width:100%;margin:12px 0}td,th{border:1px solid #888;padding:6px 8px;text-align:left}</style>' + body); w.document.close(); setTimeout(() => w.print(), 400); return true; };
+  window.SCHOOL_PLUGINS.push({ id: 'scholar', label: 'Scholarships', roles: 'a', group: 'Money and reports', feature: 'scholar',
+    view: async (el, { api, esc, toast, table, opts, hint, money, $, dl }) => {
+      el.innerHTML = '<h1>Scholarships</h1>' + hint('<b>What this is for:</b> define scholarship schemes, award one to a student, approve it, and see who holds a scholarship, its total value and which ones are due for renewal. Receipts at the counter are not changed.') +
+        '<div class="panel"><h2>New scheme</h2><div class="bar"><label>Name<input id="schn" maxlength="100"></label><label>Discount<select id="sm"><option value="percent">Percent</option><option value="fixed">Fixed Rs per month</option></select></label><label>Value<input id="sv" type="number" min="1" style="width:80px"></label><label>From<input id="sf" type="date"></label><label>To<input id="st" type="date"></label></div><div class="bar"><label>Criteria<input id="sc" maxlength="500" style="width:380px"></label><button id="sa" type="button">Add scheme</button></div><div id="sl"></div></div>' +
+        '<div class="panel"><h2>Award to a student</h2><div class="bar"><label>Scheme<select id="as"></select></label><label>Class<select id="ac"></select></label><label>Student<select id="au"></select></label><label>Valid to<input id="av" type="date"></label></div><div class="bar"><label>Remarks<input id="ar" maxlength="300" style="width:380px"></label><button id="ab" type="button">Submit award</button></div></div>' +
+        '<div class="panel"><h2>Renewals due (next 60 days)</h2><div id="rn"></div></div>' +
+        '<div class="panel"><h2>Awardees</h2><div class="bar"><span id="tv" class="muted"></span><button id="cv" class="sec" type="button">Download CSV</button></div><div id="al"></div></div>';
+      const classes = await api('GET', '/classes'); $('#ac').innerHTML = opts(classes);
+      const fill = async () => { const r = await api('GET', '/students?class_id=' + $('#ac').value); $('#au').innerHTML = r.map((x) => '<option value="' + x.id + '">' + esc(x.name) + ' (' + x.roll + ')</option>').join(''); };
+      async function schemes() {
+        const l = await api('GET', '/scholar/schemes');
+        $('#as').innerHTML = l.filter((x) => x.active).map((x) => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('');
+        $('#sl').innerHTML = l.length ? table(['Scheme', 'Criteria', 'Discount', 'Valid', 'Awards', 'Status', ''], l.map((x) => '<tr data-id="' + x.id + '"><td>' + esc(x.name) + '</td><td>' + esc(x.criteria) + '</td><td>' + (x.mode === 'percent' ? x.value + '%' : money(x.value) + ' / month') + '</td><td>' + esc((x.valid_from || 'start') + ' to ' + (x.valid_to || 'open')) + '</td><td>' + x.awards + '</td><td>' + (x.active ? '<span class="tag ok">Active</span>' : '<span class="tag">Stopped</span>') + '</td><td><button class="sec tg" type="button">' + (x.active ? 'Stop' : 'Resume') + '</button> <button class="sec rm" type="button">Delete</button></td></tr>')) : '<p class="muted">No schemes yet.</p>';
+      }
+      async function awards() {
+        const d = await api('GET', '/scholar/awards'), r = await api('GET', '/scholar/renewals?days=60');
+        $('#tv').textContent = d.approved + ' approved awardee(s), total value ' + money(d.total_value);
+        $('#al').innerHTML = d.rows.length ? table(['Student', 'Class', 'Scheme', 'Per month', 'Total value', 'Valid to', 'Remarks', 'Status', ''], d.rows.map((x) => '<tr data-id="' + x.id + '"><td>' + esc(x.student) + '</td><td>' + esc(x.class) + '</td><td>' + esc(x.scheme) + '</td><td>' + (x.status === 'approved' ? money(x.per_month) : '-') + '</td><td>' + (x.status === 'approved' ? money(x.total_value) : '-') + '</td><td>' + esc(x.valid_to) + '</td><td>' + esc(x.remarks) + '</td><td><span class="' + ST[x.status][1] + '">' + ST[x.status][0] + '</span></td><td>' + (x.status === 'pending' ? '<button class="ap" type="button">Approve</button> <button class="sec rj" type="button">Reject</button> <button class="sec dx" type="button">Delete</button>' : '') + '</td></tr>')) : '<p class="muted">No awards yet.</p>';
+        $('#rn').innerHTML = r.length ? table(['Student', 'Scheme', 'Valid to', ''], r.map((x) => '<tr data-id="' + x.id + '"><td>' + esc(x.student) + ' (' + esc(x.class) + ')</td><td>' + esc(x.scheme) + '</td><td>' + esc(x.valid_to) + (x.overdue ? ' <span class="tag">Expired</span>' : '') + '</td><td><button class="rw" type="button">Renew 1 year</button></td></tr>')) : '<p class="muted">Nothing due for renewal.</p>';
+      }
+      const run = (fn) => async (e) => { try { await fn(e); } catch (x) { /* api() already shows the message */ } };
+      $('#ac').addEventListener('change', fill);
+      $('#sa').addEventListener('click', run(async () => { await api('POST', '/scholar/schemes', { name: $('#schn').value, mode: $('#sm').value, value: $('#sv').value, valid_from: $('#sf').value, valid_to: $('#st').value, criteria: $('#sc').value }); toast('Scheme added'); $('#schn').value = ''; $('#sv').value = ''; $('#sc').value = ''; schemes(); }));
+      $('#sl').addEventListener('click', run(async (e) => { const b = e.target.closest('button'); if (!b) return; const id = b.closest('tr').dataset.id; if (b.classList.contains('tg')) await api('POST', '/scholar/schemes/' + id + '/toggle'); else if (b.classList.contains('rm')) { if (!confirm('Delete this scheme?')) return; await api('DELETE', '/scholar/schemes/' + id); } schemes(); }));
+      $('#ab').addEventListener('click', run(async () => { await api('POST', '/scholar/awards', { scheme_id: $('#as').value, student_id: $('#au').value, valid_to: $('#av').value, remarks: $('#ar').value }); toast('Award submitted for approval'); $('#ar').value = ''; schemes(); awards(); }));
+      $('#al').addEventListener('click', run(async (e) => { const b = e.target.closest('button'); if (!b) return; const id = b.closest('tr').dataset.id; if (b.classList.contains('ap')) await api('POST', '/scholar/awards/' + id + '/approve'); else if (b.classList.contains('rj')) await api('POST', '/scholar/awards/' + id + '/reject'); else if (b.classList.contains('dx')) { if (!confirm('Delete this award?')) return; await api('DELETE', '/scholar/awards/' + id); } schemes(); awards(); }));
+      $('#rn').addEventListener('click', run(async (e) => { const b = e.target.closest('.rw'); if (!b) return; await api('POST', '/scholar/awards/' + b.closest('tr').dataset.id + '/renew', {}); toast('Renewed for one year'); awards(); }));
+      $('#cv').addEventListener('click', () => dl('/scholar/awards.csv'));
+      await fill(); schemes(); awards();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'instplans', label: 'Fee installment plans', roles: 'a', group: 'Money and reports', feature: 'scholar',
+    view: async (el, { api, esc, toast, table, opts, hint, money, $ }) => {
+      el.innerHTML = '<h1>Fee installment plans</h1>' + hint('<b>What this is for:</b> when a family cannot pay all outstanding fees at once, spread the amount over a few dates, tick each payment as it arrives and see which installments are late. The normal fee receipts are not changed; this page only tracks the agreement.') +
+        '<div class="panel"><h2>New plan</h2><div class="bar"><label>Class<select id="pc"></select></label><label>Student<select id="ps"></select></label></div><div id="pd"></div><div class="bar"><label>Total to spread Rs<input id="pt" type="number" min="1" style="width:100px"></label><label>Installments<input id="pn" type="number" min="2" max="24" value="3" style="width:60px"></label><label>First due date<input id="pf" type="date"></label><label>Note<input id="po" maxlength="300" style="width:220px"></label><button id="pg" type="button">Create plan</button></div></div>' +
+        '<div class="panel"><h2>Overdue installments</h2><div id="od"></div></div><div class="panel"><h2>All plans</h2><div id="pl"></div></div><div id="det"></div>';
+      const classes = await api('GET', '/classes'); $('#pc').innerHTML = opts(classes);
+      const fill = async () => { const r = await api('GET', '/students?class_id=' + $('#pc').value); $('#ps').innerHTML = r.map((x) => '<option value="' + x.id + '">' + esc(x.name) + ' (' + x.roll + ')</option>').join(''); dues(); };
+      async function dues() { if (!$('#ps').value) { $('#pd').innerHTML = ''; return; } const d = await api('GET', '/scholar/dues/' + $('#ps').value); $('#pd').innerHTML = d.months ? '<p>Core fees outstanding (read only): <b>' + money(d.gross) + '</b> for ' + d.months + ' month(s) at ' + money(d.monthly) + '. Already in open plans: ' + money(d.planned) + '.</p>' : '<p><span class="tag ok">Fees are paid up</span></p>'; if (d.months) $('#pt').value = d.gross; }
+      async function list() {
+        const l = await api('GET', '/scholar/plans'), o = await api('GET', '/scholar/overdue');
+        $('#pl').innerHTML = l.length ? table(['Student', 'Class', 'Total', 'Paid', 'Balance', 'Installments', 'Overdue', 'Status', ''], l.map((p) => '<tr data-id="' + p.id + '"><td>' + esc(p.student) + '</td><td>' + esc(p.class) + '</td><td>' + money(p.total) + '</td><td>' + money(p.paid) + '</td><td>' + money(p.balance) + '</td><td>' + p.n + '</td><td>' + (p.overdue_count ? '<span class="tag">' + p.overdue_count + ' late, ' + money(p.overdue_amount) + '</span>' : '-') + '</td><td>' + (p.status === 'cancelled' ? '<span class="tag">Cancelled</span>' : p.balance ? '<span class="tag ok">Open</span>' : '<span class="tag ok">Complete</span>') + '</td><td><button class="sec vw" type="button">Open</button></td></tr>')) : '<p class="muted">No plans yet.</p>';
+        $('#od').innerHTML = o.length ? table(['Student', 'Installment', 'Due', 'Days late', 'Balance', 'Guardian', 'Mobile'], o.map((x) => '<tr data-id="' + x.plan_id + '"><td>' + esc(x.student) + '</td><td>#' + x.seq + '</td><td>' + esc(x.due_date) + '</td><td>' + x.days_late + '</td><td>' + money(x.balance) + '</td><td>' + esc(x.guardian || '') + '</td><td>' + esc(x.mobile || '') + '</td></tr>')) : '<p class="muted">Nothing is overdue.</p>';
+      }
+      async function open(id) {
+        const p = await api('GET', '/scholar/plans/' + id);
+        $('#det').innerHTML = '<div class="panel"><h2>Plan for ' + esc(p.student) + ' (' + esc(p.class) + ')</h2><p>Total ' + money(p.total) + ', paid ' + money(p.paid) + ', balance <b>' + money(p.balance) + '</b>' + (p.status === 'cancelled' ? ' <span class="tag">Cancelled</span>' : '') + '. ' + esc(p.note) + '</p>' +
+          table(['#', 'Due', 'Amount', 'Paid', 'Balance', 'Status', 'Record payment'], p.installments.map((i) => '<tr data-id="' + i.id + '"><td>' + i.seq + '</td><td>' + esc(i.due_date) + '</td><td>' + money(i.amount) + '</td><td>' + money(i.paid) + '</td><td>' + money(i.balance) + '</td><td>' + (!i.balance ? '<span class="tag ok">Paid</span>' : i.overdue ? '<span class="tag">Overdue</span>' : '<span class="tag">Due</span>') + '</td><td>' + (i.balance && p.status === 'active' ? '<input class="pa" type="number" min="1" max="' + i.balance + '" value="' + i.balance + '" style="width:90px"> <button class="pp" type="button">Received</button>' : '') + '</td></tr>')) +
+          '<div class="bar"><button id="pr" type="button">Print plan letter</button>' + (p.status === 'active' ? '<button id="pc2" class="sec" type="button">Cancel plan</button>' : '') + '</div></div>';
+        $('#det').onclick = async (e) => { const b = e.target.closest('button'); if (!b) return; try {
+          if (b.classList.contains('pp')) { const tr = b.closest('tr'); await api('POST', '/scholar/installments/' + tr.dataset.id + '/pay', { amount: tr.querySelector('.pa').value }); toast('Payment recorded'); open(id); list(); dues(); }
+          else if (b.id === 'pc2') { if (!confirm('Cancel this plan?')) return; await api('POST', '/scholar/plans/' + id + '/cancel'); open(id); list(); }
+          else if (b.id === 'pr') { const body = '<h2>' + esc(p.school || 'School') + '</h2><h3>Fee installment plan</h3><p>Student: <b>' + esc(p.student) + '</b> (' + esc(p.code) + '), class ' + esc(p.class) + '<br>Guardian: ' + esc(p.guardian || '-') + '</p><p>Dear Parent, as agreed, the outstanding fee of Rs ' + p.total + ' will be paid in ' + p.n + ' installments as shown below.</p><table><tr><th>#</th><th>Due date</th><th>Amount (Rs)</th><th>Paid (Rs)</th></tr>' + p.installments.map((i) => '<tr><td>' + i.seq + '</td><td>' + esc(i.due_date) + '</td><td>' + i.amount + '</td><td>' + i.paid + '</td></tr>').join('') + '</table><p>Total Rs ' + p.total + '. Balance Rs ' + p.balance + '. A late installment may attract the late fine under the school fee rules.</p><br><br><p>Parent signature ________________ &nbsp;&nbsp;&nbsp; Principal ________________</p>'; if (!win('Installment plan', body)) toast('Allow pop-ups to print.'); }
+        } catch (x) { /* api() shows the message */ } };
+        $('#det').scrollIntoView();
+      }
+      $('#pc').addEventListener('change', fill); $('#ps').addEventListener('change', dues);
+      $('#pg').addEventListener('click', async () => { try { const r = await api('POST', '/scholar/plans', { student_id: $('#ps').value, total: $('#pt').value, count: $('#pn').value, first_due: $('#pf').value, note: $('#po').value }); toast('Plan created'); list(); dues(); open(r.id); } catch (x) { /* shown by api() */ } });
+      const tb = (e) => { const t = e.target.closest('tr'); if (t && t.dataset.id) open(t.dataset.id); };
+      $('#pl').addEventListener('click', tb); $('#od').addEventListener('click', tb);
+      const d = new Date(); d.setDate(d.getDate() + 7); $('#pf').value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      await fill(); list();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
   const st = document.createElement('style');
   st.textContent = '.sh-row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:8px 0}.sh-sheet td,.sh-sheet th{padding:2px 4px;font-size:12px;text-align:center}.sh-P{background:#d4f4dd}.sh-L{background:#fff0c2}.sh-A{background:#f9d6d6}';
   document.head.appendChild(st);
@@ -1756,6 +1971,214 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
 ;(function(){
 (function () {
   const st = document.createElement('style');
+  st.textContent = '.s3-box{position:relative;max-width:520px}.s3-box input{width:100%}.s3-dd{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid #cbd5e1;border-radius:6px;z-index:20;max-height:360px;overflow:auto;box-shadow:0 4px 12px rgba(0,0,0,.12)}.s3-dd div{padding:6px 10px;cursor:pointer;border-bottom:1px solid #f1f5f9}.s3-dd div:hover,.s3-dd div.on{background:#eef2ff}.s3-dd small{color:#64748b}.s3-dd h4{margin:0;padding:4px 10px;background:#f8fafc;font-size:12px;color:#475569}' +
+    '.s3-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.s3-head img,.s3-ph{width:96px;height:96px;border-radius:8px;object-fit:cover;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:34px;color:#64748b}' +
+    '.s3-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:12px 0}.s3-tabs button{background:#e2e8f0;color:#0f172a}.s3-tabs button.on{background:#1e40af;color:#fff}.s3-sec{margin-bottom:14px}.s3-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 16px}.s3-kv span{color:#64748b;font-size:12px;display:block}' +
+    '@media print{body *{visibility:hidden}#s3-page,#s3-page *{visibility:visible}#s3-page{position:absolute;left:0;top:0;width:100%}.noprint{display:none!important}.s3-sec{display:block!important;page-break-inside:avoid}}';
+  document.head.appendChild(st);
+  const TABS = [['profile', 'Profile'], ['guardians', 'Guardians'], ['attendance', 'Attendance'], ['fees', 'Fees'], ['marks', 'Marks'], ['diary', 'Diary and behaviour'], ['health', 'Health'], ['documents', 'Documents'], ['library', 'Library'], ['transport', 'Transport'], ['hostel', 'Hostel']];
+  window.SCHOOL_PLUGINS.push({ id: 'student360', label: 'Student 360', roles: 'at', group: 'People',
+    view: async (el, { api, esc, toast, table, hint, money, $, $$ }) => {
+      el.innerHTML = '<h1>Student 360</h1>' + hint('Search a student by name, admission number, parent mobile or class to see everything about them on one page. Staff and classes found by the same search are shown too.') +
+        '<div class="s3-box noprint"><input id="s3q" type="search" autocomplete="off" placeholder="Type a name, admission no, mobile or class"><div class="s3-dd" id="s3dd" hidden></div></div><div id="s3-page" style="margin-top:14px"></div>';
+      const dd = $('#s3dd'), inp = $('#s3q');
+      let timer = null, seq = 0, items = [], cur = -1;
+      const sub = (s) => esc(s.code) + ' | Class ' + esc(s.class) + (s.mobile ? ' | ' + esc(s.mobile) : '');
+      const draw = (d) => {
+        items = []; let h = '';
+        if (d.students.length) { h += '<h4>Students</h4>'; d.students.forEach((s) => { items.push(s.id); h += '<div data-id="' + s.id + '">' + esc(s.name) + ' <small>' + sub(s) + '</small></div>'; }); }
+        if (d.staff.length) { h += '<h4>Staff</h4>'; d.staff.forEach((s) => { h += '<div style="cursor:default">' + esc(s.name) + ' <small>' + esc(s.role) + (s.subject ? ', ' + esc(s.subject) : '') + (s.mobile ? ' | ' + esc(s.mobile) : '') + '</small></div>'; }); }
+        if (d.classes.length) { h += '<h4>Classes</h4>'; d.classes.forEach((c) => { h += '<div style="cursor:default">Class ' + esc(c.name) + ' <small>' + c.students + ' students' + (c.teacher ? ' | ' + esc(c.teacher) : '') + '</small></div>'; }); }
+        dd.innerHTML = h || '<div style="cursor:default"><small>Nothing found.</small></div>'; dd.hidden = false; cur = -1;
+      };
+      inp.oninput = () => {
+        clearTimeout(timer); const v = inp.value.trim();
+        if (!v) { dd.hidden = true; return; }
+        timer = setTimeout(async () => { const n = ++seq; try { const d = await api('GET', '/student360/quickfind?q=' + encodeURIComponent(v)); if (n === seq) draw(d); } catch (e) { toast(e.message || 'Search failed'); } }, 200);
+      };
+      inp.onkeydown = (e) => {
+        const rows = $$('#s3dd div[data-id]'); if (!rows.length) return;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); cur = (cur + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length; rows.forEach((r, i) => r.classList.toggle('on', i === cur)); }
+        else if (e.key === 'Enter') { e.preventDefault(); open(rows[cur < 0 ? 0 : cur].dataset.id); }
+        else if (e.key === 'Escape') dd.hidden = true;
+      };
+      dd.onclick = (e) => { const r = e.target.closest('div[data-id]'); if (r) open(r.dataset.id); };
+      const chart = (rows, key, label) => {
+        const w = 40 * rows.length + 30, hgt = 120;
+        return '<svg width="' + w + '" height="' + (hgt + 34) + '" role="img" aria-label="' + esc(label) + '">' + rows.map((r, i) => { const v = r[key] == null ? 0 : r[key], bh = Math.round(v * hgt / 100), x = 20 + i * 40; return '<rect x="' + x + '" y="' + (hgt - bh + 10) + '" width="26" height="' + bh + '" fill="#2563eb"><title>' + esc(r.label) + ': ' + (r[key] == null ? 'n/a' : v + '%') + '</title></rect><text x="' + (x + 13) + '" y="' + (hgt + 26) + '" font-size="10" text-anchor="middle">' + esc(r.label) + '</text><text x="' + (x + 13) + '" y="' + (hgt - bh + 6) + '" font-size="10" text-anchor="middle">' + (r[key] == null ? '' : Math.round(v)) + '</text>'; }).join('') + '</svg>';
+      };
+      const kv = (pairs) => '<div class="s3-kv">' + pairs.filter((p) => p[1] != null && p[1] !== '').map((p) => '<div><span>' + esc(p[0]) + '</span>' + esc(p[1]) + '</div>').join('') + '</div>';
+      const sections = (d) => {
+        const S = d.sections, s = d.student, o = {};
+        o.profile = kv([['Admission no', s.code], ['Class', s.class], ['Roll', s.roll], ['Gender', s.gender], ['Date of birth', s.dob], ['House', s.house], ['Status', s.status ? s.status.status + (s.status.left_on ? ' (left ' + s.status.left_on + ')' : '') : 'active']]);
+        if (S.guardians) { const g = S.guardians; o.guardians = kv([['Guardian', g.name], ['Mobile', g.mobile], ['Emergency contact', g.emergency ? (g.emergency.name || '') + ' ' + (g.emergency.phone || '') : '']]) + (g.accounts.length ? '<h3>Parent logins</h3>' + table(['Name', 'Email'], g.accounts.map((a) => '<tr><td>' + esc(a.name) + '</td><td>' + esc(a.email) + '</td></tr>')) : ''); }
+        if (S.attendance) { const a = S.attendance, p = (x) => x.percent == null ? 'no data' : x.percent + '% (' + x.present + ' present, ' + x.absent + ' absent)'; o.attendance = kv([['This month', p(a.month)], ['This session', p(a.year)]]) + '<h3>Attendance % by month</h3>' + chart(a.by_month.map((m) => ({ label: m.month.slice(2), percent: m.percent })), 'percent', 'Monthly attendance percentage'); }
+        if (S.fees) { const f = S.fees; o.fees = '<p>' + (f.months_due ? '<span class="tag bad">' + f.months_due + ' month(s) due, ' + money(f.amount_due) + '</span> at ' + money(f.monthly_fee) + ' a month' : '<span class="tag ok">Paid up</span>') + '</p>' + (f.due_months.length ? '<p class="muted">Due months: ' + f.due_months.map((m) => esc(m.slice(0, 7))).join(', ') + '</p>' : '') + '<h3>Payment history</h3>' + (f.receipts.length ? table(['Receipt', 'Date', 'Amount', 'Mode', 'Months'], f.receipts.map((r) => '<tr><td>' + esc(r.no) + '</td><td>' + esc(r.paid_on) + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.mode) + '</td><td>' + r.months + '</td></tr>')) : '<p class="muted">No payments yet.</p>'); }
+        if (S.marks) { const m = S.marks; o.marks = (d.limited ? '<p class="muted">Only your subjects are shown.</p>' : '') + (m.exams.length > 1 ? '<p>Trend: <b>' + ({ up: 'improving', down: 'falling', flat: 'steady' }[m.trend]) + '</b></p>' : '') + table(['Exam', 'Subjects', 'Total', 'Average', 'Change'], m.exams.map((e) => '<tr><td>' + esc(e.exam) + '</td><td>' + e.subjects.map((x) => esc(x.subject) + ' ' + x.marks).join(', ') + '</td><td>' + e.total + '</td><td>' + e.average + '</td><td>' + (e.change == null ? '-' : (e.change > 0 ? '+' : '') + e.change) + '</td></tr>')) + (m.exams.length > 1 ? '<h3>Average by exam</h3>' + chart(m.exams.map((e) => ({ label: e.exam.slice(0, 6), avg: e.average })), 'avg', 'Average marks by exam') : ''); }
+        if (S.diary) { const y = S.diary; o.diary = (y.house_points != null ? '<p>House points: <b>' + y.house_points + '</b></p>' : '') + (y.behaviour.length ? '<h3>Behaviour and achievements</h3>' + table(['Date', 'Type', 'Title', 'Note'], y.behaviour.map((b) => '<tr><td>' + esc(b.on_date) + '</td><td>' + esc(b.kind) + '</td><td>' + esc(b.title) + '</td><td>' + esc(b.note || '') + '</td></tr>')) : '') + (y.notes.length ? '<h3>Diary notes</h3>' + table(['Date', 'By', 'Note'], y.notes.map((n) => '<tr><td>' + esc(n.on_date) + '</td><td>' + esc(n.author) + '</td><td>' + esc(n.body) + '</td></tr>')) : ''); }
+        if (S.health) { const x = S.health, r = x.record || {}; o.health = kv([['Blood group', r.blood_group], ['Allergies', r.allergies], ['Conditions', r.conditions], ['Doctor', r.doctor ? r.doctor + ' ' + (r.doctor_phone || '') : '']]) + (x.vaccines.length ? '<h3>Vaccines</h3>' + table(['Vaccine', 'Given on'], x.vaccines.map((v) => '<tr><td>' + esc(v.vaccine) + '</td><td>' + esc(v.given_on) + '</td></tr>')) : '') + (x.visits.length ? '<h3>Medical room visits</h3>' + table(['Date', 'Complaint', 'Action', 'Parent informed'], x.visits.map((v) => '<tr><td>' + esc(v.visit_on) + '</td><td>' + esc(v.complaint) + '</td><td>' + esc(v.action || '') + '</td><td>' + (v.parent_informed ? 'Yes' : 'No') + '</td></tr>')) : ''); }
+        if (S.documents) o.documents = table(['Type', 'File', 'Size', 'Uploaded', 'Expires'], S.documents.map((x) => '<tr><td>' + esc(x.type) + '</td><td>' + esc(x.filename) + '</td><td>' + Math.round(x.size / 1024) + ' KB</td><td>' + esc(x.uploaded_on) + '</td><td>' + esc(x.expires_on || '-') + '</td></tr>'));
+        if (S.library) o.library = (S.library.pending_fines ? '<p><span class="tag bad">Pending fines ' + money(S.library.pending_fines) + '</span></p>' : '') + table(['Book', 'Issued', 'Due', 'Returned'], S.library.loans.map((l) => '<tr><td>' + esc(l.title) + '</td><td>' + esc(l.issued_on) + '</td><td>' + esc(l.due_on) + '</td><td>' + (l.returned_on ? esc(l.returned_on) : l.overdue ? '<span class="tag bad">Overdue</span>' : 'Out') + '</td></tr>'));
+        if (S.transport) o.transport = kv([['Route', S.transport.route], ['Bus', S.transport.bus], ['Driver', S.transport.driver], ['Stop', S.transport.stop], ['Monthly fee', S.transport.monthly_fee != null ? money(S.transport.monthly_fee) : '']]);
+        if (S.hostel) o.hostel = kv([['Block', S.hostel.block], ['Room', S.hostel.room], ['Bed', S.hostel.bed_no], ['Since', S.hostel.since], ['Monthly fee', S.hostel.monthly_fee != null ? money(S.hostel.monthly_fee) : '']]);
+        return o;
+      };
+      async function open(id) {
+        dd.hidden = true; const pg = $('#s3-page');
+        try {
+          const d = await api('GET', '/student360/' + encodeURIComponent(id)), s = d.student, o = sections(d);
+          const keys = TABS.filter((t) => o[t[0]]);
+          pg.innerHTML = '<div class="s3-head">' + (s.has_photo ? '<img src="/api/photo/students/' + s.id + '" alt="">' : '<div class="s3-ph">' + esc((s.name || '?').charAt(0)) + '</div>') + '<div><h2 style="margin:0">' + esc(s.name) + '</h2><div class="muted">' + esc(s.code) + ' | Class ' + esc(s.class) + ' | Roll ' + s.roll + '</div>' + (d.limited ? '<div class="muted">Limited view: you teach a subject in this class.</div>' : '') + '</div><button type="button" class="noprint sec" id="s3pr">Print</button></div>' +
+            '<div class="s3-tabs noprint">' + keys.map((t, i) => '<button type="button" data-t="' + t[0] + '" class="' + (i ? '' : 'on') + '">' + t[1] + '</button>').join('') + '<button type="button" data-t="all">Show all</button></div>' +
+            keys.map((t, i) => '<div class="s3-sec panel" data-s="' + t[0] + '"' + (i ? ' style="display:none"' : '') + '><h2>' + t[1] + '</h2>' + o[t[0]] + '</div>').join('');
+          $('#s3pr').onclick = () => { $$('.s3-sec').forEach((x) => { x.style.display = 'block'; }); window.print(); };
+          $$('.s3-tabs button').forEach((b) => { b.onclick = () => { const t = b.dataset.t; $$('.s3-tabs button').forEach((x) => x.classList.toggle('on', x === b)); $$('.s3-sec').forEach((x) => { x.style.display = t === 'all' || x.dataset.s === t ? 'block' : 'none'; }); }; });
+        } catch (e) { pg.innerHTML = '<p class="err">' + esc(e.message || 'Could not load this student.') + '</p>'; }
+      }
+    } });
+})();
+
+})();
+;(function(){
+// Parent surveys and feedback / complaints: admin screens and one parent page.
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '.svq{border:1px solid #d5dbe6;border-radius:8px;padding:8px 10px;margin:6px 0}.svq .bar{margin:4px 0}.svbar{background:#e6eaf2;border-radius:4px;height:12px;min-width:2px;display:inline-block;vertical-align:middle}.svbar i{display:block;height:12px;background:#2f6fd0;border-radius:4px}.svtxt{padding:4px 8px;margin:3px 0;background:#eef2f8;border-radius:6px}.svrate label{margin-right:10px}';
+  document.head.appendChild(st);
+  const pct = (n, t) => (t ? Math.round(n * 100 / t) : 0);
+  const bar = (n, t) => '<span class="svbar" style="width:160px"><i style="width:' + pct(n, t) + '%"></i></span> ' + n;
+  const stTag = (s) => '<span class="tag ' + (s === 'resolved' ? '' : s === 'open' ? 'bad' : 'warn') + '">' + s + '</span>';
+
+  window.SCHOOL_PLUGINS.push({ id: 'surveys', label: 'Surveys', roles: 'a', group: 'Daily work', feature: 'survey',
+    view: async (el, { api, esc, toast, hint, todayIso, table }) => {
+      const classes = await api('GET', '/classes');
+      const qrow = () => '<div class="svq"><div class="bar"><label>Type<select class="qk"><option value="rating">Rating 1-5</option><option value="choice">Choice</option><option value="text">Text answer</option></select></label><label>Question<input class="qp" maxlength="200" style="width:340px"></label><button type="button" class="sec qx">Remove</button></div><div class="bar qo" style="display:none"><label>Options, separated by commas<input class="qop" style="width:420px"></label></div></div>';
+      const list = async () => {
+        const r = await api('GET', '/survey/surveys');
+        el.innerHTML = '<h1>Surveys</h1>' + hint('Ask parents questions (rating 1-5, choose one, or free text) and see the answers added up. Each parent can answer once, until the closing date.') +
+          '<div class="panel"><h2>New survey</h2><div class="bar"><label>Title<input id="st" maxlength="120"></label><label>For<select id="sc"><option value="">Whole school</option>' + classes.map((c) => '<option value="' + c.id + '">Class ' + esc(c.name) + '</option>').join('') + '</select></label><label>Closes on<input id="sd" type="date"></label></div><div id="sq">' + qrow() + '</div><div class="bar"><button type="button" class="sec" id="sqa">Add question</button><button type="button" id="ssv">Create survey</button></div></div>' +
+          '<div class="panel"><h2>All surveys</h2>' + (r.length ? table(['Title', 'For', 'Closes', 'Questions', 'Answers', '', ''], r.map((s) => '<tr><td>' + esc(s.title) + '</td><td>' + esc(s.class ? 'Class ' + s.class : 'Whole school') + '</td><td>' + esc(s.closes) + (s.closed ? ' <span class="tag">closed</span>' : ' <span class="tag warn">open</span>') + '</td><td>' + s.questions + '</td><td>' + s.responses + '</td><td><button type="button" class="sec sres" data-id="' + s.id + '">Results</button></td><td><button type="button" class="sec sdel" data-id="' + s.id + '">Delete</button></td></tr>')) : '<p class="muted">No surveys yet.</p>') + '</div>';
+        const box = el.querySelector('#sq'), wire = () => { box.querySelectorAll('.svq').forEach((d) => { const k = d.querySelector('.qk'); k.onchange = () => { d.querySelector('.qo').style.display = k.value === 'choice' ? '' : 'none'; }; d.querySelector('.qx').onclick = () => { if (box.children.length > 1) d.remove(); }; }); };
+        wire(); el.querySelector('#sqa').addEventListener('click', () => { box.insertAdjacentHTML('beforeend', qrow()); wire(); });
+        el.querySelector('#ssv').addEventListener('click', async () => {
+          const questions = [...box.querySelectorAll('.svq')].map((d) => ({ kind: d.querySelector('.qk').value, prompt: d.querySelector('.qp').value.trim(), options: d.querySelector('.qop').value.split(',').map((x) => x.trim()).filter(Boolean) }));
+          try { await api('POST', '/survey/surveys', { title: el.querySelector('#st').value.trim(), class_id: el.querySelector('#sc').value || null, closes: el.querySelector('#sd').value, questions }); toast('Survey created.'); list(); } catch (e) { /* toast shown */ }
+        });
+        el.querySelectorAll('.sres').forEach((b) => b.addEventListener('click', () => res(b.dataset.id)));
+        el.querySelectorAll('.sdel').forEach((b) => b.addEventListener('click', async () => { if (!confirm('Delete this survey and all its answers?')) return; try { await api('DELETE', '/survey/surveys/' + b.dataset.id); list(); } catch (e) { /* toast */ } }));
+      };
+      const res = async (id) => {
+        const r = await api('GET', '/survey/surveys/' + id + '/results'), s = r.survey;
+        el.innerHTML = '<h1>' + esc(s.title) + '</h1>' + hint('Answers so far. Names of parents are not shown.') + '<div class="bar"><button type="button" class="sec" id="sb">Back to surveys</button></div><p>' + s.responses + ' of ' + r.audience + ' parents have answered. ' + (s.closed ? 'Closed on ' : 'Closes on ') + esc(s.closes) + '.</p>' +
+          r.questions.map((x) => '<div class="panel"><h2>' + esc(x.prompt) + '</h2>' + (x.kind === 'rating' ? '<p><b>Average ' + (x.average == null ? '-' : x.average) + '</b> from ' + x.answered + ' answers</p>' + x.counts.map((n, i) => '<div>' + (i + 1) + ' star ' + bar(n, x.answered) + '</div>').join('') : x.kind === 'choice' ? x.options.map((o) => '<div>' + esc(o.option) + ' ' + bar(o.count, x.answered) + '</div>').join('') : (x.texts.length ? x.texts.map((t) => '<div class="svtxt">' + esc(t) + '</div>').join('') : '<p class="muted">No written answers yet.</p>')) + '</div>').join('');
+        el.querySelector('#sb').addEventListener('click', list);
+      };
+      await list();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'feedbackinbox', label: 'Feedback and complaints', roles: 'a', group: 'Daily work', feature: 'survey',
+    view: async (el, { api, esc, toast, hint }) => {
+      const draw = async () => {
+        const r = await api('GET', '/survey/feedback');
+        el.innerHTML = '<h1>Feedback and complaints</h1>' + hint('Messages from parents. Set the status and write a reply; the parent sees both. Anonymous messages do not show the parent\'s name.') +
+          (r.length ? r.map((f) => '<div class="panel"><h2>' + esc(f.category) + ' - ' + esc(f.kind) + ' ' + stTag(f.status) + '</h2><p>' + esc(f.body) + '</p><small class="muted">' + esc(f.at) + ' - ' + esc(f.anonymous ? 'Anonymous' : f.parent) + '</small><div class="bar"><label>Status<select class="fs"><option>open</option><option>in progress</option><option>resolved</option></select></label><label>Reply<input class="fr" maxlength="1000" style="width:360px" value="' + esc(f.reply || '') + '"></label><button type="button" class="fsv" data-id="' + f.id + '">Save</button></div></div>').join('') : '<p class="muted">No messages yet.</p>');
+        el.querySelectorAll('.fsv').forEach((b, i) => { const p = b.closest('.panel'); p.querySelector('.fs').value = r[i].status; b.addEventListener('click', async () => { try { await api('PUT', '/survey/feedback/' + b.dataset.id, { status: p.querySelector('.fs').value, reply: p.querySelector('.fr').value }); toast('Saved.'); draw(); } catch (e) { /* toast */ } }); });
+      };
+      await draw();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'psurvey', label: 'Surveys and feedback', roles: 'p', group: 'School', feature: 'survey',
+    view: async (el, { api, esc, toast, hint, me }) => {
+      if (!me.child_id) { el.innerHTML = '<p class="muted">No child is linked to this login. Please ask the school office.</p>'; return; }
+      const draw = async () => {
+        const [sv, fb, cats] = await Promise.all([api('GET', '/parent/survey/surveys'), api('GET', '/parent/survey/feedback'), api('GET', '/parent/survey/categories')]);
+        el.innerHTML = '<h1>Surveys and feedback</h1>' + hint('Answer the school\'s surveys, or send a complaint or suggestion. The school will reply here.') +
+          '<div class="panel"><h2>Surveys</h2>' + (sv.length ? sv.map((s) => '<div class="bar"><b>' + esc(s.title) + '</b><span class="muted">' + esc(s.class ? 'Class ' + s.class : 'Whole school') + ', closes ' + esc(s.closes) + '</span>' + (s.done ? '<span class="tag">Answered</span>' : s.closed ? '<span class="tag">Closed</span>' : '<button type="button" class="sgo" data-id="' + s.id + '">Answer</button>') + '</div>').join('') : '<p class="muted">No surveys right now.</p>') + '</div>' +
+          '<div class="panel"><h2>Send a message to the school</h2><div class="bar"><label>Type<select id="fk"><option value="complaint">Complaint</option><option value="suggestion">Suggestion</option></select></label><label>Category<select id="fc">' + cats.map((c) => '<option>' + esc(c) + '</option>').join('') + '</select></label><label><input type="checkbox" id="fa"> Send without my name</label></div><div class="bar"><textarea id="fb" rows="3" maxlength="2000" style="width:100%" placeholder="Write here"></textarea></div><div class="bar"><button type="button" id="fsd">Send</button></div></div>' +
+          '<div class="panel"><h2>My messages</h2>' + (fb.length ? fb.map((f) => '<div class="svq"><b>' + esc(f.category) + ' - ' + esc(f.kind) + '</b> ' + stTag(f.status) + (f.anonymous ? ' <span class="tag">anonymous</span>' : '') + '<p>' + esc(f.body) + '</p>' + (f.reply ? '<p><b>School reply:</b> ' + esc(f.reply) + '</p>' : '') + '<small class="muted">' + esc(f.at) + '</small></div>').join('') : '<p class="muted">Nothing sent yet.</p>') + '</div>';
+        el.querySelector('#fsd').addEventListener('click', async () => { try { await api('POST', '/parent/survey/feedback', { kind: el.querySelector('#fk').value, category: el.querySelector('#fc').value, body: el.querySelector('#fb').value, anonymous: el.querySelector('#fa').checked }); toast('Sent. Thank you.'); draw(); } catch (e) { /* toast */ } });
+        el.querySelectorAll('.sgo').forEach((b) => b.addEventListener('click', () => take(b.dataset.id)));
+      };
+      const take = async (id) => {
+        const r = await api('GET', '/parent/survey/surveys/' + id);
+        el.innerHTML = '<h1>' + esc(r.survey.title) + '</h1>' + hint('Answer every question except the written ones, which are optional. You can answer only once.') + '<div class="bar"><button type="button" class="sec" id="sb">Back</button></div>' +
+          r.questions.map((x) => '<div class="svq" data-id="' + x.id + '" data-kind="' + x.kind + '"><b>' + esc(x.prompt) + '</b><div class="svrate">' + (x.kind === 'rating' ? [1, 2, 3, 4, 5].map((n) => '<label><input type="radio" name="q' + x.id + '" value="' + n + '"> ' + n + '</label>').join('') : x.kind === 'choice' ? x.options.map((o) => '<label><input type="radio" name="q' + x.id + '" value="' + esc(o) + '"> ' + esc(o) + '</label>').join('') : '<textarea rows="2" maxlength="1000" style="width:100%"></textarea>') + '</div></div>').join('') + '<div class="bar"><button type="button" id="ssub">Submit answers</button></div>';
+        el.querySelector('#sb').addEventListener('click', draw);
+        el.querySelector('#ssub').addEventListener('click', async () => {
+          const answers = {}; el.querySelectorAll('.svq').forEach((d) => { const v = d.dataset.kind === 'text' ? d.querySelector('textarea').value : (d.querySelector('input:checked') || {}).value; if (v !== undefined) answers[d.dataset.id] = v; });
+          try { await api('POST', '/parent/survey/surveys/' + id + '/respond', { answers }); toast('Thank you for answering.'); draw(); } catch (e) { /* toast */ }
+        });
+      };
+      await draw();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
+  const bar = (pct) => '<div style="background:#e5e7eb;border-radius:4px;height:10px;min-width:90px;display:inline-block;width:90px;vertical-align:middle"><div style="background:#16a34a;height:10px;border-radius:4px;width:' + pct + '%"></div></div> ' + pct + '%';
+  const pairPicker = (classes, subs, cur) => '<div class="bar"><label>Class<select id="sc">' + classes.map((x) => '<option value="' + x.id + '"' + (cur && cur.c === x.id ? ' selected' : '') + '>' + x.name.replace(/[<>&"]/g, '') + '</option>').join('') + '</select></label><label>Subject<select id="ss">' + subs.map((x) => '<option value="' + x.id + '"' + (cur && cur.s === x.id ? ' selected' : '') + '>' + x.name.replace(/[<>&"]/g, '') + '</option>').join('') + '</select></label></div>';
+
+  window.SCHOOL_PLUGINS.push({ id: 'syllabus', label: 'Syllabus tracker', roles: 'at', group: 'Academics', feature: 'syllabus',
+    view: async (el, { api, esc, toast, table, hint, openModal, me }) => {
+      let cur = null;
+      const draw = async () => {
+        const [ov, classes, subs] = await Promise.all([api('GET', '/syllabus/overview'), api('GET', '/classes'), api('GET', '/subjects')]);
+        if (!cur && classes.length && subs.length) cur = { c: classes[0].id, s: subs[0].id };
+        const t = cur ? await api('GET', '/syllabus/topics?class_id=' + cur.c + '&subject_id=' + cur.s).catch(() => null) : null;
+        const sum = ov.length ? Math.round(ov.reduce((a, r) => a + r.pct, 0) / ov.length) : 0;
+        el.innerHTML = '<h1>Syllabus tracker</h1>' + hint('Chapters and topics for each class and subject, with the planned month and whether each is done. Teachers update only the subjects they teach.') +
+          '<h3>Coverage' + (me.role === 'admin' ? ' (school overview: average ' + sum + '%)' : '') + '</h3>' +
+          (ov.length ? table(['Class', 'Subject', 'Topics', 'Done', 'In progress', 'Coverage'], ov.map((r) => '<tr class="ovr" data-c="' + r.class_id + '" data-s="' + r.subject_id + '" style="cursor:pointer"><td>' + esc(r.class) + '</td><td>' + esc(r.subject) + '</td><td>' + r.total + '</td><td>' + r.done + '</td><td>' + r.in_progress + '</td><td>' + bar(r.pct) + '</td></tr>')) : '<p class="muted">No syllabus entered yet.</p>') +
+          '<h3>Topics</h3>' + (cur ? pairPicker(classes, subs, cur) : '<p class="muted">No classes or subjects.</p>') +
+          (t ? '<p>' + t.done + ' of ' + t.total + ' topics done. ' + bar(t.pct) + '</p><div class="bar"><button type="button" id="ta">Add topic</button></div>' +
+            (t.topics.length ? table(['Chapter', 'Topic', 'Planned month', 'Status', 'Done on', ''], t.topics.map((r) => '<tr data-id="' + r.id + '"><td>' + esc(r.chapter) + '</td><td>' + esc(r.topic) + '</td><td>' + esc(r.planned_month || '') + '</td><td><select class="st">' + ['not started', 'in progress', 'done'].map((s) => '<option' + (s === r.status ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></td><td>' + esc(r.done_date || '') + '</td><td><button type="button" class="sec dl">Delete</button></td></tr>')) : '<p class="muted">No topics for this class and subject.</p>') : '<p class="muted">You do not teach this class and subject.</p>');
+        const pick = async () => { cur = { c: Number(el.querySelector('#sc').value), s: Number(el.querySelector('#ss').value) }; await draw(); };
+        if (cur) { el.querySelector('#sc').addEventListener('change', pick); el.querySelector('#ss').addEventListener('change', pick); }
+        el.querySelectorAll('.ovr').forEach((r) => r.addEventListener('click', async () => { cur = { c: Number(r.dataset.c), s: Number(r.dataset.s) }; await draw(); }));
+        el.querySelectorAll('.st').forEach((s) => s.addEventListener('change', async () => { try { await api('PUT', '/syllabus/topics/' + s.closest('tr').dataset.id, { status: s.value }); toast('Saved.'); } catch (e) { toast(e.message || 'Not saved'); } draw(); }));
+        el.querySelectorAll('.dl').forEach((b) => b.addEventListener('click', async () => { if (!confirm('Delete this topic?')) return; await api('DELETE', '/syllabus/topics/' + b.closest('tr').dataset.id); draw(); }));
+        const ta = el.querySelector('#ta');
+        if (ta) ta.addEventListener('click', () => {
+          openModal('<h2>Add topic</h2><div class="bar"><label>Chapter<input id="tc" maxlength="120"></label><label>Topic<input id="tt" maxlength="160"></label><label>Planned month<input type="month" id="tm"></label><button type="button" id="tsv">Save</button></div>');
+          document.getElementById('tsv').addEventListener('click', async () => {
+            try { await api('POST', '/syllabus/topics', { class_id: cur.c, subject_id: cur.s, chapter: document.getElementById('tc').value, topic: document.getElementById('tt').value, planned_month: document.getElementById('tm').value || null }); toast('Topic added.'); document.getElementById('modal').hidden = true; draw(); } catch (e) { toast(e.message || 'Not saved'); }
+          });
+        });
+      };
+      await draw();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'lessonplans', label: 'Lesson plans', roles: 'at', group: 'Academics', feature: 'syllabus',
+    view: async (el, { api, esc, toast, table, hint, openModal, me, todayIso }) => {
+      const draw = async () => {
+        const [list, classes, subs] = await Promise.all([api('GET', '/syllabus/plans'), api('GET', '/classes'), api('GET', '/subjects')]);
+        const adm = me.role === 'admin';
+        el.innerHTML = '<h1>Lesson plans</h1>' + hint(adm ? 'Lesson plans written by teachers. Open the list and mark each one reviewed.' : 'Write a short plan for each topic you will teach: what children should learn, what you will do, and homework.') +
+          (adm ? '' : '<div class="bar"><button type="button" id="pn">New lesson plan</button></div>') +
+          (list.length ? table(['Date', 'Class', 'Subject', 'Topic', 'Objective', 'Teacher', 'Review', ''], list.map((p) => '<tr data-id="' + p.id + '"><td>' + esc(p.plan_date) + '</td><td>' + esc(p.class) + '</td><td>' + esc(p.subject) + '</td><td>' + esc(p.topic || '') + '</td><td>' + esc(p.objective) + '</td><td>' + esc(p.author || '') + '</td><td>' + (p.reviewed ? '<span class="tag ok">reviewed by ' + esc(p.reviewed_by || '') + '</span>' : '<span class="tag warn">pending</span>') + '</td><td><button type="button" class="sec vw">View</button>' + (adm ? ' <button type="button" class="sec rv">' + (p.reviewed ? 'Unmark' : 'Mark reviewed') + '</button>' : p.mine ? ' <button type="button" class="sec dl">Delete</button>' : '') + '</td></tr>')) : '<p class="muted">No lesson plans yet.</p>');
+        el.querySelectorAll('.vw').forEach((b) => b.addEventListener('click', () => { const p = list.find((x) => x.id === Number(b.closest('tr').dataset.id)); openModal('<h2>' + esc(p.class) + ' ' + esc(p.subject) + ' - ' + esc(p.plan_date) + '</h2><p><b>Objective:</b> ' + esc(p.objective) + '</p><p><b>Activities:</b> ' + esc(p.activities || '') + '</p><p><b>Homework idea:</b> ' + esc(p.homework || '') + '</p>' + (p.review_note ? '<p class="muted">Review note: ' + esc(p.review_note) + '</p>' : '')); }));
+        el.querySelectorAll('.rv').forEach((b) => b.addEventListener('click', async () => { const p = list.find((x) => x.id === Number(b.closest('tr').dataset.id)); await api('POST', '/syllabus/plans/' + p.id + '/review', { reviewed: !p.reviewed }); draw(); }));
+        el.querySelectorAll('.dl').forEach((b) => b.addEventListener('click', async () => { if (!confirm('Delete this plan?')) return; await api('DELETE', '/syllabus/plans/' + b.closest('tr').dataset.id); draw(); }));
+        const pn = el.querySelector('#pn');
+        if (pn) pn.addEventListener('click', () => {
+          const sel = (a, id) => '<select id="' + id + '">' + a.map((x) => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('') + '</select>';
+          openModal('<h2>New lesson plan</h2><div class="bar"><label>Class' + sel(classes, 'pc') + '</label><label>Subject' + sel(subs, 'ps') + '</label><label>Date<input type="date" id="pd" value="' + esc(todayIso ? todayIso() : '') + '"></label><label>Topic<select id="pt"><option value="">(none)</option></select></label></div><div class="bar"><label>Objective<input id="po" maxlength="500" size="60"></label></div><div class="bar"><label>Activities<textarea id="pa" maxlength="2000" rows="3" cols="60"></textarea></label></div><div class="bar"><label>Homework idea<input id="ph" maxlength="1000" size="60"></label><button type="button" id="psv">Save plan</button></div>');
+          const loadT = async () => { try { const r = await api('GET', '/syllabus/topics?class_id=' + document.getElementById('pc').value + '&subject_id=' + document.getElementById('ps').value); document.getElementById('pt').innerHTML = '<option value="">(none)</option>' + r.topics.map((t) => '<option value="' + t.id + '">' + esc(t.topic) + '</option>').join(''); } catch (e) { document.getElementById('pt').innerHTML = '<option value="">(none)</option>'; } };
+          document.getElementById('pc').addEventListener('change', loadT); document.getElementById('ps').addEventListener('change', loadT); loadT();
+          document.getElementById('psv').addEventListener('click', async () => {
+            try { await api('POST', '/syllabus/plans', { class_id: Number(document.getElementById('pc').value), subject_id: Number(document.getElementById('ps').value), topic_id: document.getElementById('pt').value || null, plan_date: document.getElementById('pd').value, objective: document.getElementById('po').value, activities: document.getElementById('pa').value, homework: document.getElementById('ph').value }); toast('Plan saved.'); document.getElementById('modal').hidden = true; draw(); } catch (e) { toast(e.message || 'Not saved'); }
+          });
+        });
+      };
+      await draw();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
+  const st = document.createElement('style');
   st.textContent = '.t2red{background:#fde2e2;color:#a40000;padding:2px 8px;border-radius:10px}.t2amb{background:#fff0cc;color:#8a5a00;padding:2px 8px;border-radius:10px}.t2ok{background:#dff3e3;color:#17612b;padding:2px 8px;border-radius:10px}@media print{.t2noprint,nav,header,.hint{display:none!important}.t2sheet{page-break-after:always}}';
   document.head.appendChild(st);
   const badge = (days, on) => '<span class="' + (days < 0 || days <= 7 ? 't2red' : days <= 30 ? 't2amb' : 't2ok') + '">' + (days < 0 ? 'Expired ' + (-days) + ' d ago' : days + ' days') + '</span> ' + on;
@@ -1802,7 +2225,7 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
       const refresh = () => Promise.all([drawSum(), drawRiders(), drawDues(), drawRc()]);
       $('#ac').addEventListener('change', fillStu); $('#ar').addEventListener('change', fillStops); $('#cs').addEventListener('change', drawCollect);
       $('#ab').addEventListener('click', async () => { await api('PUT', '/transportfees/riders', { student_id: $('#as').value, route_id: $('#ar').value, stop_id: $('#ap').value, start_month: $('#am').value + '-01' }); toast('Student assigned'); refresh(); });
-      el.addEventListener('click', async (e) => {
+      el.onclick = async (e) => {
         const b = e.target.closest('button'), tr = e.target.closest('#rc tr');
         if (tr && !b) return receipt(tr.dataset.id);
         if (!b) return;
@@ -1812,7 +2235,7 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
         else if (b.classList.contains('su')) { const r = b.closest('tr'); await api('PUT', '/transportfees/stops/' + r.dataset.s, { name: r.querySelector('.sn').value, monthly_fee: r.querySelector('.sf').value }); toast('Stop saved'); refresh(); drawRoutes(); }
         else if (b.classList.contains('sd')) { if (!confirm('Delete this stop?')) return; await api('DELETE', '/transportfees/stops/' + b.closest('tr').dataset.s); drawRoutes(); }
         else if (b.classList.contains('na')) { const r = b.dataset.r; await api('POST', '/transportfees/stops', { route_id: r, name: el.querySelector('.nn[data-r="' + r + '"]').value, monthly_fee: el.querySelector('.nf[data-r="' + r + '"]').value }); toast('Stop added'); drawRoutes(); }
-      });
+      };
       await fillStu(); await drawRoutes(); refresh();
     } });
 
@@ -1835,7 +2258,7 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
         '<div class="panel"><h2>Expiring in 30 days</h2><div id="ex"></div></div><div id="bx"></div>' +
         '<div class="grid2"><div class="panel"><h2>Add or renew a document</h2><div class="bar"><label>Bus<select id="db"></select></label><label>Document<select id="dk"></select></label></div><div class="bar"><label>Number<input id="dn" maxlength="60"></label><label>Expires on<input id="dx" type="date"></label><button id="da" type="button">Save</button></div></div>' +
         '<div class="panel"><h2>Driver licences</h2><div id="lc"></div></div></div>' +
-        '<div class="grid2"><div class="panel"><h2>Log a service</h2><div class="bar"><label>Bus<select id="sb"></select></label><label>Date<input id="sd" type="date"></label></div><div class="bar"><label>Work done<input id="sw" maxlength="200" style="width:220px"></label><label>Cost Rs<input id="sc" type="number" min="0" style="width:90px"></label><label>Next due<input id="sn" type="date"></label><button id="sa" type="button">Add</button></div></div>' +
+        '<div class="grid2"><div class="panel"><h2>Log a service</h2><div class="bar"><label>Bus<select id="sb"></select></label><label>Date<input id="sd" type="date"></label></div><div class="bar"><label>Work done<input id="sw" maxlength="200" style="width:220px"></label><label>Cost Rs<input id="sc" type="number" min="0" style="width:90px"></label><label>Next due<input id="svn" type="date"></label><button id="sa" type="button">Add</button></div></div>' +
         '<div class="panel"><h2>Log fuel</h2><div class="bar"><label>Bus<select id="fb"></select></label><label>Date<input id="fd" type="date"></label><label>Litres<input id="fl" type="number" min="1" step="0.1" style="width:80px"></label></div><div class="bar"><label>Cost Rs<input id="fc" type="number" min="0" style="width:90px"></label><label>Odometer km<input id="fo" type="number" min="0" style="width:100px"></label><button id="fa" type="button">Add</button></div></div></div>' +
         '<div class="panel"><h2>Service history</h2><div id="sv"></div></div><div class="panel"><h2>Fuel log and mileage</h2><div id="fu"></div></div>';
       const today = new Date().toISOString().slice(0, 10); ['sd', 'fd'].forEach((i) => ($('#' + i).value = today));
@@ -1854,9 +2277,9 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
       }
       const go = (fn) => async () => { await fn(); draw(); };
       $('#da').addEventListener('click', go(async () => { await api('PUT', '/vehicles/docs', { route_id: $('#db').value, kind: $('#dk').value, number: $('#dn').value, expires_on: $('#dx').value }); toast('Saved'); }));
-      $('#sa').addEventListener('click', go(async () => { await api('POST', '/vehicles/service', { route_id: $('#sb').value, on_date: $('#sd').value, work: $('#sw').value, cost: $('#sc').value, next_due: $('#sn').value }); toast('Service logged'); $('#sw').value = ''; }));
+      $('#sa').addEventListener('click', go(async () => { await api('POST', '/vehicles/service', { route_id: $('#sb').value, on_date: $('#sd').value, work: $('#sw').value, cost: $('#sc').value, next_due: $('#svn').value }); toast('Service logged'); $('#sw').value = ''; }));
       $('#fa').addEventListener('click', go(async () => { await api('POST', '/vehicles/fuel', { route_id: $('#fb').value, on_date: $('#fd').value, litres: $('#fl').value, cost: $('#fc').value, odometer: $('#fo').value }); toast('Fuel logged'); }));
-      el.addEventListener('click', async (e) => {
+      el.onclick = async (e) => {
         const b = e.target.closest('button'); if (!b || !b.dataset.id) return; const id = b.dataset.id;
         if (b.classList.contains('dd')) { if (!confirm('Remove this document record?')) return; await api('DELETE', '/vehicles/docs/' + id); }
         else if (b.classList.contains('sx')) { if (!confirm('Delete this service entry?')) return; await api('DELETE', '/vehicles/service/' + id); }
@@ -1864,7 +2287,7 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
         else if (b.classList.contains('ls')) { await api('PUT', '/vehicles/licence/' + id, { expires_on: el.querySelector('.lx[data-id="' + id + '"]').value }); toast('Licence saved'); }
         else return;
         draw();
-      });
+      };
       draw();
     } });
 })();

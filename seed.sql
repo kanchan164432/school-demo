@@ -233,6 +233,150 @@ ALTER SEQUENCE public.acc_vendors_id_seq OWNED BY public.acc_vendors.id;
 
 
 --
+-- Name: act_attendance; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.act_attendance (
+    session_id integer NOT NULL,
+    student_id integer NOT NULL,
+    present boolean NOT NULL
+);
+
+
+--
+-- Name: act_clubs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.act_clubs (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    name text NOT NULL,
+    kind text DEFAULT 'club'::text NOT NULL,
+    staff_id integer,
+    schedule text,
+    capacity integer DEFAULT 30 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT act_clubs_capacity_check CHECK ((capacity > 0))
+);
+
+
+--
+-- Name: act_clubs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.act_clubs_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: act_clubs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.act_clubs_id_seq OWNED BY public.act_clubs.id;
+
+
+--
+-- Name: act_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.act_events (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    club_id integer,
+    name text NOT NULL,
+    day date NOT NULL,
+    level text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT act_events_level_check CHECK ((level = ANY (ARRAY['inter-house'::text, 'school'::text, 'district'::text])))
+);
+
+
+--
+-- Name: act_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.act_events_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: act_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.act_events_id_seq OWNED BY public.act_events.id;
+
+
+--
+-- Name: act_members; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.act_members (
+    club_id integer NOT NULL,
+    student_id integer NOT NULL,
+    school_id integer NOT NULL,
+    joined_on date DEFAULT CURRENT_DATE NOT NULL
+);
+
+
+--
+-- Name: act_participants; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.act_participants (
+    event_id integer NOT NULL,
+    student_id integer NOT NULL,
+    school_id integer NOT NULL,
+    result text,
+    "position" integer,
+    certificate boolean DEFAULT false NOT NULL,
+    CONSTRAINT act_participants_position_check CHECK ((("position" IS NULL) OR ("position" > 0)))
+);
+
+
+--
+-- Name: act_sessions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.act_sessions (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    club_id integer NOT NULL,
+    day date NOT NULL,
+    topic text
+);
+
+
+--
+-- Name: act_sessions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.act_sessions_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: act_sessions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.act_sessions_id_seq OWNED BY public.act_sessions.id;
+
+
+--
 -- Name: admissions; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1201,6 +1345,41 @@ ALTER SEQUENCE public.drivers_id_seq OWNED BY public.drivers.id;
 
 
 --
+-- Name: dx_log; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.dx_log (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    user_id integer,
+    what text NOT NULL,
+    detail text,
+    rows_out integer,
+    at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: dx_log_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.dx_log_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: dx_log_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.dx_log_id_seq OWNED BY public.dx_log.id;
+
+
+--
 -- Name: enquiries; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1355,6 +1534,47 @@ CREATE SEQUENCE public.fee_heads_id_seq
 --
 
 ALTER SEQUENCE public.fee_heads_id_seq OWNED BY public.fee_heads.id;
+
+
+--
+-- Name: feedback_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.feedback_items (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    user_id integer NOT NULL,
+    kind text NOT NULL,
+    category text NOT NULL,
+    body text NOT NULL,
+    anonymous boolean DEFAULT false NOT NULL,
+    status text DEFAULT 'open'::text NOT NULL,
+    reply text,
+    replied_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT feedback_items_kind_check CHECK ((kind = ANY (ARRAY['complaint'::text, 'suggestion'::text]))),
+    CONSTRAINT feedback_items_status_check CHECK ((status = ANY (ARRAY['open'::text, 'in progress'::text, 'resolved'::text])))
+);
+
+
+--
+-- Name: feedback_items_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.feedback_items_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: feedback_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.feedback_items_id_seq OWNED BY public.feedback_items.id;
 
 
 --
@@ -2018,6 +2238,116 @@ CREATE SEQUENCE public.hst_visitors_id_seq
 --
 
 ALTER SEQUENCE public.hst_visitors_id_seq OWNED BY public.hst_visitors.id;
+
+
+--
+-- Name: installment_payments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.installment_payments (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    installment_id integer NOT NULL,
+    amount integer NOT NULL,
+    paid_on date DEFAULT CURRENT_DATE NOT NULL,
+    method text DEFAULT 'cash'::text NOT NULL,
+    note text DEFAULT ''::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT installment_payments_amount_check CHECK ((amount > 0))
+);
+
+
+--
+-- Name: installment_payments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.installment_payments_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: installment_payments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.installment_payments_id_seq OWNED BY public.installment_payments.id;
+
+
+--
+-- Name: installment_plans; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.installment_plans (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    student_id integer NOT NULL,
+    total integer NOT NULL,
+    note text DEFAULT ''::text NOT NULL,
+    status text DEFAULT 'active'::text NOT NULL,
+    created_by integer,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT installment_plans_status_check CHECK ((status = ANY (ARRAY['active'::text, 'cancelled'::text]))),
+    CONSTRAINT installment_plans_total_check CHECK ((total > 0))
+);
+
+
+--
+-- Name: installment_plans_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.installment_plans_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: installment_plans_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.installment_plans_id_seq OWNED BY public.installment_plans.id;
+
+
+--
+-- Name: installments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.installments (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    plan_id integer NOT NULL,
+    seq integer NOT NULL,
+    due_date date NOT NULL,
+    amount integer NOT NULL,
+    CONSTRAINT installments_amount_check CHECK ((amount > 0))
+);
+
+
+--
+-- Name: installments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.installments_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: installments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.installments_id_seq OWNED BY public.installments.id;
 
 
 --
@@ -3248,6 +3578,88 @@ CREATE TABLE public.schema_migrations (
 
 
 --
+-- Name: scholarship_awards; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.scholarship_awards (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    scheme_id integer NOT NULL,
+    student_id integer NOT NULL,
+    remarks text DEFAULT ''::text NOT NULL,
+    status text DEFAULT 'pending'::text NOT NULL,
+    awarded_on date DEFAULT CURRENT_DATE NOT NULL,
+    valid_to date NOT NULL,
+    per_month integer DEFAULT 0 NOT NULL,
+    months integer DEFAULT 12 NOT NULL,
+    decided_by integer,
+    decided_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT scholarship_awards_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])))
+);
+
+
+--
+-- Name: scholarship_awards_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.scholarship_awards_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: scholarship_awards_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.scholarship_awards_id_seq OWNED BY public.scholarship_awards.id;
+
+
+--
+-- Name: scholarship_schemes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.scholarship_schemes (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    name text NOT NULL,
+    criteria text DEFAULT ''::text NOT NULL,
+    mode text NOT NULL,
+    value integer NOT NULL,
+    valid_from date,
+    valid_to date,
+    active boolean DEFAULT true NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT scholarship_schemes_mode_check CHECK ((mode = ANY (ARRAY['percent'::text, 'fixed'::text]))),
+    CONSTRAINT scholarship_schemes_value_check CHECK ((value > 0))
+);
+
+
+--
+-- Name: scholarship_schemes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.scholarship_schemes_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: scholarship_schemes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.scholarship_schemes_id_seq OWNED BY public.scholarship_schemes.id;
+
+
+--
 -- Name: schools; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -3635,6 +4047,207 @@ ALTER SEQUENCE public.subjects_id_seq OWNED BY public.subjects.id;
 
 
 --
+-- Name: survey_answers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.survey_answers (
+    response_id integer NOT NULL,
+    question_id integer NOT NULL,
+    rating integer,
+    choice text,
+    body text
+);
+
+
+--
+-- Name: survey_questions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.survey_questions (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    survey_id integer NOT NULL,
+    pos integer DEFAULT 0 NOT NULL,
+    kind text NOT NULL,
+    prompt text NOT NULL,
+    options text,
+    CONSTRAINT survey_questions_kind_check CHECK ((kind = ANY (ARRAY['rating'::text, 'choice'::text, 'text'::text])))
+);
+
+
+--
+-- Name: survey_questions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.survey_questions_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: survey_questions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.survey_questions_id_seq OWNED BY public.survey_questions.id;
+
+
+--
+-- Name: survey_responses; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.survey_responses (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    survey_id integer NOT NULL,
+    user_id integer NOT NULL,
+    at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: survey_responses_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.survey_responses_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: survey_responses_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.survey_responses_id_seq OWNED BY public.survey_responses.id;
+
+
+--
+-- Name: surveys; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.surveys (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    title text NOT NULL,
+    class_id integer,
+    closes date NOT NULL,
+    created_by integer,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: surveys_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.surveys_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: surveys_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.surveys_id_seq OWNED BY public.surveys.id;
+
+
+--
+-- Name: syl_plan; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.syl_plan (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    class_id integer NOT NULL,
+    subject_id integer NOT NULL,
+    topic_id integer,
+    plan_date date NOT NULL,
+    objective text NOT NULL,
+    activities text,
+    homework text,
+    author_id integer,
+    author text,
+    reviewed boolean DEFAULT false NOT NULL,
+    reviewed_by text,
+    reviewed_at timestamp with time zone,
+    review_note text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: syl_plan_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.syl_plan_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: syl_plan_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.syl_plan_id_seq OWNED BY public.syl_plan.id;
+
+
+--
+-- Name: syl_topic; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.syl_topic (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    class_id integer NOT NULL,
+    subject_id integer NOT NULL,
+    chapter text NOT NULL,
+    topic text NOT NULL,
+    planned_month text,
+    status text DEFAULT 'not started'::text NOT NULL,
+    done_date date,
+    pos integer DEFAULT 0 NOT NULL,
+    updated_by text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: syl_topic_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.syl_topic_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: syl_topic_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.syl_topic_id_seq OWNED BY public.syl_topic.id;
+
+
+--
 -- Name: teaching; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -4011,6 +4624,27 @@ ALTER TABLE ONLY public.acc_vendors ALTER COLUMN id SET DEFAULT nextval('public.
 
 
 --
+-- Name: act_clubs id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_clubs ALTER COLUMN id SET DEFAULT nextval('public.act_clubs_id_seq'::regclass);
+
+
+--
+-- Name: act_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_events ALTER COLUMN id SET DEFAULT nextval('public.act_events_id_seq'::regclass);
+
+
+--
+-- Name: act_sessions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_sessions ALTER COLUMN id SET DEFAULT nextval('public.act_sessions_id_seq'::regclass);
+
+
+--
 -- Name: admissions id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -4165,6 +4799,13 @@ ALTER TABLE ONLY public.drivers ALTER COLUMN id SET DEFAULT nextval('public.driv
 
 
 --
+-- Name: dx_log id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.dx_log ALTER COLUMN id SET DEFAULT nextval('public.dx_log_id_seq'::regclass);
+
+
+--
 -- Name: enquiries id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -4190,6 +4831,13 @@ ALTER TABLE ONLY public.exams ALTER COLUMN id SET DEFAULT nextval('public.exams_
 --
 
 ALTER TABLE ONLY public.fee_heads ALTER COLUMN id SET DEFAULT nextval('public.fee_heads_id_seq'::regclass);
+
+
+--
+-- Name: feedback_items id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.feedback_items ALTER COLUMN id SET DEFAULT nextval('public.feedback_items_id_seq'::regclass);
 
 
 --
@@ -4309,6 +4957,27 @@ ALTER TABLE ONLY public.hst_rooms ALTER COLUMN id SET DEFAULT nextval('public.hs
 --
 
 ALTER TABLE ONLY public.hst_visitors ALTER COLUMN id SET DEFAULT nextval('public.hst_visitors_id_seq'::regclass);
+
+
+--
+-- Name: installment_payments id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.installment_payments ALTER COLUMN id SET DEFAULT nextval('public.installment_payments_id_seq'::regclass);
+
+
+--
+-- Name: installment_plans id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.installment_plans ALTER COLUMN id SET DEFAULT nextval('public.installment_plans_id_seq'::regclass);
+
+
+--
+-- Name: installments id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.installments ALTER COLUMN id SET DEFAULT nextval('public.installments_id_seq'::regclass);
 
 
 --
@@ -4515,6 +5184,20 @@ ALTER TABLE ONLY public.ro_session_log ALTER COLUMN id SET DEFAULT nextval('publ
 
 
 --
+-- Name: scholarship_awards id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.scholarship_awards ALTER COLUMN id SET DEFAULT nextval('public.scholarship_awards_id_seq'::regclass);
+
+
+--
+-- Name: scholarship_schemes id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.scholarship_schemes ALTER COLUMN id SET DEFAULT nextval('public.scholarship_schemes_id_seq'::regclass);
+
+
+--
 -- Name: schools id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -4575,6 +5258,41 @@ ALTER TABLE ONLY public.students ALTER COLUMN id SET DEFAULT nextval('public.stu
 --
 
 ALTER TABLE ONLY public.subjects ALTER COLUMN id SET DEFAULT nextval('public.subjects_id_seq'::regclass);
+
+
+--
+-- Name: survey_questions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.survey_questions ALTER COLUMN id SET DEFAULT nextval('public.survey_questions_id_seq'::regclass);
+
+
+--
+-- Name: survey_responses id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.survey_responses ALTER COLUMN id SET DEFAULT nextval('public.survey_responses_id_seq'::regclass);
+
+
+--
+-- Name: surveys id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.surveys ALTER COLUMN id SET DEFAULT nextval('public.surveys_id_seq'::regclass);
+
+
+--
+-- Name: syl_plan id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.syl_plan ALTER COLUMN id SET DEFAULT nextval('public.syl_plan_id_seq'::regclass);
+
+
+--
+-- Name: syl_topic id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.syl_topic ALTER COLUMN id SET DEFAULT nextval('public.syl_topic_id_seq'::regclass);
 
 
 --
@@ -4890,6 +5608,593 @@ INSERT INTO public.acc_vendors VALUES
 	(10, 3, 'Bharat Petroleum Pump', NULL, 'Bus fuel'),
 	(11, 3, 'Sai Events and Tents', '00000 34567', 'Annual day'),
 	(12, 3, 'Kumar Sports House', '00000 45678', 'Sports goods');
+
+
+--
+-- Data for Name: act_attendance; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.act_attendance VALUES
+	(1, 1, false),
+	(1, 6, true),
+	(1, 11, true),
+	(1, 16, true),
+	(1, 21, false),
+	(1, 26, true),
+	(1, 31, true),
+	(1, 36, true),
+	(1, 41, false),
+	(1, 46, true),
+	(2, 1, true),
+	(2, 6, true),
+	(2, 11, true),
+	(2, 16, false),
+	(2, 21, true),
+	(2, 26, true),
+	(2, 31, true),
+	(2, 36, false),
+	(2, 41, true),
+	(2, 46, true),
+	(3, 1, true),
+	(3, 6, true),
+	(3, 11, false),
+	(3, 16, true),
+	(3, 21, true),
+	(3, 26, true),
+	(3, 31, false),
+	(3, 36, true),
+	(3, 41, true),
+	(3, 46, true),
+	(4, 1, true),
+	(4, 6, false),
+	(4, 11, true),
+	(4, 16, true),
+	(4, 21, true),
+	(4, 26, false),
+	(4, 31, true),
+	(4, 36, true),
+	(4, 41, true),
+	(4, 46, false),
+	(5, 5, false),
+	(5, 10, true),
+	(5, 15, true),
+	(5, 20, true),
+	(5, 25, false),
+	(5, 30, true),
+	(5, 35, true),
+	(5, 40, true),
+	(5, 45, false),
+	(5, 50, true);
+INSERT INTO public.act_attendance VALUES
+	(6, 5, true),
+	(6, 10, true),
+	(6, 15, true),
+	(6, 20, false),
+	(6, 25, true),
+	(6, 30, true),
+	(6, 35, true),
+	(6, 40, false),
+	(6, 45, true),
+	(6, 50, true),
+	(7, 5, true),
+	(7, 10, true),
+	(7, 15, false),
+	(7, 20, true),
+	(7, 25, true),
+	(7, 30, true),
+	(7, 35, false),
+	(7, 40, true),
+	(7, 45, true),
+	(7, 50, true),
+	(8, 5, true),
+	(8, 10, false),
+	(8, 15, true),
+	(8, 20, true),
+	(8, 25, true),
+	(8, 30, false),
+	(8, 35, true),
+	(8, 40, true),
+	(8, 45, true),
+	(8, 50, false),
+	(9, 4, false),
+	(9, 9, true),
+	(9, 14, true),
+	(9, 19, true),
+	(9, 24, false),
+	(9, 29, true),
+	(9, 34, true),
+	(9, 39, true),
+	(9, 44, false),
+	(9, 49, true),
+	(10, 4, true),
+	(10, 9, true),
+	(10, 14, true),
+	(10, 19, false),
+	(10, 24, true),
+	(10, 29, true),
+	(10, 34, true),
+	(10, 39, false),
+	(10, 44, true),
+	(10, 49, true);
+INSERT INTO public.act_attendance VALUES
+	(11, 4, true),
+	(11, 9, true),
+	(11, 14, false),
+	(11, 19, true),
+	(11, 24, true),
+	(11, 29, true),
+	(11, 34, false),
+	(11, 39, true),
+	(11, 44, true),
+	(11, 49, true),
+	(12, 4, true),
+	(12, 9, false),
+	(12, 14, true),
+	(12, 19, true),
+	(12, 24, true),
+	(12, 29, false),
+	(12, 34, true),
+	(12, 39, true),
+	(12, 44, true),
+	(12, 49, false),
+	(13, 3, false),
+	(13, 8, true),
+	(13, 13, true),
+	(13, 18, true),
+	(13, 23, false),
+	(13, 28, true),
+	(13, 33, true),
+	(13, 38, true),
+	(13, 43, false),
+	(13, 48, true),
+	(14, 3, true),
+	(14, 8, true),
+	(14, 13, true),
+	(14, 18, false),
+	(14, 23, true),
+	(14, 28, true),
+	(14, 33, true),
+	(14, 38, false),
+	(14, 43, true),
+	(14, 48, true),
+	(15, 3, true),
+	(15, 8, true),
+	(15, 13, false),
+	(15, 18, true),
+	(15, 23, true),
+	(15, 28, true),
+	(15, 33, false),
+	(15, 38, true),
+	(15, 43, true),
+	(15, 48, true);
+INSERT INTO public.act_attendance VALUES
+	(16, 3, true),
+	(16, 8, false),
+	(16, 13, true),
+	(16, 18, true),
+	(16, 23, true),
+	(16, 28, false),
+	(16, 33, true),
+	(16, 38, true),
+	(16, 43, true),
+	(16, 48, false),
+	(17, 2, false),
+	(17, 7, true),
+	(17, 12, true),
+	(17, 17, true),
+	(17, 22, false),
+	(17, 27, true),
+	(17, 32, true),
+	(17, 37, true),
+	(17, 42, false),
+	(17, 47, true),
+	(18, 2, true),
+	(18, 7, true),
+	(18, 12, true),
+	(18, 17, false),
+	(18, 22, true),
+	(18, 27, true),
+	(18, 32, true),
+	(18, 37, false),
+	(18, 42, true),
+	(18, 47, true),
+	(19, 2, true),
+	(19, 7, true),
+	(19, 12, false),
+	(19, 17, true),
+	(19, 22, true),
+	(19, 27, true),
+	(19, 32, false),
+	(19, 37, true),
+	(19, 42, true),
+	(19, 47, true),
+	(20, 2, true),
+	(20, 7, false),
+	(20, 12, true),
+	(20, 17, true),
+	(20, 22, true),
+	(20, 27, false),
+	(20, 32, true),
+	(20, 37, true),
+	(20, 42, true),
+	(20, 47, false);
+INSERT INTO public.act_attendance VALUES
+	(21, 105, false),
+	(21, 110, true),
+	(21, 115, true),
+	(21, 120, true),
+	(21, 125, false),
+	(21, 130, true),
+	(21, 135, true),
+	(21, 140, true),
+	(22, 105, true),
+	(22, 110, true),
+	(22, 115, true),
+	(22, 120, false),
+	(22, 125, true),
+	(22, 130, true),
+	(22, 135, true),
+	(22, 140, false),
+	(23, 105, true),
+	(23, 110, true),
+	(23, 115, false),
+	(23, 120, true),
+	(23, 125, true),
+	(23, 130, true),
+	(23, 135, false),
+	(23, 140, true),
+	(24, 105, true),
+	(24, 110, false),
+	(24, 115, true),
+	(24, 120, true),
+	(24, 125, true),
+	(24, 130, false),
+	(24, 135, true),
+	(24, 140, true),
+	(25, 109, false),
+	(25, 114, true),
+	(25, 119, true),
+	(25, 124, true),
+	(25, 129, false),
+	(25, 134, true),
+	(25, 139, true),
+	(26, 109, true),
+	(26, 114, true),
+	(26, 119, true),
+	(26, 124, false),
+	(26, 129, true),
+	(26, 134, true),
+	(26, 139, true),
+	(27, 109, true),
+	(27, 114, true),
+	(27, 119, false),
+	(27, 124, true);
+INSERT INTO public.act_attendance VALUES
+	(27, 129, true),
+	(27, 134, true),
+	(27, 139, false),
+	(28, 109, true),
+	(28, 114, false),
+	(28, 119, true),
+	(28, 124, true),
+	(28, 129, true),
+	(28, 134, false),
+	(28, 139, true),
+	(29, 108, false),
+	(29, 113, true),
+	(29, 118, true),
+	(29, 123, true),
+	(29, 128, false),
+	(29, 133, true),
+	(29, 138, true),
+	(29, 153, true),
+	(30, 108, true),
+	(30, 113, true),
+	(30, 118, true),
+	(30, 123, false),
+	(30, 128, true),
+	(30, 133, true),
+	(30, 138, true),
+	(30, 153, false),
+	(31, 108, true),
+	(31, 113, true),
+	(31, 118, false),
+	(31, 123, true),
+	(31, 128, true),
+	(31, 133, true),
+	(31, 138, false),
+	(31, 153, true),
+	(32, 108, true),
+	(32, 113, false),
+	(32, 118, true),
+	(32, 123, true),
+	(32, 128, true),
+	(32, 133, false),
+	(32, 138, true),
+	(32, 153, true),
+	(33, 107, false),
+	(33, 112, true),
+	(33, 117, true),
+	(33, 122, true),
+	(33, 127, false),
+	(33, 132, true),
+	(33, 137, true),
+	(33, 152, true);
+INSERT INTO public.act_attendance VALUES
+	(34, 107, true),
+	(34, 112, true),
+	(34, 117, true),
+	(34, 122, false),
+	(34, 127, true),
+	(34, 132, true),
+	(34, 137, true),
+	(34, 152, false),
+	(35, 107, true),
+	(35, 112, true),
+	(35, 117, false),
+	(35, 122, true),
+	(35, 127, true),
+	(35, 132, true),
+	(35, 137, false),
+	(35, 152, true),
+	(36, 107, true),
+	(36, 112, false),
+	(36, 117, true),
+	(36, 122, true),
+	(36, 127, true),
+	(36, 132, false),
+	(36, 137, true),
+	(36, 152, true),
+	(37, 106, false),
+	(37, 111, true),
+	(37, 116, true),
+	(37, 121, true),
+	(37, 126, false),
+	(37, 131, true),
+	(37, 136, true),
+	(37, 151, true),
+	(38, 106, true),
+	(38, 111, true),
+	(38, 116, true),
+	(38, 121, false),
+	(38, 126, true),
+	(38, 131, true),
+	(38, 136, true),
+	(38, 151, false),
+	(39, 106, true),
+	(39, 111, true),
+	(39, 116, false),
+	(39, 121, true),
+	(39, 126, true),
+	(39, 131, true),
+	(39, 136, false),
+	(39, 151, true),
+	(40, 106, true),
+	(40, 111, false);
+INSERT INTO public.act_attendance VALUES
+	(40, 116, true),
+	(40, 121, true),
+	(40, 126, true),
+	(40, 131, false),
+	(40, 136, true),
+	(40, 151, true);
+
+
+--
+-- Data for Name: act_clubs; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.act_clubs VALUES
+	(2, 1, 'Cricket', 'sport', 2, 'Tue and Thu 4:00 pm', 22, '2026-12-31 13:24:41.093393-08'),
+	(3, 1, 'Art Club', 'club', 3, 'Fri 2:30 pm', 20, '2026-12-31 13:24:41.100025-08'),
+	(4, 1, 'Science Club', 'club', 4, 'Wed 2:30 pm', 18, '2026-12-31 13:24:41.105985-08'),
+	(5, 1, 'Music Club', 'club', 5, 'Thu 2:30 pm', 15, '2026-12-31 13:24:41.11135-08'),
+	(7, 3, 'Cricket', 'sport', 14, 'Tue and Thu 4:00 pm', 22, '2026-12-31 13:24:41.123975-08'),
+	(8, 3, 'Art Club', 'club', 15, 'Fri 2:30 pm', 20, '2026-12-31 13:24:41.126768-08'),
+	(9, 3, 'Science Club', 'club', 16, 'Wed 2:30 pm', 18, '2026-12-31 13:24:41.129904-08'),
+	(10, 3, 'Music Club', 'club', 17, 'Thu 2:30 pm', 15, '2026-12-31 13:24:41.13294-08'),
+	(6, 3, 'Football', 'sport', 13, 'Mon and Wed 4:00 pm', 25, '2026-12-31 13:24:41.119986-08'),
+	(1, 1, 'Football', 'sport', 1, 'Mon and Wed 4:00 pm', 25, '2026-12-31 13:24:41.085132-08');
+
+
+--
+-- Data for Name: act_events; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.act_events VALUES
+	(1, 1, 1, 'Inter-house football', '2026-11-21', 'inter-house', '2026-12-31 13:24:41.116938-08'),
+	(2, 1, NULL, 'Annual sports day', '2026-12-06', 'school', '2026-12-31 13:24:41.118216-08'),
+	(3, 1, 3, 'District art contest', '2026-12-19', 'district', '2026-12-31 13:24:41.118896-08'),
+	(4, 3, 6, 'Inter-house football', '2026-11-21', 'inter-house', '2026-12-31 13:24:41.135865-08'),
+	(5, 3, NULL, 'Annual sports day', '2026-12-06', 'school', '2026-12-31 13:24:41.136482-08'),
+	(6, 3, 8, 'District art contest', '2026-12-19', 'district', '2026-12-31 13:24:41.136994-08');
+
+
+--
+-- Data for Name: act_members; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.act_members VALUES
+	(1, 1, 1, '2026-11-20'),
+	(1, 6, 1, '2026-11-15'),
+	(1, 11, 1, '2026-11-10'),
+	(1, 16, 1, '2026-11-05'),
+	(1, 21, 1, '2026-11-20'),
+	(1, 26, 1, '2026-11-15'),
+	(1, 31, 1, '2026-11-10'),
+	(1, 36, 1, '2026-11-05'),
+	(1, 41, 1, '2026-11-20'),
+	(1, 46, 1, '2026-11-15'),
+	(2, 5, 1, '2026-11-16'),
+	(2, 10, 1, '2026-11-11'),
+	(2, 15, 1, '2026-11-06'),
+	(2, 20, 1, '2026-11-21'),
+	(2, 25, 1, '2026-11-16'),
+	(2, 30, 1, '2026-11-11'),
+	(2, 35, 1, '2026-11-06'),
+	(2, 40, 1, '2026-11-21'),
+	(2, 45, 1, '2026-11-16'),
+	(2, 50, 1, '2026-11-11'),
+	(3, 4, 1, '2026-11-17'),
+	(3, 9, 1, '2026-11-12'),
+	(3, 14, 1, '2026-11-07'),
+	(3, 19, 1, '2026-11-02'),
+	(3, 24, 1, '2026-11-17'),
+	(3, 29, 1, '2026-11-12'),
+	(3, 34, 1, '2026-11-07'),
+	(3, 39, 1, '2026-11-02'),
+	(3, 44, 1, '2026-11-17'),
+	(3, 49, 1, '2026-11-12'),
+	(4, 3, 1, '2026-11-18'),
+	(4, 8, 1, '2026-11-13'),
+	(4, 13, 1, '2026-11-08'),
+	(4, 18, 1, '2026-11-03'),
+	(4, 23, 1, '2026-11-18'),
+	(4, 28, 1, '2026-11-13'),
+	(4, 33, 1, '2026-11-08'),
+	(4, 38, 1, '2026-11-03'),
+	(4, 43, 1, '2026-11-18'),
+	(4, 48, 1, '2026-11-13'),
+	(5, 2, 1, '2026-11-19'),
+	(5, 7, 1, '2026-11-14'),
+	(5, 12, 1, '2026-11-09'),
+	(5, 17, 1, '2026-11-04'),
+	(5, 22, 1, '2026-11-19'),
+	(5, 27, 1, '2026-11-14'),
+	(5, 32, 1, '2026-11-09'),
+	(5, 37, 1, '2026-11-04'),
+	(5, 42, 1, '2026-11-19'),
+	(5, 47, 1, '2026-11-14');
+INSERT INTO public.act_members VALUES
+	(6, 105, 3, '2026-11-16'),
+	(6, 110, 3, '2026-11-11'),
+	(6, 115, 3, '2026-11-06'),
+	(6, 120, 3, '2026-11-21'),
+	(6, 125, 3, '2026-11-16'),
+	(6, 130, 3, '2026-11-11'),
+	(6, 135, 3, '2026-11-06'),
+	(6, 140, 3, '2026-11-21'),
+	(7, 109, 3, '2026-11-12'),
+	(7, 114, 3, '2026-11-07'),
+	(7, 119, 3, '2026-11-02'),
+	(7, 124, 3, '2026-11-17'),
+	(7, 129, 3, '2026-11-12'),
+	(7, 134, 3, '2026-11-07'),
+	(7, 139, 3, '2026-11-02'),
+	(8, 108, 3, '2026-11-13'),
+	(8, 113, 3, '2026-11-08'),
+	(8, 118, 3, '2026-11-03'),
+	(8, 123, 3, '2026-11-18'),
+	(8, 128, 3, '2026-11-13'),
+	(8, 133, 3, '2026-11-08'),
+	(8, 138, 3, '2026-11-03'),
+	(8, 153, 3, '2026-11-08'),
+	(9, 107, 3, '2026-11-14'),
+	(9, 112, 3, '2026-11-09'),
+	(9, 117, 3, '2026-11-04'),
+	(9, 122, 3, '2026-11-19'),
+	(9, 127, 3, '2026-11-14'),
+	(9, 132, 3, '2026-11-09'),
+	(9, 137, 3, '2026-11-04'),
+	(9, 152, 3, '2026-11-09'),
+	(10, 106, 3, '2026-11-15'),
+	(10, 111, 3, '2026-11-10'),
+	(10, 116, 3, '2026-11-05'),
+	(10, 121, 3, '2026-11-20'),
+	(10, 126, 3, '2026-11-15'),
+	(10, 131, 3, '2026-11-10'),
+	(10, 136, 3, '2026-11-05'),
+	(10, 151, 3, '2026-11-10');
+
+
+--
+-- Data for Name: act_participants; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.act_participants VALUES
+	(1, 1, 1, 'Winner', 1, true),
+	(1, 7, 1, 'Runner-up', 2, true),
+	(1, 13, 1, 'Third place', 3, true),
+	(1, 19, 1, 'Participated', NULL, false),
+	(1, 25, 1, 'Participated', NULL, false),
+	(1, 31, 1, 'Participated', NULL, false),
+	(2, 2, 1, 'Winner', 1, true),
+	(2, 8, 1, 'Runner-up', 2, true),
+	(2, 14, 1, 'Third place', 3, true),
+	(2, 20, 1, 'Participated', NULL, false),
+	(2, 26, 1, 'Participated', NULL, false),
+	(2, 32, 1, 'Participated', NULL, false),
+	(3, 3, 1, 'Winner', 1, true),
+	(3, 9, 1, 'Runner-up', 2, true),
+	(3, 15, 1, 'Third place', 3, true),
+	(3, 21, 1, 'Participated', NULL, false),
+	(3, 27, 1, 'Participated', NULL, false),
+	(3, 33, 1, 'Participated', NULL, false),
+	(4, 105, 3, 'Winner', 1, true),
+	(4, 111, 3, 'Runner-up', 2, true),
+	(4, 117, 3, 'Third place', 3, true),
+	(4, 123, 3, 'Participated', NULL, false),
+	(4, 129, 3, 'Participated', NULL, false),
+	(4, 135, 3, 'Participated', NULL, false),
+	(5, 106, 3, 'Winner', 1, true),
+	(5, 112, 3, 'Runner-up', 2, true),
+	(5, 118, 3, 'Third place', 3, true),
+	(5, 124, 3, 'Participated', NULL, false),
+	(5, 130, 3, 'Participated', NULL, false),
+	(5, 136, 3, 'Participated', NULL, false),
+	(6, 107, 3, 'Winner', 1, true),
+	(6, 113, 3, 'Runner-up', 2, true),
+	(6, 119, 3, 'Third place', 3, true),
+	(6, 125, 3, 'Participated', NULL, false),
+	(6, 131, 3, 'Participated', NULL, false),
+	(6, 137, 3, 'Participated', NULL, false);
+
+
+--
+-- Data for Name: act_sessions; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.act_sessions VALUES
+	(1, 1, 1, '2026-12-24', 'Warm-up and basics'),
+	(2, 1, 1, '2026-12-17', 'Practice round'),
+	(3, 1, 1, '2026-12-10', 'Team drill'),
+	(4, 1, 1, '2026-12-03', 'Review and games'),
+	(5, 1, 2, '2026-12-24', 'Warm-up and basics'),
+	(6, 1, 2, '2026-12-17', 'Practice round'),
+	(7, 1, 2, '2026-12-10', 'Team drill'),
+	(8, 1, 2, '2026-12-03', 'Review and games'),
+	(9, 1, 3, '2026-12-24', 'Warm-up and basics'),
+	(10, 1, 3, '2026-12-17', 'Practice round'),
+	(11, 1, 3, '2026-12-10', 'Team drill'),
+	(12, 1, 3, '2026-12-03', 'Review and games'),
+	(13, 1, 4, '2026-12-24', 'Warm-up and basics'),
+	(14, 1, 4, '2026-12-17', 'Practice round'),
+	(15, 1, 4, '2026-12-10', 'Team drill'),
+	(16, 1, 4, '2026-12-03', 'Review and games'),
+	(17, 1, 5, '2026-12-24', 'Warm-up and basics'),
+	(18, 1, 5, '2026-12-17', 'Practice round'),
+	(19, 1, 5, '2026-12-10', 'Team drill'),
+	(20, 1, 5, '2026-12-03', 'Review and games'),
+	(21, 3, 6, '2026-12-24', 'Warm-up and basics'),
+	(22, 3, 6, '2026-12-17', 'Practice round'),
+	(23, 3, 6, '2026-12-10', 'Team drill'),
+	(24, 3, 6, '2026-12-03', 'Review and games'),
+	(25, 3, 7, '2026-12-24', 'Warm-up and basics'),
+	(26, 3, 7, '2026-12-17', 'Practice round'),
+	(27, 3, 7, '2026-12-10', 'Team drill'),
+	(28, 3, 7, '2026-12-03', 'Review and games'),
+	(29, 3, 8, '2026-12-24', 'Warm-up and basics'),
+	(30, 3, 8, '2026-12-17', 'Practice round'),
+	(31, 3, 8, '2026-12-10', 'Team drill'),
+	(32, 3, 8, '2026-12-03', 'Review and games'),
+	(33, 3, 9, '2026-12-24', 'Warm-up and basics'),
+	(34, 3, 9, '2026-12-17', 'Practice round'),
+	(35, 3, 9, '2026-12-10', 'Team drill'),
+	(36, 3, 9, '2026-12-03', 'Review and games'),
+	(37, 3, 10, '2026-12-24', 'Warm-up and basics'),
+	(38, 3, 10, '2026-12-17', 'Practice round'),
+	(39, 3, 10, '2026-12-10', 'Team drill'),
+	(40, 3, 10, '2026-12-03', 'Review and games');
 
 
 --
@@ -8493,7 +9798,271 @@ INSERT INTO public.audit_log VALUES
 	(144, 1, 1, 'School Admin', 'admin', 'DELETE', '/api/circulars/5', 200, '2026-12-31 13:19:29.921825-08'),
 	(145, 1, 1, 'School Admin', 'admin', 'POST', '/api/gallery/albums', 200, '2026-12-31 13:19:46.607213-08'),
 	(146, 1, 1, 'School Admin', 'admin', 'PUT', '/api/gallery/albums/6/photos', 200, '2026-12-31 13:19:46.625749-08'),
-	(147, 1, 1, 'School Admin', 'admin', 'DELETE', '/api/gallery/albums/6', 200, '2026-12-31 13:19:46.755895-08');
+	(147, 1, 1, 'School Admin', 'admin', 'DELETE', '/api/gallery/albums/6', 200, '2026-12-31 13:19:46.755895-08'),
+	(148, 1, 14, 'Syltest teacher', 'teacher', 'POST', '/api/syllabus/topics', 200, '2026-12-31 13:24:21.027417-08'),
+	(149, 1, 14, 'Syltest teacher', 'teacher', 'POST', '/api/syllabus/topics', 403, '2026-12-31 13:24:21.040935-08'),
+	(150, 1, 13, 'Syltest admin', 'admin', 'POST', '/api/syllabus/topics', 400, '2026-12-31 13:24:21.054194-08');
+INSERT INTO public.audit_log VALUES
+	(151, 1, 13, 'Syltest admin', 'admin', 'POST', '/api/syllabus/topics', 400, '2026-12-31 13:24:21.067009-08'),
+	(152, 1, 13, 'Syltest admin', 'admin', 'POST', '/api/syllabus/topics', 400, '2026-12-31 13:24:21.082999-08'),
+	(153, 1, 13, 'Syltest admin', 'admin', 'POST', '/api/syllabus/topics', 200, '2026-12-31 13:24:21.096287-08'),
+	(154, 1, 14, 'Syltest teacher', 'teacher', 'PUT', '/api/syllabus/topics/127', 400, '2026-12-31 13:24:32.073063-08'),
+	(155, 1, 14, 'Syltest teacher', 'teacher', 'PUT', '/api/syllabus/topics/127', 200, '2026-12-31 13:24:32.08389-08'),
+	(156, 1, 14, 'Syltest teacher', 'teacher', 'PUT', '/api/syllabus/topics/127', 400, '2026-12-31 13:24:32.114046-08'),
+	(157, 1, 14, 'Syltest teacher', 'teacher', 'PUT', '/api/syllabus/topics/1', 403, '2026-12-31 13:24:32.123258-08'),
+	(158, 3, 15, 'Syltest admin', 'admin', 'PUT', '/api/syllabus/topics/1', 404, '2026-12-31 13:24:32.132932-08'),
+	(159, 3, 15, 'Syltest admin', 'admin', 'DELETE', '/api/syllabus/topics/128', 404, '2026-12-31 13:24:32.141145-08'),
+	(160, 1, 18, 'DX teacher', 'teacher', 'POST', '/api/syllabus/plans', 403, '2026-12-31 13:24:32.150253-08'),
+	(161, 1, 18, 'DX teacher', 'teacher', 'POST', '/api/syllabus/plans', 403, '2026-12-31 13:24:32.159467-08'),
+	(162, 1, 18, 'DX teacher', 'teacher', 'POST', '/api/syllabus/plans', 403, '2026-12-31 13:24:32.16847-08'),
+	(163, 1, 18, 'DX teacher', 'teacher', 'POST', '/api/syllabus/plans', 403, '2026-12-31 13:24:32.176698-08'),
+	(164, 1, 18, 'DX teacher', 'teacher', 'POST', '/api/syllabus/plans//review', 404, '2026-12-31 13:24:32.249926-08'),
+	(165, 3, 19, 'DX admin', 'admin', 'POST', '/api/syllabus/plans//review', 404, '2026-12-31 13:24:32.259571-08'),
+	(166, 1, 17, 'DX admin', 'admin', 'POST', '/api/syllabus/plans//review', 404, '2026-12-31 13:24:32.268723-08'),
+	(167, 1, 18, 'DX teacher', 'teacher', 'PUT', '/api/syllabus/plans/', 404, '2026-12-31 13:24:32.281298-08'),
+	(168, 1, 18, 'DX teacher', 'teacher', 'PUT', '/api/syllabus/plans/1', 403, '2026-12-31 13:24:32.305632-08'),
+	(169, 3, 19, 'DX admin', 'admin', 'DELETE', '/api/syllabus/plans/', 404, '2026-12-31 13:24:32.324546-08'),
+	(170, 1, 18, 'DX teacher', 'teacher', 'DELETE', '/api/syllabus/plans/', 404, '2026-12-31 13:24:32.343092-08'),
+	(171, 1, 18, 'DX teacher', 'teacher', 'DELETE', '/api/syllabus/topics/127', 403, '2026-12-31 13:24:32.352495-08'),
+	(172, 1, 17, 'DX admin', 'admin', 'DELETE', '/api/syllabus/topics/128', 200, '2026-12-31 13:24:32.362372-08'),
+	(173, 1, 18, 'DX teacher', 'teacher', 'POST', '/api/syllabus/plans', 403, '2026-12-31 13:24:43.096555-08'),
+	(174, 1, 18, 'DX teacher', 'teacher', 'PUT', '/api/syllabus/topics/127', 403, '2026-12-31 13:24:43.107637-08'),
+	(175, 1, 31, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 200, '2026-12-31 13:24:55.579289-08'),
+	(176, 1, 31, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 200, '2026-12-31 13:24:55.585247-08'),
+	(177, 1, 31, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 200, '2026-12-31 13:24:55.58707-08'),
+	(178, 1, 31, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 400, '2026-12-31 13:24:55.588533-08'),
+	(179, 1, 31, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 400, '2026-12-31 13:24:55.59006-08'),
+	(180, 1, 31, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 400, '2026-12-31 13:24:55.590863-08'),
+	(181, 1, 31, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 400, '2026-12-31 13:24:55.591468-08'),
+	(182, 1, 31, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 400, '2026-12-31 13:24:55.591922-08'),
+	(183, 1, 31, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 404, '2026-12-31 13:24:55.593103-08'),
+	(184, 1, 31, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 400, '2026-12-31 13:24:55.593818-08'),
+	(185, 1, 33, 'Tmp parent', 'parent', 'POST', '/api/survey/surveys', 403, '2026-12-31 13:24:55.594364-08'),
+	(186, 3, 32, 'Tmp admin', 'admin', 'DELETE', '/api/survey/surveys/7', 404, '2026-12-31 13:24:55.614881-08'),
+	(187, 1, 33, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/7/respond', 400, '2026-12-31 13:24:55.628446-08'),
+	(188, 1, 33, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/7/respond', 400, '2026-12-31 13:24:55.62985-08'),
+	(189, 1, 33, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/7/respond', 400, '2026-12-31 13:24:55.631176-08'),
+	(190, 1, 33, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/7/respond', 400, '2026-12-31 13:24:55.632522-08'),
+	(191, 1, 33, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/7/respond', 400, '2026-12-31 13:24:55.633658-08'),
+	(192, 1, 33, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/7/respond', 400, '2026-12-31 13:24:55.634976-08'),
+	(193, 1, 33, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/7/respond', 200, '2026-12-31 13:24:55.637166-08'),
+	(194, 1, 33, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/7/respond', 409, '2026-12-31 13:24:55.638129-08'),
+	(195, 1, 34, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/7/respond', 200, '2026-12-31 13:24:55.640716-08'),
+	(196, 1, 34, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/7/respond', 409, '2026-12-31 13:24:55.640815-08'),
+	(197, 1, 34, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/7/respond', 409, '2026-12-31 13:24:55.650263-08'),
+	(198, 1, 33, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/9/respond', 409, '2026-12-31 13:24:55.651386-08'),
+	(199, 1, 33, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/9/respond', 409, '2026-12-31 13:24:55.653495-08'),
+	(200, 3, 35, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/7/respond', 404, '2026-12-31 13:24:55.654404-08');
+INSERT INTO public.audit_log VALUES
+	(201, 1, 34, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/8/respond', 404, '2026-12-31 13:24:55.655189-08'),
+	(202, 1, 33, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/feedback', 400, '2026-12-31 13:24:55.658014-08'),
+	(203, 1, 33, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/feedback', 400, '2026-12-31 13:24:55.658722-08'),
+	(204, 1, 33, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/feedback', 400, '2026-12-31 13:24:55.65938-08'),
+	(205, 1, 33, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/feedback', 400, '2026-12-31 13:24:55.660081-08'),
+	(206, 1, 31, 'Tmp admin', 'admin', 'POST', '/api/parent/survey/feedback', 403, '2026-12-31 13:24:55.660539-08'),
+	(207, 1, 33, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/feedback', 200, '2026-12-31 13:24:55.661887-08'),
+	(208, 1, 34, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/feedback', 200, '2026-12-31 13:24:55.662873-08'),
+	(209, 3, 32, 'Tmp admin', 'admin', 'PUT', '/api/survey/feedback/9', 404, '2026-12-31 13:24:55.664903-08'),
+	(210, 1, 31, 'Tmp admin', 'admin', 'PUT', '/api/survey/feedback/9', 400, '2026-12-31 13:24:55.665482-08'),
+	(211, 1, 31, 'Tmp admin', 'admin', 'PUT', '/api/survey/feedback/9', 200, '2026-12-31 13:24:55.666268-08'),
+	(212, 1, 31, 'Tmp admin', 'admin', 'PUT', '/api/survey/feedback/9', 200, '2026-12-31 13:24:55.668449-08'),
+	(213, 1, 31, 'Tmp admin', 'admin', 'DELETE', '/api/survey/surveys/7', 200, '2026-12-31 13:24:55.680772-08'),
+	(214, 1, 31, 'Tmp admin', 'admin', 'DELETE', '/api/survey/surveys/8', 200, '2026-12-31 13:24:55.681483-08'),
+	(215, 1, 31, 'Tmp admin', 'admin', 'DELETE', '/api/survey/surveys/9', 200, '2026-12-31 13:24:55.682131-08'),
+	(216, 1, 29, 'Tmp', 'teacher', 'POST', '/api/scholar/plans', 403, '2026-12-31 13:24:56.655185-08'),
+	(217, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/plans', 400, '2026-12-31 13:25:01.382832-08'),
+	(218, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/plans', 400, '2026-12-31 13:25:01.395537-08'),
+	(219, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/plans', 400, '2026-12-31 13:25:01.409323-08'),
+	(220, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/plans', 400, '2026-12-31 13:25:01.422796-08'),
+	(221, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/plans', 400, '2026-12-31 13:25:01.436766-08'),
+	(222, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/plans', 400, '2026-12-31 13:25:01.450624-08'),
+	(223, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/plans', 400, '2026-12-31 13:25:01.463261-08'),
+	(224, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/plans', 200, '2026-12-31 13:25:01.476292-08'),
+	(225, 1, 36, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 200, '2026-12-31 13:25:02.283354-08'),
+	(226, 1, 36, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 200, '2026-12-31 13:25:02.285376-08'),
+	(227, 1, 36, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 200, '2026-12-31 13:25:02.28671-08'),
+	(228, 1, 36, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 400, '2026-12-31 13:25:02.287922-08'),
+	(229, 1, 36, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 400, '2026-12-31 13:25:02.289164-08'),
+	(230, 1, 36, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 400, '2026-12-31 13:25:02.289785-08'),
+	(231, 1, 36, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 400, '2026-12-31 13:25:02.290228-08'),
+	(232, 1, 36, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 400, '2026-12-31 13:25:02.290623-08'),
+	(233, 1, 36, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 404, '2026-12-31 13:25:02.291225-08'),
+	(234, 1, 36, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 400, '2026-12-31 13:25:02.291637-08'),
+	(235, 1, 38, 'Tmp parent', 'parent', 'POST', '/api/survey/surveys', 403, '2026-12-31 13:25:02.291999-08'),
+	(236, 3, 37, 'Tmp admin', 'admin', 'DELETE', '/api/survey/surveys/10', 404, '2026-12-31 13:25:02.298552-08'),
+	(246, 1, 39, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/10/respond', 409, '2026-12-31 13:25:02.310457-08'),
+	(237, 1, 38, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/10/respond', 400, '2026-12-31 13:25:02.300954-08'),
+	(238, 1, 38, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/10/respond', 400, '2026-12-31 13:25:02.301988-08'),
+	(239, 1, 38, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/10/respond', 400, '2026-12-31 13:25:02.30303-08'),
+	(240, 1, 38, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/10/respond', 400, '2026-12-31 13:25:02.304017-08'),
+	(241, 1, 38, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/10/respond', 400, '2026-12-31 13:25:02.304886-08'),
+	(242, 1, 38, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/10/respond', 400, '2026-12-31 13:25:02.305842-08'),
+	(243, 1, 38, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/10/respond', 200, '2026-12-31 13:25:02.307448-08'),
+	(244, 1, 38, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/10/respond', 409, '2026-12-31 13:25:02.308282-08'),
+	(245, 1, 39, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/10/respond', 200, '2026-12-31 13:25:02.310377-08'),
+	(247, 1, 39, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/10/respond', 409, '2026-12-31 13:25:02.310698-08'),
+	(248, 1, 38, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/12/respond', 409, '2026-12-31 13:25:02.311565-08'),
+	(249, 1, 38, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/12/respond', 409, '2026-12-31 13:25:02.31318-08'),
+	(250, 3, 40, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/10/respond', 404, '2026-12-31 13:25:02.313899-08');
+INSERT INTO public.audit_log VALUES
+	(251, 1, 39, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/11/respond', 404, '2026-12-31 13:25:02.314591-08'),
+	(252, 1, 38, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/feedback', 400, '2026-12-31 13:25:02.317375-08'),
+	(253, 1, 38, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/feedback', 400, '2026-12-31 13:25:02.317979-08'),
+	(254, 1, 38, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/feedback', 400, '2026-12-31 13:25:02.3187-08'),
+	(255, 1, 38, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/feedback', 400, '2026-12-31 13:25:02.31937-08'),
+	(256, 1, 36, 'Tmp admin', 'admin', 'POST', '/api/parent/survey/feedback', 403, '2026-12-31 13:25:02.31973-08'),
+	(257, 1, 38, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/feedback', 200, '2026-12-31 13:25:02.320959-08'),
+	(258, 1, 39, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/feedback', 200, '2026-12-31 13:25:02.321929-08'),
+	(259, 3, 37, 'Tmp admin', 'admin', 'PUT', '/api/survey/feedback/11', 404, '2026-12-31 13:25:02.323722-08'),
+	(260, 1, 36, 'Tmp admin', 'admin', 'PUT', '/api/survey/feedback/11', 400, '2026-12-31 13:25:02.324226-08'),
+	(261, 1, 36, 'Tmp admin', 'admin', 'PUT', '/api/survey/feedback/11', 200, '2026-12-31 13:25:02.324968-08'),
+	(262, 1, 36, 'Tmp admin', 'admin', 'PUT', '/api/survey/feedback/11', 200, '2026-12-31 13:25:02.327089-08'),
+	(263, 1, 36, 'Tmp admin', 'admin', 'DELETE', '/api/survey/surveys/10', 200, '2026-12-31 13:25:02.335097-08'),
+	(264, 1, 36, 'Tmp admin', 'admin', 'DELETE', '/api/survey/surveys/11', 200, '2026-12-31 13:25:02.335766-08'),
+	(265, 1, 36, 'Tmp admin', 'admin', 'DELETE', '/api/survey/surveys/12', 200, '2026-12-31 13:25:02.336472-08'),
+	(266, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/installments/13/pay', 400, '2026-12-31 13:25:10.111243-08'),
+	(267, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/installments/13/pay', 400, '2026-12-31 13:25:10.126052-08'),
+	(268, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/installments/13/pay', 400, '2026-12-31 13:25:10.136699-08'),
+	(269, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/installments/13/pay', 400, '2026-12-31 13:25:10.146096-08'),
+	(270, 3, 30, 'Tmp', 'admin', 'POST', '/api/scholar/installments/13/pay', 404, '2026-12-31 13:25:10.154791-08'),
+	(271, 1, 29, 'Tmp', 'teacher', 'POST', '/api/scholar/installments/13/pay', 403, '2026-12-31 13:25:10.16343-08'),
+	(272, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/installments/13/pay', 200, '2026-12-31 13:25:10.172519-08'),
+	(273, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/installments/13/pay', 400, '2026-12-31 13:25:10.182474-08'),
+	(274, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/installments/13/pay', 200, '2026-12-31 13:25:10.191883-08'),
+	(275, 3, 30, 'Tmp', 'admin', 'POST', '/api/scholar/plans/5/cancel', 404, '2026-12-31 13:25:10.211709-08'),
+	(276, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/plans/5/cancel', 200, '2026-12-31 13:25:10.220334-08'),
+	(277, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/installments/13/pay', 400, '2026-12-31 13:25:10.235456-08'),
+	(278, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/schemes', 400, '2026-12-31 13:25:10.245277-08'),
+	(279, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/schemes', 400, '2026-12-31 13:25:10.254109-08'),
+	(280, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/schemes', 400, '2026-12-31 13:25:10.262895-08'),
+	(281, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/schemes', 400, '2026-12-31 13:25:10.272227-08'),
+	(282, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/schemes', 200, '2026-12-31 13:25:10.281761-08'),
+	(283, 3, 30, 'Tmp', 'admin', 'POST', '/api/scholar/awards', 400, '2026-12-31 13:25:10.310704-08'),
+	(284, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/awards', 400, '2026-12-31 13:25:10.320763-08'),
+	(285, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/awards', 200, '2026-12-31 13:25:10.334087-08'),
+	(286, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/awards', 400, '2026-12-31 13:25:10.362782-08'),
+	(287, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/awards/11/renew', 400, '2026-12-31 13:25:10.371605-08'),
+	(288, 3, 30, 'Tmp', 'admin', 'POST', '/api/scholar/awards/11/approve', 404, '2026-12-31 13:25:10.380122-08'),
+	(289, 1, 29, 'Tmp', 'teacher', 'POST', '/api/scholar/awards/11/approve', 403, '2026-12-31 13:25:10.388164-08'),
+	(290, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/awards/11/approve', 200, '2026-12-31 13:25:10.397183-08'),
+	(291, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/awards/11/approve', 400, '2026-12-31 13:25:10.405445-08'),
+	(292, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/awards/11/renew', 400, '2026-12-31 13:25:10.413371-08'),
+	(293, 1, 28, 'Tmp', 'admin', 'POST', '/api/scholar/awards/11/renew', 200, '2026-12-31 13:25:10.423195-08'),
+	(294, 1, 28, 'Tmp', 'admin', 'DELETE', '/api/scholar/awards/11', 404, '2026-12-31 13:25:10.431443-08'),
+	(295, 1, 28, 'Tmp', 'admin', 'DELETE', '/api/scholar/schemes/7', 400, '2026-12-31 13:25:10.439661-08'),
+	(296, 1, 41, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 200, '2026-12-31 13:25:12.406251-08'),
+	(297, 1, 41, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 200, '2026-12-31 13:25:12.408035-08'),
+	(298, 1, 41, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 200, '2026-12-31 13:25:12.409228-08'),
+	(299, 1, 41, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 400, '2026-12-31 13:25:12.410465-08'),
+	(300, 1, 41, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 400, '2026-12-31 13:25:12.411576-08');
+INSERT INTO public.audit_log VALUES
+	(301, 1, 41, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 400, '2026-12-31 13:25:12.412142-08'),
+	(302, 1, 41, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 400, '2026-12-31 13:25:12.412765-08'),
+	(303, 1, 41, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 400, '2026-12-31 13:25:12.413247-08'),
+	(304, 1, 41, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 404, '2026-12-31 13:25:12.414057-08'),
+	(305, 1, 41, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 400, '2026-12-31 13:25:12.414578-08'),
+	(306, 1, 43, 'Tmp parent', 'parent', 'POST', '/api/survey/surveys', 403, '2026-12-31 13:25:12.41501-08'),
+	(307, 3, 42, 'Tmp admin', 'admin', 'DELETE', '/api/survey/surveys/13', 404, '2026-12-31 13:25:12.420871-08'),
+	(308, 1, 43, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/13/respond', 400, '2026-12-31 13:25:12.422799-08'),
+	(309, 1, 43, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/13/respond', 400, '2026-12-31 13:25:12.423757-08'),
+	(310, 1, 43, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/13/respond', 400, '2026-12-31 13:25:12.424744-08'),
+	(311, 1, 43, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/13/respond', 400, '2026-12-31 13:25:12.425847-08'),
+	(312, 1, 43, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/13/respond', 400, '2026-12-31 13:25:12.42671-08'),
+	(313, 1, 43, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/13/respond', 400, '2026-12-31 13:25:12.427695-08'),
+	(314, 1, 43, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/13/respond', 200, '2026-12-31 13:25:12.429235-08'),
+	(315, 1, 43, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/13/respond', 409, '2026-12-31 13:25:12.430046-08'),
+	(316, 1, 44, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/13/respond', 200, '2026-12-31 13:25:12.432742-08'),
+	(317, 1, 44, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/13/respond', 409, '2026-12-31 13:25:12.450656-08'),
+	(318, 1, 44, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/13/respond', 409, '2026-12-31 13:25:12.450741-08'),
+	(319, 1, 43, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/15/respond', 409, '2026-12-31 13:25:12.452132-08'),
+	(320, 1, 43, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/15/respond', 409, '2026-12-31 13:25:12.453967-08'),
+	(321, 3, 45, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/13/respond', 404, '2026-12-31 13:25:12.454753-08'),
+	(322, 1, 44, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/surveys/14/respond', 404, '2026-12-31 13:25:12.455562-08'),
+	(323, 1, 43, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/feedback', 400, '2026-12-31 13:25:12.458245-08'),
+	(324, 1, 43, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/feedback', 400, '2026-12-31 13:25:12.458849-08'),
+	(325, 1, 43, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/feedback', 400, '2026-12-31 13:25:12.459464-08'),
+	(326, 1, 43, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/feedback', 400, '2026-12-31 13:25:12.46011-08'),
+	(327, 1, 41, 'Tmp admin', 'admin', 'POST', '/api/parent/survey/feedback', 403, '2026-12-31 13:25:12.460463-08'),
+	(328, 1, 43, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/feedback', 200, '2026-12-31 13:25:12.461683-08'),
+	(329, 1, 44, 'Tmp parent', 'parent', 'POST', '/api/parent/survey/feedback', 200, '2026-12-31 13:25:12.462557-08'),
+	(335, 1, 25, 'T Admin', 'admin', 'POST', '/api/activities/clubs', 200, '2026-12-31 13:25:20.936399-08'),
+	(330, 3, 42, 'Tmp admin', 'admin', 'PUT', '/api/survey/feedback/13', 404, '2026-12-31 13:25:12.464586-08'),
+	(331, 1, 41, 'Tmp admin', 'admin', 'PUT', '/api/survey/feedback/13', 400, '2026-12-31 13:25:12.465098-08'),
+	(332, 1, 41, 'Tmp admin', 'admin', 'PUT', '/api/survey/feedback/13', 200, '2026-12-31 13:25:12.465795-08'),
+	(333, 1, 41, 'Tmp admin', 'admin', 'PUT', '/api/survey/feedback/13', 200, '2026-12-31 13:25:12.467797-08'),
+	(334, 1, 17, 'DX admin', 'admin', 'POST', '/api/dataexport/csv', 404, '2026-12-31 13:25:18.542422-08'),
+	(336, 1, 25, 'T Admin', 'admin', 'POST', '/api/activities/clubs', 400, '2026-12-31 13:25:20.937447-08'),
+	(337, 1, 25, 'T Admin', 'admin', 'POST', '/api/activities/clubs', 400, '2026-12-31 13:25:20.938266-08'),
+	(338, 1, 25, 'T Admin', 'admin', 'POST', '/api/activities/clubs', 400, '2026-12-31 13:25:20.938895-08'),
+	(339, 1, 27, 'T Teach', 'teacher', 'POST', '/api/activities/clubs', 403, '2026-12-31 13:25:20.940236-08'),
+	(340, 1, 25, 'T Admin', 'admin', 'POST', '/api/activities/clubs', 400, '2026-12-31 13:25:20.941068-08'),
+	(341, 1, 25, 'T Admin', 'admin', 'POST', '/api/activities/clubs/11/enrol', 200, '2026-12-31 13:25:20.943626-08'),
+	(342, 1, 25, 'T Admin', 'admin', 'POST', '/api/activities/clubs/11/enrol', 409, '2026-12-31 13:25:20.944994-08'),
+	(343, 1, 25, 'T Admin', 'admin', 'POST', '/api/activities/clubs/11/enrol', 200, '2026-12-31 13:25:20.946101-08'),
+	(344, 1, 25, 'T Admin', 'admin', 'POST', '/api/activities/clubs/11/enrol', 409, '2026-12-31 13:25:20.947264-08'),
+	(345, 1, 25, 'T Admin', 'admin', 'PUT', '/api/activities/clubs/11', 400, '2026-12-31 13:25:20.948159-08'),
+	(346, 1, 25, 'T Admin', 'admin', 'POST', '/api/activities/clubs/11/enrol', 400, '2026-12-31 13:25:20.949046-08'),
+	(347, 1, 25, 'T Admin', 'admin', 'POST', '/api/activities/clubs/1/enrol', 400, '2026-12-31 13:25:20.950703-08'),
+	(348, 1, 25, 'T Admin', 'admin', 'DELETE', '/api/activities/clubs/11/members/2', 200, '2026-12-31 13:25:20.951533-08'),
+	(349, 1, 25, 'T Admin', 'admin', 'DELETE', '/api/activities/clubs/11/members/2', 404, '2026-12-31 13:25:20.9523-08'),
+	(350, 1, 25, 'T Admin', 'admin', 'POST', '/api/activities/clubs/11/enrol', 200, '2026-12-31 13:25:20.953268-08');
+INSERT INTO public.audit_log VALUES
+	(351, 1, 27, 'T Teach', 'teacher', 'POST', '/api/activities/clubs/2/enrol', 403, '2026-12-31 13:25:20.954273-08'),
+	(352, 1, 27, 'T Teach', 'teacher', 'POST', '/api/activities/clubs/2/sessions', 403, '2026-12-31 13:25:20.955291-08'),
+	(353, 1, 27, 'T Teach', 'teacher', 'PUT', '/api/activities/clubs/1', 200, '2026-12-31 13:25:20.956463-08'),
+	(354, 1, 27, 'T Teach', 'teacher', 'PUT', '/api/activities/clubs/1', 403, '2026-12-31 13:25:20.957457-08'),
+	(355, 1, 27, 'T Teach', 'teacher', 'DELETE', '/api/activities/clubs/1', 403, '2026-12-31 13:25:20.958268-08'),
+	(356, 1, 27, 'T Teach', 'teacher', 'PUT', '/api/activities/clubs/2', 403, '2026-12-31 13:25:20.959148-08'),
+	(357, 1, 27, 'T Teach', 'teacher', 'POST', '/api/activities/clubs/1/sessions', 200, '2026-12-31 13:25:20.960459-08'),
+	(358, 1, 27, 'T Teach', 'teacher', 'POST', '/api/activities/clubs/1/sessions', 409, '2026-12-31 13:25:20.961553-08'),
+	(359, 1, 27, 'T Teach', 'teacher', 'POST', '/api/activities/clubs/1/sessions', 400, '2026-12-31 13:25:20.96289-08'),
+	(360, 1, 27, 'T Teach', 'teacher', 'PUT', '/api/activities/sessions/41/attendance', 200, '2026-12-31 13:25:20.966191-08'),
+	(361, 1, 27, 'T Teach', 'teacher', 'PUT', '/api/activities/sessions/41/attendance', 400, '2026-12-31 13:25:20.967196-08'),
+	(362, 1, 27, 'T Teach', 'teacher', 'PUT', '/api/activities/sessions/41/attendance', 400, '2026-12-31 13:25:20.968192-08'),
+	(363, 3, 26, 'T Admin3', 'admin', 'DELETE', '/api/activities/sessions/41', 404, '2026-12-31 13:25:20.969406-08'),
+	(364, 1, 27, 'T Teach', 'teacher', 'DELETE', '/api/activities/sessions/41', 200, '2026-12-31 13:25:20.971638-08'),
+	(365, 1, 27, 'T Teach', 'teacher', 'POST', '/api/activities/events', 403, '2026-12-31 13:25:20.972475-08'),
+	(366, 1, 27, 'T Teach', 'teacher', 'POST', '/api/activities/events', 403, '2026-12-31 13:25:20.973352-08'),
+	(367, 1, 25, 'T Admin', 'admin', 'POST', '/api/activities/events', 400, '2026-12-31 13:25:20.973897-08'),
+	(368, 1, 27, 'T Teach', 'teacher', 'POST', '/api/activities/events', 200, '2026-12-31 13:25:20.97499-08'),
+	(369, 1, 27, 'T Teach', 'teacher', 'POST', '/api/activities/events/7/participants', 200, '2026-12-31 13:25:20.976609-08'),
+	(370, 1, 27, 'T Teach', 'teacher', 'POST', '/api/activities/events/7/participants', 409, '2026-12-31 13:25:20.977862-08'),
+	(371, 1, 27, 'T Teach', 'teacher', 'PUT', '/api/activities/events/7/participants/1', 200, '2026-12-31 13:25:20.978964-08'),
+	(372, 1, 27, 'T Teach', 'teacher', 'PUT', '/api/activities/events/7/participants/1', 400, '2026-12-31 13:25:20.979844-08'),
+	(373, 3, 26, 'T Admin3', 'admin', 'POST', '/api/activities/events/7/participants', 404, '2026-12-31 13:25:20.981238-08'),
+	(374, 1, 27, 'T Teach', 'teacher', 'POST', '/api/activities/events/2/participants', 403, '2026-12-31 13:25:20.982769-08'),
+	(375, 1, 27, 'T Teach', 'teacher', 'DELETE', '/api/activities/events/7/participants/2', 200, '2026-12-31 13:25:20.987925-08'),
+	(376, 1, 27, 'T Teach', 'teacher', 'DELETE', '/api/activities/events/7', 200, '2026-12-31 13:25:20.98885-08'),
+	(377, 1, 25, 'T Admin', 'admin', 'DELETE', '/api/activities/clubs/11', 200, '2026-12-31 13:25:20.989731-08'),
+	(378, 1, 14, 'Syltest teacher', 'teacher', 'POST', '/api/syllabus/topics', 200, '2026-12-31 13:25:21.948789-08'),
+	(379, 1, 14, 'Syltest teacher', 'teacher', 'POST', '/api/syllabus/topics', 403, '2026-12-31 13:25:21.962942-08'),
+	(380, 1, 14, 'Syltest teacher', 'teacher', 'PUT', '/api/syllabus/topics/1', 403, '2026-12-31 13:25:21.989369-08'),
+	(381, 1, 14, 'Syltest teacher', 'teacher', 'PUT', '/api/syllabus/topics/127', 200, '2026-12-31 13:25:22.053739-08'),
+	(382, 1, 14, 'Syltest teacher', 'teacher', 'PUT', '/api/syllabus/topics/127', 200, '2026-12-31 13:25:22.065524-08'),
+	(383, 3, 15, 'Syltest admin', 'admin', 'PUT', '/api/syllabus/topics/127', 403, '2026-12-31 13:25:22.08805-08'),
+	(384, 1, 14, 'Syltest teacher', 'teacher', 'POST', '/api/syllabus/plans', 200, '2026-12-31 13:25:22.109278-08'),
+	(385, 1, 14, 'Syltest teacher', 'teacher', 'POST', '/api/syllabus/plans', 400, '2026-12-31 13:25:22.12136-08'),
+	(386, 1, 14, 'Syltest teacher', 'teacher', 'POST', '/api/syllabus/plans', 400, '2026-12-31 13:25:22.132536-08'),
+	(387, 1, 14, 'Syltest teacher', 'teacher', 'POST', '/api/syllabus/plans', 400, '2026-12-31 13:25:22.144241-08'),
+	(388, 1, 14, 'Syltest teacher', 'teacher', 'POST', '/api/syllabus/plans', 403, '2026-12-31 13:25:22.155865-08'),
+	(389, 1, 14, 'Syltest teacher', 'teacher', 'POST', '/api/syllabus/plans/7/review', 403, '2026-12-31 13:25:22.215364-08'),
+	(390, 3, 15, 'Syltest admin', 'admin', 'POST', '/api/syllabus/plans/7/review', 403, '2026-12-31 13:25:22.22787-08'),
+	(391, 1, 13, 'Syltest admin', 'admin', 'POST', '/api/syllabus/plans/7/review', 200, '2026-12-31 13:25:22.240444-08'),
+	(392, 1, 14, 'Syltest teacher', 'teacher', 'PUT', '/api/syllabus/plans/7', 200, '2026-12-31 13:25:22.271829-08'),
+	(393, 1, 14, 'Syltest teacher', 'teacher', 'PUT', '/api/syllabus/plans/1', 403, '2026-12-31 13:25:22.300716-08'),
+	(394, 3, 15, 'Syltest admin', 'admin', 'DELETE', '/api/syllabus/plans/7', 403, '2026-12-31 13:25:22.312599-08'),
+	(395, 1, 14, 'Syltest teacher', 'teacher', 'DELETE', '/api/syllabus/plans/7', 200, '2026-12-31 13:25:22.351051-08'),
+	(396, 1, 14, 'Syltest teacher', 'teacher', 'DELETE', '/api/syllabus/topics/127', 200, '2026-12-31 13:25:22.363073-08'),
+	(397, 1, 41, 'Tmp admin', 'admin', 'DELETE', '/api/survey/surveys/13', 200, '2026-12-31 13:25:23.501812-08'),
+	(398, 1, 41, 'Tmp admin', 'admin', 'DELETE', '/api/survey/surveys/14', 200, '2026-12-31 13:25:23.503289-08'),
+	(399, 1, 41, 'Tmp admin', 'admin', 'DELETE', '/api/survey/surveys/15', 200, '2026-12-31 13:25:23.504593-08'),
+	(400, 1, 17, 'DX admin', 'admin', 'POST', '/api/dataexport/backup', 404, '2026-12-31 13:25:29.331534-08');
+INSERT INTO public.audit_log VALUES
+	(401, 3, 15, 'Syltest admin', 'admin', 'PUT', '/api/syllabus/topics/1', 404, '2026-12-31 13:25:34.413063-08'),
+	(402, 3, 15, 'Syltest admin', 'admin', 'DELETE', '/api/syllabus/topics/1', 404, '2026-12-31 13:25:34.434201-08'),
+	(403, 3, 15, 'Syltest admin', 'admin', 'POST', '/api/syllabus/plans/1/review', 404, '2026-12-31 13:25:34.444137-08'),
+	(404, 3, 15, 'Syltest admin', 'admin', 'DELETE', '/api/syllabus/plans/1', 404, '2026-12-31 13:25:34.45393-08'),
+	(405, 3, 15, 'Syltest admin', 'admin', 'POST', '/api/syllabus/topics', 400, '2026-12-31 13:25:34.487615-08');
 
 
 --
@@ -10168,6 +11737,37 @@ INSERT INTO public.drivers VALUES
 
 
 --
+-- Data for Name: dx_log; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.dx_log VALUES
+	(1, 1, 17, 'csv', 'students: code,name,class,roll,gender,dob,guardian,mobile,fee_start', 93, '2026-12-31 13:24:32.279121-08'),
+	(2, 1, 17, 'csv', 'guardians: code,student,class,guardian,mobile', 93, '2026-12-31 13:24:32.346704-08'),
+	(3, 1, 17, 'csv', 'staff: name,role,subject,mobile,salary', 12, '2026-12-31 13:24:32.408-08'),
+	(4, 1, 17, 'csv', 'classes: name,class_teacher,students', 9, '2026-12-31 13:24:32.47004-08'),
+	(5, 1, 17, 'csv', 'fees_paid: receipt_no,paid_on,code,student,class,amount,mode,months', 108, '2026-12-31 13:24:32.542675-08'),
+	(6, 1, 17, 'csv', 'fee_dues: code,student,class,guardian,mobile,months_due,monthly_fee,amount_due', 93, '2026-12-31 13:24:32.610419-08'),
+	(7, 1, 17, 'csv', 'attendance: month,code,student,class,present,absent,marked', 90, '2026-12-31 13:24:32.683159-08'),
+	(8, 1, 17, 'csv', 'marks: exam,code,student,class,subject,marks', 450, '2026-12-31 13:24:32.757877-08'),
+	(9, 1, 17, 'csv', 'library: book,code,student,class,issued_on,due_on,returned_on', 28, '2026-12-31 13:24:32.830058-08'),
+	(10, 1, 17, 'csv', 'payroll: month,staff,role,salary,leave_days,paid', 0, '2026-12-31 13:24:32.894743-08'),
+	(11, 1, 17, 'csv', 'notices: title,body,audience,urgent,created', 2, '2026-12-31 13:24:32.961722-08'),
+	(12, 1, 17, 'csv', 'attendance: month,present', 90, '2026-12-31 13:24:41.8453-08'),
+	(13, 1, 17, 'csv', 'marks: exam,marks', 450, '2026-12-31 13:24:41.869897-08'),
+	(14, 1, 17, 'csv', 'marks: exam', 450, '2026-12-31 13:24:41.88187-08'),
+	(15, 3, 19, 'csv', 'students: code,name', 39, '2026-12-31 13:24:41.986051-08'),
+	(16, 1, 17, 'backup', '6983 rows in 154 tables', 6983, '2026-12-31 13:24:42.12492-08'),
+	(17, 3, 19, 'backup', '2869 rows in 154 tables', 2869, '2026-12-31 13:24:42.164455-08'),
+	(18, 1, 17, 'backup', '7007 rows in 154 tables', 7007, '2026-12-31 13:24:55.352277-08'),
+	(19, 3, 19, 'backup', '2889 rows in 154 tables', 2889, '2026-12-31 13:24:55.409866-08'),
+	(20, 1, 17, 'backup', '7093 rows in 154 tables', 7093, '2026-12-31 13:25:03.98366-08'),
+	(21, 3, 19, 'backup', '2895 rows in 154 tables', 2895, '2026-12-31 13:25:04.025622-08'),
+	(22, 1, 17, 'csv', 'students: code,name,mobile', 96, '2026-12-31 13:25:18.24735-08'),
+	(23, 1, 17, 'backup', '7211 rows in 154 tables', 7211, '2026-12-31 13:25:29.269807-08'),
+	(24, 3, 19, 'backup', '2907 rows in 154 tables', 2907, '2026-12-31 13:25:29.310365-08');
+
+
+--
 -- Data for Name: enquiries; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -10316,6 +11916,21 @@ INSERT INTO public.fee_heads VALUES
 	(4, 3, 'Tuition', true),
 	(5, 3, 'Activity fee', true),
 	(6, 3, 'Admission', false);
+
+
+--
+-- Data for Name: feedback_items; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.feedback_items VALUES
+	(1, 1, 3, 'complaint', 'Transport', 'The morning bus has been arriving 15 minutes late for a week.', false, 'in progress', 'We have spoken to the driver and are checking the route. Thank you for telling us.', '2026-12-31 13:24:18.427022-08', '2026-12-30 13:24:18.427022-08'),
+	(2, 1, 3, 'suggestion', 'Facilities', 'Please put a few more water coolers near the playground.', false, 'resolved', 'Two more coolers will be fitted by next month.', '2026-12-31 13:24:18.427327-08', '2026-12-29 13:24:18.427327-08'),
+	(3, 1, 3, 'complaint', 'Fees', 'The fee receipt for last month shows a wrong amount.', false, 'open', NULL, NULL, '2026-12-28 13:24:18.427472-08'),
+	(4, 1, 3, 'complaint', 'Safety', 'Older children run in the corridor near the Class 1 rooms.', true, 'open', NULL, NULL, '2026-12-27 13:24:18.427607-08'),
+	(5, 3, 12, 'complaint', 'Transport', 'The morning bus has been arriving 15 minutes late for a week.', false, 'in progress', 'We have spoken to the driver and are checking the route. Thank you for telling us.', '2026-12-31 13:24:18.431392-08', '2026-12-30 13:24:18.431392-08'),
+	(6, 3, 12, 'suggestion', 'Facilities', 'Please put a few more water coolers near the playground.', false, 'resolved', 'Two more coolers will be fitted by next month.', '2026-12-31 13:24:18.431535-08', '2026-12-29 13:24:18.431535-08'),
+	(7, 3, 12, 'complaint', 'Fees', 'The fee receipt for last month shows a wrong amount.', false, 'open', NULL, NULL, '2026-12-28 13:24:18.431675-08'),
+	(8, 3, 12, 'complaint', 'Safety', 'Older children run in the corridor near the Class 1 rooms.', true, 'open', NULL, NULL, '2026-12-27 13:24:18.431792-08');
 
 
 --
@@ -11158,6 +12773,45 @@ INSERT INTO public.hst_visitors VALUES
 	(1, 1, 150, 'Ramesh Gupta', 'Father', '00000 23450', 'Parents meeting', '2026-12-30 07:18:59.369507-08', '2026-12-30 08:18:59.369507-08'),
 	(2, 1, 149, 'Kavita Gupta', 'Mother', '00000 23451', 'Brought home food', '2026-12-30 17:18:59.369883-08', '2026-12-30 18:18:59.369883-08'),
 	(3, 1, 148, 'Anil Verma', 'Uncle', '00000 23452', 'Birthday visit', '2026-12-31 03:18:59.370056-08', NULL);
+
+
+--
+-- Data for Name: installment_payments; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.installment_payments VALUES
+	(1, 1, 1, 2633, '2026-11-10', 'cash', '', '2026-12-31 13:24:42.816567-08'),
+	(2, 3, 7, 2466, '2026-11-10', 'cash', '', '2026-12-31 13:24:42.821179-08');
+
+
+--
+-- Data for Name: installment_plans; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.installment_plans VALUES
+	(1, 1, 148, 7900, 'Agreed with guardian at the office', 'active', NULL, '2026-12-31 13:24:42.815856-08'),
+	(2, 1, 149, 4300, 'Agreed with guardian at the office', 'active', NULL, '2026-12-31 13:24:42.817328-08'),
+	(3, 3, 106, 7400, 'Agreed with guardian at the office', 'active', NULL, '2026-12-31 13:24:42.82077-08'),
+	(4, 3, 108, 7400, 'Agreed with guardian at the office', 'active', NULL, '2026-12-31 13:24:42.821582-08');
+
+
+--
+-- Data for Name: installments; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.installments VALUES
+	(1, 1, 1, 1, '2026-11-10', 2633),
+	(2, 1, 1, 2, '2026-12-10', 2633),
+	(3, 1, 1, 3, '2027-01-10', 2634),
+	(4, 1, 2, 1, '2026-11-10', 1433),
+	(5, 1, 2, 2, '2026-12-10', 1433),
+	(6, 1, 2, 3, '2027-01-10', 1434),
+	(7, 3, 3, 1, '2026-11-10', 2466),
+	(8, 3, 3, 2, '2026-12-10', 2466),
+	(9, 3, 3, 3, '2027-01-10', 2468),
+	(10, 3, 4, 1, '2026-11-10', 2466),
+	(11, 3, 4, 2, '2026-12-10', 2466),
+	(12, 3, 4, 3, '2027-01-10', 2468);
 
 
 --
@@ -13844,7 +15498,42 @@ INSERT INTO public.schema_migrations VALUES
 	('210_inventory.sql', '2026-12-31 13:18:09.461856-08'),
 	('190_certs.sql', '2026-12-31 13:18:13.288708-08'),
 	('220_hostel.sql', '2026-12-31 13:18:13.297437-08'),
-	('240_gallery.sql', '2026-12-31 13:18:22.103901-08');
+	('240_gallery.sql', '2026-12-31 13:18:22.103901-08'),
+	('250_syllabus.sql', '2026-12-31 13:23:59.571083-08'),
+	('260_survey.sql', '2026-12-31 13:23:59.582947-08'),
+	('280_scholar.sql', '2026-12-31 13:23:59.592719-08'),
+	('290_activities.sql', '2026-12-31 13:23:59.600971-08'),
+	('300_dataexport.sql', '2026-12-31 13:24:15.944923-08');
+
+
+--
+-- Data for Name: scholarship_awards; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.scholarship_awards VALUES
+	(1, 1, 1, 1, 'Topper in Class test series', 'approved', '2026-09-02', '2027-01-25', 238, 5, NULL, '2026-12-31 13:24:42.812-08', '2026-12-31 13:24:42.812814-08'),
+	(2, 1, 2, 2, 'District level football', 'approved', '2026-06-14', '2027-10-27', 300, 17, NULL, '2026-12-31 13:24:42.813-08', '2026-12-31 13:24:42.813488-08'),
+	(3, 1, 3, 3, 'Documents verified', 'approved', '2026-03-06', '2026-12-26', 475, 10, NULL, '2026-12-31 13:24:42.813-08', '2026-12-31 13:24:42.813914-08'),
+	(4, 1, 1, 4, 'Recommended by class teacher', 'pending', '2026-12-28', '2027-12-26', 0, 13, NULL, NULL, '2026-12-31 13:24:42.814262-08'),
+	(5, 1, 2, 5, 'Certificate not submitted', 'rejected', '2026-11-21', '2027-11-16', 0, 13, NULL, '2026-12-31 13:24:42.814-08', '2026-12-31 13:24:42.81462-08'),
+	(6, 3, 4, 105, 'Topper in Class test series', 'approved', '2026-09-02', '2027-01-25', 525, 5, NULL, '2026-12-31 13:24:42.818-08', '2026-12-31 13:24:42.818956-08'),
+	(7, 3, 5, 106, 'District level football', 'approved', '2026-06-14', '2027-10-27', 300, 17, NULL, '2026-12-31 13:24:42.819-08', '2026-12-31 13:24:42.819269-08'),
+	(8, 3, 6, 107, 'Documents verified', 'approved', '2026-03-06', '2026-12-26', 1050, 10, NULL, '2026-12-31 13:24:42.819-08', '2026-12-31 13:24:42.819547-08'),
+	(9, 3, 4, 108, 'Recommended by class teacher', 'pending', '2026-12-28', '2027-12-26', 0, 13, NULL, NULL, '2026-12-31 13:24:42.819823-08'),
+	(10, 3, 5, 109, 'Certificate not submitted', 'rejected', '2026-11-21', '2027-11-16', 0, 13, NULL, '2026-12-31 13:24:42.82-08', '2026-12-31 13:24:42.820103-08');
+
+
+--
+-- Data for Name: scholarship_schemes; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.scholarship_schemes VALUES
+	(1, 1, 'Merit Scholarship', 'Above 90 percent in the annual exam', 'percent', 25, '2026-04-01', '2027-03-31', true, '2026-12-31 13:24:42.807989-08'),
+	(2, 1, 'Sports Excellence Award', 'State level player in any sport', 'fixed', 300, '2026-04-01', NULL, true, '2026-12-31 13:24:42.809252-08'),
+	(3, 1, 'Need Based Support', 'Family income below Rs 3 lakh a year, verified by the principal', 'percent', 50, NULL, NULL, true, '2026-12-31 13:24:42.809663-08'),
+	(4, 3, 'Merit Scholarship', 'Above 90 percent in the annual exam', 'percent', 25, '2026-04-01', '2027-03-31', true, '2026-12-31 13:24:42.817996-08'),
+	(5, 3, 'Sports Excellence Award', 'State level player in any sport', 'fixed', 300, '2026-04-01', NULL, true, '2026-12-31 13:24:42.818152-08'),
+	(6, 3, 'Need Based Support', 'Family income below Rs 3 lakh a year, verified by the principal', 'percent', 50, NULL, NULL, true, '2026-12-31 13:24:42.818298-08');
 
 
 --
@@ -14169,6 +15858,238 @@ INSERT INTO public.subjects VALUES
 	(9, 3, 'Hindi'),
 	(10, 3, 'Maths'),
 	(11, 3, 'Science');
+
+
+--
+-- Data for Name: survey_answers; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.survey_answers VALUES
+	(1, 1, 3, NULL, NULL),
+	(1, 2, 4, NULL, NULL),
+	(1, 3, NULL, 'Walking', NULL),
+	(1, 4, NULL, NULL, 'More sports periods please.'),
+	(2, 5, 3, NULL, NULL),
+	(2, 6, NULL, 'Vegetable pulao', NULL),
+	(2, 7, NULL, NULL, 'More sports periods please.'),
+	(3, 10, 3, NULL, NULL),
+	(3, 11, 4, NULL, NULL),
+	(3, 12, NULL, 'Walking', NULL),
+	(3, 13, NULL, NULL, 'More sports periods please.'),
+	(4, 14, 3, NULL, NULL),
+	(4, 15, NULL, 'Vegetable pulao', NULL),
+	(4, 16, NULL, NULL, 'More sports periods please.');
+
+
+--
+-- Data for Name: survey_questions; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.survey_questions VALUES
+	(1, 1, 1, 0, 'rating', 'How happy are you with the teaching?', NULL),
+	(2, 1, 1, 1, 'rating', 'How safe does your child feel at school?', NULL),
+	(3, 1, 1, 2, 'choice', 'How does your child reach school?', 'School bus
+Private vehicle
+Walking
+Cycle'),
+	(4, 1, 1, 3, 'text', 'What one thing should we improve?', NULL),
+	(5, 1, 2, 0, 'rating', 'How would you rate the canteen food?', NULL),
+	(6, 1, 2, 1, 'choice', 'Which meal should we add?', 'Fruit chaat
+Vegetable pulao
+Idli sambar'),
+	(7, 1, 2, 2, 'text', 'Any other suggestion?', NULL),
+	(8, 1, 3, 0, 'choice', 'Preferred time for Annual Day', 'Saturday morning
+Saturday evening
+Sunday morning'),
+	(9, 1, 3, 1, 'rating', 'How useful were the rehearsal notices?', NULL),
+	(10, 3, 4, 0, 'rating', 'How happy are you with the teaching?', NULL),
+	(11, 3, 4, 1, 'rating', 'How safe does your child feel at school?', NULL),
+	(12, 3, 4, 2, 'choice', 'How does your child reach school?', 'School bus
+Private vehicle
+Walking
+Cycle'),
+	(13, 3, 4, 3, 'text', 'What one thing should we improve?', NULL),
+	(14, 3, 5, 0, 'rating', 'How would you rate the canteen food?', NULL),
+	(15, 3, 5, 1, 'choice', 'Which meal should we add?', 'Fruit chaat
+Vegetable pulao
+Idli sambar'),
+	(16, 3, 5, 2, 'text', 'Any other suggestion?', NULL),
+	(17, 3, 6, 0, 'choice', 'Preferred time for Annual Day', 'Saturday morning
+Saturday evening
+Sunday morning'),
+	(18, 3, 6, 1, 'rating', 'How useful were the rehearsal notices?', NULL);
+
+
+--
+-- Data for Name: survey_responses; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.survey_responses VALUES
+	(1, 1, 1, 3, '2026-12-31 13:24:18.423177-08'),
+	(2, 1, 2, 3, '2026-12-31 13:24:18.425412-08'),
+	(3, 3, 4, 12, '2026-12-31 13:24:18.429067-08'),
+	(4, 3, 5, 12, '2026-12-31 13:24:18.430246-08');
+
+
+--
+-- Data for Name: surveys; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.surveys VALUES
+	(1, 1, 'Parent satisfaction 2026', NULL, '2027-02-14', NULL, '2026-12-31 13:24:18.421184-08'),
+	(2, 1, 'Canteen menu feedback', NULL, '2026-12-28', NULL, '2026-12-31 13:24:18.424882-08'),
+	(3, 1, 'Annual Day timing (class survey)', 1, '2027-01-10', NULL, '2026-12-31 13:24:18.42609-08'),
+	(4, 3, 'Parent satisfaction 2026', NULL, '2027-02-14', NULL, '2026-12-31 13:24:18.428331-08'),
+	(5, 3, 'Canteen menu feedback', NULL, '2026-12-28', NULL, '2026-12-31 13:24:18.429761-08'),
+	(6, 3, 'Annual Day timing (class survey)', 21, '2027-01-10', NULL, '2026-12-31 13:24:18.430909-08');
+
+
+--
+-- Data for Name: syl_plan; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.syl_plan VALUES
+	(1, 1, 1, 3, 1, '2026-12-21', 'Understand place value up to 5 digits', 'Group activity with bead frames, then board examples', 'Worksheet 1, questions 1 to 10', NULL, 'Class teacher', true, 'Principal', '2026-12-31 13:23:59.708997-08', NULL, '2026-12-31 13:23:59.708997-08'),
+	(2, 1, 1, 3, 2, '2026-12-25', 'Compare numbers using greater and less than', 'Number card game in pairs', 'Write 5 pairs of numbers and compare them', NULL, 'Class teacher', false, NULL, NULL, NULL, '2026-12-31 13:23:59.70932-08'),
+	(3, 1, 1, 3, 3, '2026-12-29', 'Add like fractions using paper strips', 'Fold and colour paper strips, class discussion', 'Textbook page 42, sums 1 to 6', NULL, 'Class teacher', false, NULL, NULL, NULL, '2026-12-31 13:23:59.709492-08'),
+	(4, 3, 21, 10, 64, '2026-12-21', 'Understand place value up to 5 digits', 'Group activity with bead frames, then board examples', 'Worksheet 1, questions 1 to 10', NULL, 'Class teacher', true, 'Principal', '2026-12-31 13:23:59.718987-08', NULL, '2026-12-31 13:23:59.718987-08'),
+	(5, 3, 21, 10, 65, '2026-12-25', 'Compare numbers using greater and less than', 'Number card game in pairs', 'Write 5 pairs of numbers and compare them', NULL, 'Class teacher', false, NULL, NULL, NULL, '2026-12-31 13:23:59.719132-08'),
+	(6, 3, 21, 10, 66, '2026-12-29', 'Add like fractions using paper strips', 'Fold and colour paper strips, class discussion', 'Textbook page 42, sums 1 to 6', NULL, 'Class teacher', false, NULL, NULL, NULL, '2026-12-31 13:23:59.71926-08');
+
+
+--
+-- Data for Name: syl_topic; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.syl_topic VALUES
+	(1, 1, 1, 3, 'Numbers', 'Place value', '2026-04', 'done', '2026-04-20', 1, 'Seed', '2026-12-31 13:23:59.697449-08'),
+	(2, 1, 1, 3, 'Numbers', 'Comparing numbers', '2026-04', 'done', '2026-04-20', 2, 'Seed', '2026-12-31 13:23:59.698004-08'),
+	(3, 1, 1, 3, 'Fractions', 'Like fractions', '2026-05', 'done', '2026-05-20', 3, 'Seed', '2026-12-31 13:23:59.698237-08'),
+	(4, 1, 1, 3, 'Fractions', 'Adding fractions', '2026-06', 'done', '2026-06-20', 4, 'Seed', '2026-12-31 13:23:59.698487-08'),
+	(5, 1, 1, 3, 'Fractions', 'Word problems', '2026-07', 'done', '2026-07-20', 5, 'Seed', '2026-12-31 13:23:59.698915-08'),
+	(6, 1, 1, 3, 'Geometry', 'Lines and angles', '2026-08', 'done', '2026-08-20', 6, 'Seed', '2026-12-31 13:23:59.699224-08'),
+	(7, 1, 1, 3, 'Geometry', 'Triangles', '2026-09', 'done', '2026-09-20', 7, 'Seed', '2026-12-31 13:23:59.699565-08'),
+	(8, 1, 1, 3, 'Measurement', 'Length and weight', '2026-10', 'in progress', NULL, 8, 'Seed', '2026-12-31 13:23:59.699717-08'),
+	(9, 1, 1, 3, 'Measurement', 'Time and money', '2026-11', 'not started', NULL, 9, 'Seed', '2026-12-31 13:23:59.699901-08'),
+	(10, 1, 2, 3, 'Numbers', 'Place value', '2026-04', 'done', '2026-04-20', 1, 'Seed', '2026-12-31 13:23:59.700203-08'),
+	(11, 1, 2, 3, 'Numbers', 'Comparing numbers', '2026-04', 'done', '2026-04-20', 2, 'Seed', '2026-12-31 13:23:59.700329-08'),
+	(12, 1, 2, 3, 'Fractions', 'Like fractions', '2026-05', 'done', '2026-05-20', 3, 'Seed', '2026-12-31 13:23:59.700482-08'),
+	(13, 1, 2, 3, 'Fractions', 'Adding fractions', '2026-06', 'done', '2026-06-20', 4, 'Seed', '2026-12-31 13:23:59.70061-08'),
+	(14, 1, 2, 3, 'Fractions', 'Word problems', '2026-07', 'in progress', NULL, 5, 'Seed', '2026-12-31 13:23:59.700728-08'),
+	(15, 1, 2, 3, 'Geometry', 'Lines and angles', '2026-08', 'not started', NULL, 6, 'Seed', '2026-12-31 13:23:59.700863-08'),
+	(16, 1, 2, 3, 'Geometry', 'Triangles', '2026-09', 'not started', NULL, 7, 'Seed', '2026-12-31 13:23:59.700991-08'),
+	(17, 1, 2, 3, 'Measurement', 'Length and weight', '2026-10', 'not started', NULL, 8, 'Seed', '2026-12-31 13:23:59.701109-08'),
+	(18, 1, 2, 3, 'Measurement', 'Time and money', '2026-11', 'not started', NULL, 9, 'Seed', '2026-12-31 13:23:59.701228-08'),
+	(19, 1, 3, 3, 'Numbers', 'Place value', '2026-04', 'done', '2026-04-20', 1, 'Seed', '2026-12-31 13:23:59.70152-08'),
+	(20, 1, 3, 3, 'Numbers', 'Comparing numbers', '2026-04', 'done', '2026-04-20', 2, 'Seed', '2026-12-31 13:23:59.701674-08'),
+	(21, 1, 3, 3, 'Fractions', 'Like fractions', '2026-05', 'in progress', NULL, 3, 'Seed', '2026-12-31 13:23:59.70182-08'),
+	(22, 1, 3, 3, 'Fractions', 'Adding fractions', '2026-06', 'not started', NULL, 4, 'Seed', '2026-12-31 13:23:59.701997-08'),
+	(23, 1, 3, 3, 'Fractions', 'Word problems', '2026-07', 'not started', NULL, 5, 'Seed', '2026-12-31 13:23:59.702151-08'),
+	(24, 1, 3, 3, 'Geometry', 'Lines and angles', '2026-08', 'not started', NULL, 6, 'Seed', '2026-12-31 13:23:59.702288-08'),
+	(25, 1, 3, 3, 'Geometry', 'Triangles', '2026-09', 'not started', NULL, 7, 'Seed', '2026-12-31 13:23:59.702427-08'),
+	(26, 1, 3, 3, 'Measurement', 'Length and weight', '2026-10', 'not started', NULL, 8, 'Seed', '2026-12-31 13:23:59.70257-08'),
+	(27, 1, 3, 3, 'Measurement', 'Time and money', '2026-11', 'not started', NULL, 9, 'Seed', '2026-12-31 13:23:59.702712-08'),
+	(28, 1, 1, 1, 'Grammar', 'Nouns and pronouns', '2026-04', 'done', '2026-04-20', 1, 'Seed', '2026-12-31 13:23:59.70316-08'),
+	(29, 1, 1, 1, 'Grammar', 'Tenses', '2026-05', 'done', '2026-05-20', 2, 'Seed', '2026-12-31 13:23:59.703311-08'),
+	(30, 1, 1, 1, 'Reading', 'Short story comprehension', '2026-06', 'done', '2026-06-20', 3, 'Seed', '2026-12-31 13:23:59.703434-08'),
+	(31, 1, 1, 1, 'Reading', 'Poem recitation', '2026-08', 'done', '2026-08-20', 4, 'Seed', '2026-12-31 13:23:59.703568-08'),
+	(32, 1, 1, 1, 'Writing', 'Letter writing', '2026-09', 'in progress', NULL, 5, 'Seed', '2026-12-31 13:23:59.703698-08'),
+	(33, 1, 1, 1, 'Writing', 'Paragraph writing', '2026-10', 'not started', NULL, 6, 'Seed', '2026-12-31 13:23:59.70383-08'),
+	(34, 1, 2, 1, 'Grammar', 'Nouns and pronouns', '2026-04', 'done', '2026-04-20', 1, 'Seed', '2026-12-31 13:23:59.704049-08'),
+	(35, 1, 2, 1, 'Grammar', 'Tenses', '2026-05', 'done', '2026-05-20', 2, 'Seed', '2026-12-31 13:23:59.704179-08'),
+	(36, 1, 2, 1, 'Reading', 'Short story comprehension', '2026-06', 'done', '2026-06-20', 3, 'Seed', '2026-12-31 13:23:59.70431-08'),
+	(37, 1, 2, 1, 'Reading', 'Poem recitation', '2026-08', 'in progress', NULL, 4, 'Seed', '2026-12-31 13:23:59.704447-08'),
+	(38, 1, 2, 1, 'Writing', 'Letter writing', '2026-09', 'not started', NULL, 5, 'Seed', '2026-12-31 13:23:59.704577-08'),
+	(39, 1, 2, 1, 'Writing', 'Paragraph writing', '2026-10', 'not started', NULL, 6, 'Seed', '2026-12-31 13:23:59.704719-08'),
+	(40, 1, 3, 1, 'Grammar', 'Nouns and pronouns', '2026-04', 'done', '2026-04-20', 1, 'Seed', '2026-12-31 13:23:59.704963-08'),
+	(41, 1, 3, 1, 'Grammar', 'Tenses', '2026-05', 'in progress', NULL, 2, 'Seed', '2026-12-31 13:23:59.705195-08'),
+	(42, 1, 3, 1, 'Reading', 'Short story comprehension', '2026-06', 'not started', NULL, 3, 'Seed', '2026-12-31 13:23:59.705325-08'),
+	(43, 1, 3, 1, 'Reading', 'Poem recitation', '2026-08', 'not started', NULL, 4, 'Seed', '2026-12-31 13:23:59.705455-08'),
+	(44, 1, 3, 1, 'Writing', 'Letter writing', '2026-09', 'not started', NULL, 5, 'Seed', '2026-12-31 13:23:59.705575-08'),
+	(45, 1, 3, 1, 'Writing', 'Paragraph writing', '2026-10', 'not started', NULL, 6, 'Seed', '2026-12-31 13:23:59.705704-08'),
+	(46, 1, 1, 4, 'Plants', 'Parts of a plant', '2026-04', 'done', '2026-04-20', 1, 'Seed', '2026-12-31 13:23:59.705982-08'),
+	(47, 1, 1, 4, 'Plants', 'Photosynthesis', '2026-05', 'done', '2026-05-20', 2, 'Seed', '2026-12-31 13:23:59.706108-08'),
+	(48, 1, 1, 4, 'Human body', 'Digestive system', '2026-06', 'done', '2026-06-20', 3, 'Seed', '2026-12-31 13:23:59.706227-08'),
+	(49, 1, 1, 4, 'Human body', 'Bones and muscles', '2026-08', 'done', '2026-08-20', 4, 'Seed', '2026-12-31 13:23:59.706342-08'),
+	(50, 1, 1, 4, 'Matter', 'States of matter', '2026-09', 'in progress', NULL, 5, 'Seed', '2026-12-31 13:23:59.706486-08');
+INSERT INTO public.syl_topic VALUES
+	(51, 1, 1, 4, 'Matter', 'Changes in matter', '2026-10', 'not started', NULL, 6, 'Seed', '2026-12-31 13:23:59.706621-08'),
+	(52, 1, 2, 4, 'Plants', 'Parts of a plant', '2026-04', 'done', '2026-04-20', 1, 'Seed', '2026-12-31 13:23:59.706846-08'),
+	(53, 1, 2, 4, 'Plants', 'Photosynthesis', '2026-05', 'done', '2026-05-20', 2, 'Seed', '2026-12-31 13:23:59.706975-08'),
+	(54, 1, 2, 4, 'Human body', 'Digestive system', '2026-06', 'done', '2026-06-20', 3, 'Seed', '2026-12-31 13:23:59.707103-08'),
+	(55, 1, 2, 4, 'Human body', 'Bones and muscles', '2026-08', 'in progress', NULL, 4, 'Seed', '2026-12-31 13:23:59.707233-08'),
+	(56, 1, 2, 4, 'Matter', 'States of matter', '2026-09', 'not started', NULL, 5, 'Seed', '2026-12-31 13:23:59.707368-08'),
+	(57, 1, 2, 4, 'Matter', 'Changes in matter', '2026-10', 'not started', NULL, 6, 'Seed', '2026-12-31 13:23:59.707491-08'),
+	(58, 1, 3, 4, 'Plants', 'Parts of a plant', '2026-04', 'done', '2026-04-20', 1, 'Seed', '2026-12-31 13:23:59.707729-08'),
+	(59, 1, 3, 4, 'Plants', 'Photosynthesis', '2026-05', 'in progress', NULL, 2, 'Seed', '2026-12-31 13:23:59.707858-08'),
+	(60, 1, 3, 4, 'Human body', 'Digestive system', '2026-06', 'not started', NULL, 3, 'Seed', '2026-12-31 13:23:59.707986-08'),
+	(61, 1, 3, 4, 'Human body', 'Bones and muscles', '2026-08', 'not started', NULL, 4, 'Seed', '2026-12-31 13:23:59.708113-08'),
+	(62, 1, 3, 4, 'Matter', 'States of matter', '2026-09', 'not started', NULL, 5, 'Seed', '2026-12-31 13:23:59.708242-08'),
+	(63, 1, 3, 4, 'Matter', 'Changes in matter', '2026-10', 'not started', NULL, 6, 'Seed', '2026-12-31 13:23:59.70836-08'),
+	(64, 3, 21, 10, 'Numbers', 'Place value', '2026-04', 'done', '2026-04-20', 1, 'Seed', '2026-12-31 13:23:59.71011-08'),
+	(65, 3, 21, 10, 'Numbers', 'Comparing numbers', '2026-04', 'done', '2026-04-20', 2, 'Seed', '2026-12-31 13:23:59.710243-08'),
+	(66, 3, 21, 10, 'Fractions', 'Like fractions', '2026-05', 'done', '2026-05-20', 3, 'Seed', '2026-12-31 13:23:59.710368-08'),
+	(67, 3, 21, 10, 'Fractions', 'Adding fractions', '2026-06', 'done', '2026-06-20', 4, 'Seed', '2026-12-31 13:23:59.710508-08'),
+	(68, 3, 21, 10, 'Fractions', 'Word problems', '2026-07', 'done', '2026-07-20', 5, 'Seed', '2026-12-31 13:23:59.710643-08'),
+	(69, 3, 21, 10, 'Geometry', 'Lines and angles', '2026-08', 'done', '2026-08-20', 6, 'Seed', '2026-12-31 13:23:59.710876-08'),
+	(70, 3, 21, 10, 'Geometry', 'Triangles', '2026-09', 'done', '2026-09-20', 7, 'Seed', '2026-12-31 13:23:59.710994-08'),
+	(71, 3, 21, 10, 'Measurement', 'Length and weight', '2026-10', 'in progress', NULL, 8, 'Seed', '2026-12-31 13:23:59.711124-08'),
+	(72, 3, 21, 10, 'Measurement', 'Time and money', '2026-11', 'not started', NULL, 9, 'Seed', '2026-12-31 13:23:59.711259-08'),
+	(73, 3, 22, 10, 'Numbers', 'Place value', '2026-04', 'done', '2026-04-20', 1, 'Seed', '2026-12-31 13:23:59.711644-08'),
+	(74, 3, 22, 10, 'Numbers', 'Comparing numbers', '2026-04', 'done', '2026-04-20', 2, 'Seed', '2026-12-31 13:23:59.711761-08'),
+	(75, 3, 22, 10, 'Fractions', 'Like fractions', '2026-05', 'done', '2026-05-20', 3, 'Seed', '2026-12-31 13:23:59.711885-08'),
+	(76, 3, 22, 10, 'Fractions', 'Adding fractions', '2026-06', 'done', '2026-06-20', 4, 'Seed', '2026-12-31 13:23:59.712088-08'),
+	(77, 3, 22, 10, 'Fractions', 'Word problems', '2026-07', 'in progress', NULL, 5, 'Seed', '2026-12-31 13:23:59.712217-08'),
+	(78, 3, 22, 10, 'Geometry', 'Lines and angles', '2026-08', 'not started', NULL, 6, 'Seed', '2026-12-31 13:23:59.712352-08'),
+	(79, 3, 22, 10, 'Geometry', 'Triangles', '2026-09', 'not started', NULL, 7, 'Seed', '2026-12-31 13:23:59.712473-08'),
+	(80, 3, 22, 10, 'Measurement', 'Length and weight', '2026-10', 'not started', NULL, 8, 'Seed', '2026-12-31 13:23:59.7126-08'),
+	(81, 3, 22, 10, 'Measurement', 'Time and money', '2026-11', 'not started', NULL, 9, 'Seed', '2026-12-31 13:23:59.712718-08'),
+	(82, 3, 23, 10, 'Numbers', 'Place value', '2026-04', 'done', '2026-04-20', 1, 'Seed', '2026-12-31 13:23:59.712943-08'),
+	(83, 3, 23, 10, 'Numbers', 'Comparing numbers', '2026-04', 'done', '2026-04-20', 2, 'Seed', '2026-12-31 13:23:59.713064-08'),
+	(84, 3, 23, 10, 'Fractions', 'Like fractions', '2026-05', 'in progress', NULL, 3, 'Seed', '2026-12-31 13:23:59.713184-08'),
+	(85, 3, 23, 10, 'Fractions', 'Adding fractions', '2026-06', 'not started', NULL, 4, 'Seed', '2026-12-31 13:23:59.713302-08'),
+	(86, 3, 23, 10, 'Fractions', 'Word problems', '2026-07', 'not started', NULL, 5, 'Seed', '2026-12-31 13:23:59.71343-08'),
+	(87, 3, 23, 10, 'Geometry', 'Lines and angles', '2026-08', 'not started', NULL, 6, 'Seed', '2026-12-31 13:23:59.713548-08'),
+	(88, 3, 23, 10, 'Geometry', 'Triangles', '2026-09', 'not started', NULL, 7, 'Seed', '2026-12-31 13:23:59.713668-08'),
+	(89, 3, 23, 10, 'Measurement', 'Length and weight', '2026-10', 'not started', NULL, 8, 'Seed', '2026-12-31 13:23:59.713793-08'),
+	(90, 3, 23, 10, 'Measurement', 'Time and money', '2026-11', 'not started', NULL, 9, 'Seed', '2026-12-31 13:23:59.713906-08'),
+	(91, 3, 21, 8, 'Grammar', 'Nouns and pronouns', '2026-04', 'done', '2026-04-20', 1, 'Seed', '2026-12-31 13:23:59.714135-08'),
+	(92, 3, 21, 8, 'Grammar', 'Tenses', '2026-05', 'done', '2026-05-20', 2, 'Seed', '2026-12-31 13:23:59.714249-08'),
+	(93, 3, 21, 8, 'Reading', 'Short story comprehension', '2026-06', 'done', '2026-06-20', 3, 'Seed', '2026-12-31 13:23:59.714363-08'),
+	(94, 3, 21, 8, 'Reading', 'Poem recitation', '2026-08', 'done', '2026-08-20', 4, 'Seed', '2026-12-31 13:23:59.714476-08'),
+	(95, 3, 21, 8, 'Writing', 'Letter writing', '2026-09', 'in progress', NULL, 5, 'Seed', '2026-12-31 13:23:59.71459-08'),
+	(96, 3, 21, 8, 'Writing', 'Paragraph writing', '2026-10', 'not started', NULL, 6, 'Seed', '2026-12-31 13:23:59.714702-08'),
+	(97, 3, 22, 8, 'Grammar', 'Nouns and pronouns', '2026-04', 'done', '2026-04-20', 1, 'Seed', '2026-12-31 13:23:59.714907-08'),
+	(98, 3, 22, 8, 'Grammar', 'Tenses', '2026-05', 'done', '2026-05-20', 2, 'Seed', '2026-12-31 13:23:59.715022-08'),
+	(99, 3, 22, 8, 'Reading', 'Short story comprehension', '2026-06', 'done', '2026-06-20', 3, 'Seed', '2026-12-31 13:23:59.715135-08'),
+	(100, 3, 22, 8, 'Reading', 'Poem recitation', '2026-08', 'in progress', NULL, 4, 'Seed', '2026-12-31 13:23:59.71525-08');
+INSERT INTO public.syl_topic VALUES
+	(101, 3, 22, 8, 'Writing', 'Letter writing', '2026-09', 'not started', NULL, 5, 'Seed', '2026-12-31 13:23:59.715361-08'),
+	(102, 3, 22, 8, 'Writing', 'Paragraph writing', '2026-10', 'not started', NULL, 6, 'Seed', '2026-12-31 13:23:59.715474-08'),
+	(103, 3, 23, 8, 'Grammar', 'Nouns and pronouns', '2026-04', 'done', '2026-04-20', 1, 'Seed', '2026-12-31 13:23:59.715792-08'),
+	(104, 3, 23, 8, 'Grammar', 'Tenses', '2026-05', 'in progress', NULL, 2, 'Seed', '2026-12-31 13:23:59.715905-08'),
+	(105, 3, 23, 8, 'Reading', 'Short story comprehension', '2026-06', 'not started', NULL, 3, 'Seed', '2026-12-31 13:23:59.716017-08'),
+	(106, 3, 23, 8, 'Reading', 'Poem recitation', '2026-08', 'not started', NULL, 4, 'Seed', '2026-12-31 13:23:59.716131-08'),
+	(107, 3, 23, 8, 'Writing', 'Letter writing', '2026-09', 'not started', NULL, 5, 'Seed', '2026-12-31 13:23:59.716244-08'),
+	(108, 3, 23, 8, 'Writing', 'Paragraph writing', '2026-10', 'not started', NULL, 6, 'Seed', '2026-12-31 13:23:59.716355-08'),
+	(109, 3, 21, 11, 'Plants', 'Parts of a plant', '2026-04', 'done', '2026-04-20', 1, 'Seed', '2026-12-31 13:23:59.716557-08'),
+	(110, 3, 21, 11, 'Plants', 'Photosynthesis', '2026-05', 'done', '2026-05-20', 2, 'Seed', '2026-12-31 13:23:59.716669-08'),
+	(111, 3, 21, 11, 'Human body', 'Digestive system', '2026-06', 'done', '2026-06-20', 3, 'Seed', '2026-12-31 13:23:59.716783-08'),
+	(112, 3, 21, 11, 'Human body', 'Bones and muscles', '2026-08', 'done', '2026-08-20', 4, 'Seed', '2026-12-31 13:23:59.716896-08'),
+	(113, 3, 21, 11, 'Matter', 'States of matter', '2026-09', 'in progress', NULL, 5, 'Seed', '2026-12-31 13:23:59.717008-08'),
+	(114, 3, 21, 11, 'Matter', 'Changes in matter', '2026-10', 'not started', NULL, 6, 'Seed', '2026-12-31 13:23:59.717124-08'),
+	(115, 3, 22, 11, 'Plants', 'Parts of a plant', '2026-04', 'done', '2026-04-20', 1, 'Seed', '2026-12-31 13:23:59.717329-08'),
+	(116, 3, 22, 11, 'Plants', 'Photosynthesis', '2026-05', 'done', '2026-05-20', 2, 'Seed', '2026-12-31 13:23:59.717443-08'),
+	(117, 3, 22, 11, 'Human body', 'Digestive system', '2026-06', 'done', '2026-06-20', 3, 'Seed', '2026-12-31 13:23:59.717556-08'),
+	(118, 3, 22, 11, 'Human body', 'Bones and muscles', '2026-08', 'in progress', NULL, 4, 'Seed', '2026-12-31 13:23:59.717676-08'),
+	(119, 3, 22, 11, 'Matter', 'States of matter', '2026-09', 'not started', NULL, 5, 'Seed', '2026-12-31 13:23:59.717794-08'),
+	(120, 3, 22, 11, 'Matter', 'Changes in matter', '2026-10', 'not started', NULL, 6, 'Seed', '2026-12-31 13:23:59.717907-08'),
+	(121, 3, 23, 11, 'Plants', 'Parts of a plant', '2026-04', 'done', '2026-04-20', 1, 'Seed', '2026-12-31 13:23:59.718109-08'),
+	(122, 3, 23, 11, 'Plants', 'Photosynthesis', '2026-05', 'in progress', NULL, 2, 'Seed', '2026-12-31 13:23:59.718215-08'),
+	(123, 3, 23, 11, 'Human body', 'Digestive system', '2026-06', 'not started', NULL, 3, 'Seed', '2026-12-31 13:23:59.718337-08'),
+	(124, 3, 23, 11, 'Human body', 'Bones and muscles', '2026-08', 'not started', NULL, 4, 'Seed', '2026-12-31 13:23:59.718462-08'),
+	(125, 3, 23, 11, 'Matter', 'States of matter', '2026-09', 'not started', NULL, 5, 'Seed', '2026-12-31 13:23:59.718581-08'),
+	(126, 3, 23, 11, 'Matter', 'Changes in matter', '2026-10', 'not started', NULL, 6, 'Seed', '2026-12-31 13:23:59.718698-08');
 
 
 --
@@ -14835,16 +16756,16 @@ INSERT INTO public.transport_stops VALUES
 --
 
 INSERT INTO public.users VALUES
-	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$KQ.jbA81FjvzecnpKALZkuYQpDPz0phGBHFmAxbU.WB9W84QDQv4u', 'admin', true, NULL),
-	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$KQ.jbA81FjvzecnpKALZkuYQpDPz0phGBHFmAxbU.WB9W84QDQv4u', 'parent', true, NULL),
-	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$KQ.jbA81FjvzecnpKALZkuYQpDPz0phGBHFmAxbU.WB9W84QDQv4u', 'owner', true, NULL),
-	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$KQ.jbA81FjvzecnpKALZkuYQpDPz0phGBHFmAxbU.WB9W84QDQv4u', 'teacher', true, 4),
-	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$KQ.jbA81FjvzecnpKALZkuYQpDPz0phGBHFmAxbU.WB9W84QDQv4u', 'teacher', true, 10),
-	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$KQ.jbA81FjvzecnpKALZkuYQpDPz0phGBHFmAxbU.WB9W84QDQv4u', 'teacher', true, 11),
-	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$KQ.jbA81FjvzecnpKALZkuYQpDPz0phGBHFmAxbU.WB9W84QDQv4u', 'admin', true, NULL),
-	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$KQ.jbA81FjvzecnpKALZkuYQpDPz0phGBHFmAxbU.WB9W84QDQv4u', 'teacher', true, 14),
-	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$KQ.jbA81FjvzecnpKALZkuYQpDPz0phGBHFmAxbU.WB9W84QDQv4u', 'teacher', true, 15),
-	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$KQ.jbA81FjvzecnpKALZkuYQpDPz0phGBHFmAxbU.WB9W84QDQv4u', 'parent', true, NULL);
+	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$rIEBFojd65bGWyE4nW8jV.0dI8QWMQNv9fHFnDWzrTcGVuSS6aeFy', 'admin', true, NULL),
+	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$rIEBFojd65bGWyE4nW8jV.0dI8QWMQNv9fHFnDWzrTcGVuSS6aeFy', 'parent', true, NULL),
+	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$rIEBFojd65bGWyE4nW8jV.0dI8QWMQNv9fHFnDWzrTcGVuSS6aeFy', 'owner', true, NULL),
+	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$rIEBFojd65bGWyE4nW8jV.0dI8QWMQNv9fHFnDWzrTcGVuSS6aeFy', 'teacher', true, 4),
+	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$rIEBFojd65bGWyE4nW8jV.0dI8QWMQNv9fHFnDWzrTcGVuSS6aeFy', 'teacher', true, 10),
+	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$rIEBFojd65bGWyE4nW8jV.0dI8QWMQNv9fHFnDWzrTcGVuSS6aeFy', 'admin', true, NULL),
+	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$rIEBFojd65bGWyE4nW8jV.0dI8QWMQNv9fHFnDWzrTcGVuSS6aeFy', 'teacher', true, 11),
+	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$rIEBFojd65bGWyE4nW8jV.0dI8QWMQNv9fHFnDWzrTcGVuSS6aeFy', 'teacher', true, 14),
+	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$rIEBFojd65bGWyE4nW8jV.0dI8QWMQNv9fHFnDWzrTcGVuSS6aeFy', 'teacher', true, 15),
+	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$rIEBFojd65bGWyE4nW8jV.0dI8QWMQNv9fHFnDWzrTcGVuSS6aeFy', 'parent', true, NULL);
 
 
 --
@@ -14883,6 +16804,27 @@ SELECT pg_catalog.setval('public.acc_vendors_id_seq', 12, true);
 
 
 --
+-- Name: act_clubs_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.act_clubs_id_seq', 12, true);
+
+
+--
+-- Name: act_events_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.act_events_id_seq', 7, true);
+
+
+--
+-- Name: act_sessions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.act_sessions_id_seq', 42, true);
+
+
+--
 -- Name: admissions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
@@ -14914,7 +16856,7 @@ SELECT pg_catalog.setval('public.att_publish_id_seq', 1, true);
 -- Name: audit_log_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.audit_log_id_seq', 147, true);
+SELECT pg_catalog.setval('public.audit_log_id_seq', 405, true);
 
 
 --
@@ -14991,7 +16933,7 @@ SELECT pg_catalog.setval('public.circulars_id_seq', 5, true);
 -- Name: classes_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.classes_id_seq', 30, true);
+SELECT pg_catalog.setval('public.classes_id_seq', 31, true);
 
 
 --
@@ -15037,6 +16979,13 @@ SELECT pg_catalog.setval('public.drivers_id_seq', 4, true);
 
 
 --
+-- Name: dx_log_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.dx_log_id_seq', 24, true);
+
+
+--
 -- Name: enquiries_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
@@ -15062,6 +17011,13 @@ SELECT pg_catalog.setval('public.exams_id_seq', 7, true);
 --
 
 SELECT pg_catalog.setval('public.fee_heads_id_seq', 6, true);
+
+
+--
+-- Name: feedback_items_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.feedback_items_id_seq', 14, true);
 
 
 --
@@ -15181,6 +17137,27 @@ SELECT pg_catalog.setval('public.hst_rooms_id_seq', 8, true);
 --
 
 SELECT pg_catalog.setval('public.hst_visitors_id_seq', 3, true);
+
+
+--
+-- Name: installment_payments_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.installment_payments_id_seq', 4, true);
+
+
+--
+-- Name: installment_plans_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.installment_plans_id_seq', 5, true);
+
+
+--
+-- Name: installments_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.installments_id_seq', 15, true);
 
 
 --
@@ -15387,6 +17364,20 @@ SELECT pg_catalog.setval('public.ro_session_log_id_seq', 1, false);
 
 
 --
+-- Name: scholarship_awards_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.scholarship_awards_id_seq', 11, true);
+
+
+--
+-- Name: scholarship_schemes_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.scholarship_schemes_id_seq', 7, true);
+
+
+--
 -- Name: schools_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
@@ -15439,7 +17430,7 @@ SELECT pg_catalog.setval('public.staff_id_seq', 18, true);
 -- Name: students_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.students_id_seq', 153, true);
+SELECT pg_catalog.setval('public.students_id_seq', 163, true);
 
 
 --
@@ -15447,6 +17438,41 @@ SELECT pg_catalog.setval('public.students_id_seq', 153, true);
 --
 
 SELECT pg_catalog.setval('public.subjects_id_seq', 11, true);
+
+
+--
+-- Name: survey_questions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.survey_questions_id_seq', 45, true);
+
+
+--
+-- Name: survey_responses_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.survey_responses_id_seq', 10, true);
+
+
+--
+-- Name: surveys_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.surveys_id_seq', 15, true);
+
+
+--
+-- Name: syl_plan_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.syl_plan_id_seq', 7, true);
+
+
+--
+-- Name: syl_topic_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.syl_topic_id_seq', 129, true);
 
 
 --
@@ -15502,7 +17528,7 @@ SELECT pg_catalog.setval('public.transport_stops_id_seq', 15, true);
 -- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.users_id_seq', 12, true);
+SELECT pg_catalog.setval('public.users_id_seq', 48, true);
 
 
 --
@@ -15583,6 +17609,70 @@ ALTER TABLE ONLY public.acc_vendors
 
 ALTER TABLE ONLY public.acc_vendors
     ADD CONSTRAINT acc_vendors_school_id_name_key UNIQUE (school_id, name);
+
+
+--
+-- Name: act_attendance act_attendance_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_attendance
+    ADD CONSTRAINT act_attendance_pkey PRIMARY KEY (session_id, student_id);
+
+
+--
+-- Name: act_clubs act_clubs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_clubs
+    ADD CONSTRAINT act_clubs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: act_clubs act_clubs_school_id_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_clubs
+    ADD CONSTRAINT act_clubs_school_id_name_key UNIQUE (school_id, name);
+
+
+--
+-- Name: act_events act_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_events
+    ADD CONSTRAINT act_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: act_members act_members_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_members
+    ADD CONSTRAINT act_members_pkey PRIMARY KEY (club_id, student_id);
+
+
+--
+-- Name: act_participants act_participants_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_participants
+    ADD CONSTRAINT act_participants_pkey PRIMARY KEY (event_id, student_id);
+
+
+--
+-- Name: act_sessions act_sessions_club_id_day_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_sessions
+    ADD CONSTRAINT act_sessions_club_id_day_key UNIQUE (club_id, day);
+
+
+--
+-- Name: act_sessions act_sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_sessions
+    ADD CONSTRAINT act_sessions_pkey PRIMARY KEY (id);
 
 
 --
@@ -15962,6 +18052,14 @@ ALTER TABLE ONLY public.drivers
 
 
 --
+-- Name: dx_log dx_log_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.dx_log
+    ADD CONSTRAINT dx_log_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: enquiries enquiries_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -16015,6 +18113,14 @@ ALTER TABLE ONLY public.fee_heads
 
 ALTER TABLE ONLY public.fee_heads
     ADD CONSTRAINT fee_heads_school_id_name_key UNIQUE (school_id, name);
+
+
+--
+-- Name: feedback_items feedback_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.feedback_items
+    ADD CONSTRAINT feedback_items_pkey PRIMARY KEY (id);
 
 
 --
@@ -16215,6 +18321,30 @@ ALTER TABLE ONLY public.hst_rooms
 
 ALTER TABLE ONLY public.hst_visitors
     ADD CONSTRAINT hst_visitors_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: installment_payments installment_payments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.installment_payments
+    ADD CONSTRAINT installment_payments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: installment_plans installment_plans_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.installment_plans
+    ADD CONSTRAINT installment_plans_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: installments installments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.installments
+    ADD CONSTRAINT installments_pkey PRIMARY KEY (id);
 
 
 --
@@ -16626,6 +18756,22 @@ ALTER TABLE ONLY public.schema_migrations
 
 
 --
+-- Name: scholarship_awards scholarship_awards_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.scholarship_awards
+    ADD CONSTRAINT scholarship_awards_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: scholarship_schemes scholarship_schemes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.scholarship_schemes
+    ADD CONSTRAINT scholarship_schemes_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: schools schools_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -16767,6 +18913,62 @@ ALTER TABLE ONLY public.subjects
 
 ALTER TABLE ONLY public.subjects
     ADD CONSTRAINT subjects_school_id_name_key UNIQUE (school_id, name);
+
+
+--
+-- Name: survey_answers survey_answers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.survey_answers
+    ADD CONSTRAINT survey_answers_pkey PRIMARY KEY (response_id, question_id);
+
+
+--
+-- Name: survey_questions survey_questions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.survey_questions
+    ADD CONSTRAINT survey_questions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: survey_responses survey_responses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.survey_responses
+    ADD CONSTRAINT survey_responses_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: survey_responses survey_responses_survey_id_user_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.survey_responses
+    ADD CONSTRAINT survey_responses_survey_id_user_id_key UNIQUE (survey_id, user_id);
+
+
+--
+-- Name: surveys surveys_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.surveys
+    ADD CONSTRAINT surveys_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: syl_plan syl_plan_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.syl_plan
+    ADD CONSTRAINT syl_plan_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: syl_topic syl_topic_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.syl_topic
+    ADD CONSTRAINT syl_topic_pkey PRIMARY KEY (id);
 
 
 --
@@ -16912,6 +19114,13 @@ CREATE INDEX acc_income_day ON public.acc_income USING btree (school_id, day);
 
 
 --
+-- Name: act_members_student; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX act_members_student ON public.act_members USING btree (student_id);
+
+
+--
 -- Name: alerts_log_school; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -16982,6 +19191,13 @@ CREATE INDEX docs_person ON public.docs USING btree (school_id, entity, ref_id);
 
 
 --
+-- Name: dx_log_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX dx_log_school ON public.dx_log USING btree (school_id, id DESC);
+
+
+--
 -- Name: enquiries_school_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -16993,6 +19209,13 @@ CREATE INDEX enquiries_school_idx ON public.enquiries USING btree (school_id, st
 --
 
 CREATE INDEX events_school_day ON public.events USING btree (school_id, start_day);
+
+
+--
+-- Name: feedback_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX feedback_school ON public.feedback_items USING btree (school_id, created_at DESC);
 
 
 --
@@ -17066,6 +19289,27 @@ CREATE UNIQUE INDEX hst_alloc_student ON public.hst_alloc USING btree (student_i
 
 
 --
+-- Name: installment_payments_inst; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX installment_payments_inst ON public.installment_payments USING btree (installment_id);
+
+
+--
+-- Name: installment_plans_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX installment_plans_school ON public.installment_plans USING btree (school_id, student_id);
+
+
+--
+-- Name: installments_plan; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX installments_plan ON public.installments USING btree (plan_id);
+
+
+--
 -- Name: inv_moves_item; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -17136,6 +19380,20 @@ CREATE INDEX ro_moves_batch ON public.ro_moves USING btree (batch_id);
 
 
 --
+-- Name: scholarship_awards_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX scholarship_awards_school ON public.scholarship_awards USING btree (school_id, status);
+
+
+--
+-- Name: scholarship_schemes_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX scholarship_schemes_school ON public.scholarship_schemes USING btree (school_id);
+
+
+--
 -- Name: sh_increment_staff; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -17161,6 +19419,34 @@ CREATE INDEX student_status_school ON public.student_status USING btree (school_
 --
 
 CREATE INDEX students_class ON public.students USING btree (school_id, class_id);
+
+
+--
+-- Name: survey_questions_s; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX survey_questions_s ON public.survey_questions USING btree (survey_id, pos);
+
+
+--
+-- Name: surveys_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX surveys_school ON public.surveys USING btree (school_id, closes DESC);
+
+
+--
+-- Name: syl_plan_cs; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX syl_plan_cs ON public.syl_plan USING btree (school_id, class_id, subject_id);
+
+
+--
+-- Name: syl_topic_cs; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX syl_topic_cs ON public.syl_topic USING btree (school_id, class_id, subject_id);
 
 
 --
@@ -17241,6 +19527,118 @@ ALTER TABLE ONLY public.acc_settings
 
 ALTER TABLE ONLY public.acc_vendors
     ADD CONSTRAINT acc_vendors_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: act_attendance act_attendance_session_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_attendance
+    ADD CONSTRAINT act_attendance_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.act_sessions(id) ON DELETE CASCADE;
+
+
+--
+-- Name: act_attendance act_attendance_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_attendance
+    ADD CONSTRAINT act_attendance_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
+
+
+--
+-- Name: act_clubs act_clubs_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_clubs
+    ADD CONSTRAINT act_clubs_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: act_clubs act_clubs_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_clubs
+    ADD CONSTRAINT act_clubs_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id) ON DELETE SET NULL;
+
+
+--
+-- Name: act_events act_events_club_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_events
+    ADD CONSTRAINT act_events_club_id_fkey FOREIGN KEY (club_id) REFERENCES public.act_clubs(id) ON DELETE SET NULL;
+
+
+--
+-- Name: act_events act_events_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_events
+    ADD CONSTRAINT act_events_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: act_members act_members_club_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_members
+    ADD CONSTRAINT act_members_club_id_fkey FOREIGN KEY (club_id) REFERENCES public.act_clubs(id) ON DELETE CASCADE;
+
+
+--
+-- Name: act_members act_members_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_members
+    ADD CONSTRAINT act_members_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: act_members act_members_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_members
+    ADD CONSTRAINT act_members_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
+
+
+--
+-- Name: act_participants act_participants_event_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_participants
+    ADD CONSTRAINT act_participants_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.act_events(id) ON DELETE CASCADE;
+
+
+--
+-- Name: act_participants act_participants_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_participants
+    ADD CONSTRAINT act_participants_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: act_participants act_participants_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_participants
+    ADD CONSTRAINT act_participants_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
+
+
+--
+-- Name: act_sessions act_sessions_club_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_sessions
+    ADD CONSTRAINT act_sessions_club_id_fkey FOREIGN KEY (club_id) REFERENCES public.act_clubs(id) ON DELETE CASCADE;
+
+
+--
+-- Name: act_sessions act_sessions_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.act_sessions
+    ADD CONSTRAINT act_sessions_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
 
 
 --
@@ -17772,6 +20170,14 @@ ALTER TABLE ONLY public.drivers
 
 
 --
+-- Name: dx_log dx_log_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.dx_log
+    ADD CONSTRAINT dx_log_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
 -- Name: enquiries enquiries_admission_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -17833,6 +20239,22 @@ ALTER TABLE ONLY public.fee_amounts
 
 ALTER TABLE ONLY public.fee_heads
     ADD CONSTRAINT fee_heads_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: feedback_items feedback_items_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.feedback_items
+    ADD CONSTRAINT feedback_items_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: feedback_items feedback_items_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.feedback_items
+    ADD CONSTRAINT feedback_items_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
@@ -18153,6 +20575,54 @@ ALTER TABLE ONLY public.hst_visitors
 
 ALTER TABLE ONLY public.hst_visitors
     ADD CONSTRAINT hst_visitors_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id);
+
+
+--
+-- Name: installment_payments installment_payments_installment_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.installment_payments
+    ADD CONSTRAINT installment_payments_installment_id_fkey FOREIGN KEY (installment_id) REFERENCES public.installments(id) ON DELETE CASCADE;
+
+
+--
+-- Name: installment_payments installment_payments_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.installment_payments
+    ADD CONSTRAINT installment_payments_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: installment_plans installment_plans_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.installment_plans
+    ADD CONSTRAINT installment_plans_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: installment_plans installment_plans_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.installment_plans
+    ADD CONSTRAINT installment_plans_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
+
+
+--
+-- Name: installments installments_plan_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.installments
+    ADD CONSTRAINT installments_plan_id_fkey FOREIGN KEY (plan_id) REFERENCES public.installment_plans(id) ON DELETE CASCADE;
+
+
+--
+-- Name: installments installments_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.installments
+    ADD CONSTRAINT installments_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
 
 
 --
@@ -18876,6 +21346,38 @@ ALTER TABLE ONLY public.ro_session_log
 
 
 --
+-- Name: scholarship_awards scholarship_awards_scheme_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.scholarship_awards
+    ADD CONSTRAINT scholarship_awards_scheme_id_fkey FOREIGN KEY (scheme_id) REFERENCES public.scholarship_schemes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: scholarship_awards scholarship_awards_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.scholarship_awards
+    ADD CONSTRAINT scholarship_awards_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: scholarship_awards scholarship_awards_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.scholarship_awards
+    ADD CONSTRAINT scholarship_awards_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
+
+
+--
+-- Name: scholarship_schemes scholarship_schemes_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.scholarship_schemes
+    ADD CONSTRAINT scholarship_schemes_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
 -- Name: sh_appraisal sh_appraisal_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -19073,6 +21575,134 @@ ALTER TABLE ONLY public.students
 
 ALTER TABLE ONLY public.subjects
     ADD CONSTRAINT subjects_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: survey_answers survey_answers_question_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.survey_answers
+    ADD CONSTRAINT survey_answers_question_id_fkey FOREIGN KEY (question_id) REFERENCES public.survey_questions(id) ON DELETE CASCADE;
+
+
+--
+-- Name: survey_answers survey_answers_response_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.survey_answers
+    ADD CONSTRAINT survey_answers_response_id_fkey FOREIGN KEY (response_id) REFERENCES public.survey_responses(id) ON DELETE CASCADE;
+
+
+--
+-- Name: survey_questions survey_questions_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.survey_questions
+    ADD CONSTRAINT survey_questions_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: survey_questions survey_questions_survey_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.survey_questions
+    ADD CONSTRAINT survey_questions_survey_id_fkey FOREIGN KEY (survey_id) REFERENCES public.surveys(id) ON DELETE CASCADE;
+
+
+--
+-- Name: survey_responses survey_responses_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.survey_responses
+    ADD CONSTRAINT survey_responses_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: survey_responses survey_responses_survey_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.survey_responses
+    ADD CONSTRAINT survey_responses_survey_id_fkey FOREIGN KEY (survey_id) REFERENCES public.surveys(id) ON DELETE CASCADE;
+
+
+--
+-- Name: survey_responses survey_responses_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.survey_responses
+    ADD CONSTRAINT survey_responses_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: surveys surveys_class_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.surveys
+    ADD CONSTRAINT surveys_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: surveys surveys_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.surveys
+    ADD CONSTRAINT surveys_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: syl_plan syl_plan_class_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.syl_plan
+    ADD CONSTRAINT syl_plan_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: syl_plan syl_plan_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.syl_plan
+    ADD CONSTRAINT syl_plan_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: syl_plan syl_plan_subject_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.syl_plan
+    ADD CONSTRAINT syl_plan_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(id) ON DELETE CASCADE;
+
+
+--
+-- Name: syl_plan syl_plan_topic_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.syl_plan
+    ADD CONSTRAINT syl_plan_topic_id_fkey FOREIGN KEY (topic_id) REFERENCES public.syl_topic(id) ON DELETE SET NULL;
+
+
+--
+-- Name: syl_topic syl_topic_class_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.syl_topic
+    ADD CONSTRAINT syl_topic_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: syl_topic syl_topic_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.syl_topic
+    ADD CONSTRAINT syl_topic_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: syl_topic syl_topic_subject_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.syl_topic
+    ADD CONSTRAINT syl_topic_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(id) ON DELETE CASCADE;
 
 
 --
