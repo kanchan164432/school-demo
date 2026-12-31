@@ -1103,6 +1103,50 @@ window.SCHOOL_PLUGINS.push({ id: 'dataexport', label: 'Data export', roles: 'a',
 })();
 ;(function(){
 (function () {
+  const CATS = ['Safety', 'Transport', 'Insurance', 'Affiliation', 'Staff verification', 'Legal', 'Other'];
+  const LBL = { expired: ['Expired', 'bad'], due30: ['Due in 30 days', 'warn'], due90: ['Due in 90 days', ''], ok: ['OK', 'ok'] };
+  window.SCHOOL_PLUGINS.push({ id: 'expiry', label: 'Renewals and expiries', roles: 'a', group: 'Facilities', feature: 'expiry',
+    view: async (el, { api, esc, toast, table, hint, openModal, $, dl }) => {
+      const run = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message || 'Failed'); } };
+      const close = () => { document.getElementById('modal').hidden = true; };
+      let items = [];
+      el.innerHTML = '<h1>Renewals and expiries</h1>' + hint('<b>What this is for:</b> keep every certificate and licence (fire safety, bus fitness, insurance, affiliation, police verification) in one list so nothing lapses. Press Mark renewed when you get the new paper.') +
+        '<div id="xp_tiles" class="bar"></div><div class="panel"><div class="bar"><button type="button" id="xp_add">Add document</button><button type="button" id="xp_csv">Download CSV</button></div><div id="xp_list"></div></div>';
+      const tag = (s) => '<span class="tag ' + LBL[s][1] + '">' + LBL[s][0] + '</span>';
+      async function load() {
+        items = await api('GET', '/expiry/items');
+        const n = (s) => items.filter((i) => i.status === s).length;
+        $('#xp_tiles').innerHTML = ['expired', 'due30', 'due90', 'ok'].map((s) => '<div class="panel" style="min-width:140px"><div class="muted">' + LBL[s][0] + '</div><h2 style="margin:4px 0">' + n(s) + '</h2></div>').join('');
+        $('#xp_list').innerHTML = items.length ? table(['Document', 'Category', 'Reference', 'Owner', 'Expires', 'Days left', 'Status', ''], items.map((i) => '<tr><td>' + esc(i.title) + (i.note ? '<br><span class="muted">' + esc(i.note) + '</span>' : '') + '</td><td>' + esc(i.category) + '</td><td>' + esc(i.ref_no || '') + '</td><td>' + esc(i.owner || '') + '</td><td>' + esc(i.expires_on) + '</td><td>' + i.days_left + '</td><td>' + tag(i.status) + '</td><td><button type="button" class="xp_ren" data-id="' + i.id + '">Mark renewed</button> <button type="button" class="xp_edit" data-id="' + i.id + '">Edit</button> <button type="button" class="xp_del" data-id="' + i.id + '">Delete</button></td></tr>')) : '<p class="muted">Nothing tracked yet. Press Add document.</p>';
+      }
+      function form(i) {
+        i = i || {};
+        openModal('<h3>' + (i.id ? 'Edit document' : 'Add document') + '</h3><div class="bar"><label>Title<input id="xp_t" maxlength="120" value="' + esc(i.title || '') + '"></label><label>Category<select id="xp_c">' + CATS.map((c) => '<option' + (c === i.category ? ' selected' : '') + '>' + c + '</option>').join('') + '</select></label><label>Reference no<input id="xp_r" maxlength="60" value="' + esc(i.ref_no || '') + '"></label><label>Owner<input id="xp_o" maxlength="80" value="' + esc(i.owner || '') + '"></label><label>Issued<input type="date" id="xp_i" value="' + esc(i.issued_on || '') + '"></label><label>Expires<input type="date" id="xp_e" value="' + esc(i.expires_on || '') + '"></label><label>Note<input id="xp_n" maxlength="300" value="' + esc(i.note || '') + '"></label></div><p><button type="button" id="xp_save">Save</button> <button type="button" id="xp_x">Cancel</button></p>');
+        $('#xp_x').onclick = close;
+        $('#xp_save').onclick = run(async () => { const b = { title: $('#xp_t').value, category: $('#xp_c').value, ref_no: $('#xp_r').value, owner: $('#xp_o').value, issued_on: $('#xp_i').value, expires_on: $('#xp_e').value, note: $('#xp_n').value }; await api(i.id ? 'PUT' : 'POST', '/expiry/items' + (i.id ? '/' + i.id : ''), b); close(); toast('Saved'); await load(); });
+      }
+      async function renew(i) {
+        const hs = await api('GET', '/expiry/items/' + i.id + '/history');
+        openModal('<h3>Mark renewed: ' + esc(i.title) + '</h3><p>Current expiry: <b>' + esc(i.expires_on) + '</b></p><div class="bar"><label>New expiry<input type="date" id="xp_ne"></label><label>Note<input id="xp_rn" maxlength="200"></label></div><p><button type="button" id="xp_rok">Mark renewed</button> <button type="button" id="xp_x">Cancel</button></p>' +
+          '<h4>Renewal history</h4>' + (hs.length ? table(['Renewed on', 'Old expiry', 'New expiry', 'Note'], hs.map((x) => '<tr><td>' + esc(x.renewed_on) + '</td><td>' + esc(x.old_expiry || '') + '</td><td>' + esc(x.new_expiry) + '</td><td>' + esc(x.note || '') + '</td></tr>')) : '<p class="muted">No renewals recorded yet.</p>'));
+        $('#xp_x').onclick = close;
+        $('#xp_rok').onclick = run(async () => { await api('POST', '/expiry/items/' + i.id + '/renew', { new_expiry: $('#xp_ne').value, note: $('#xp_rn').value }); close(); toast('Renewed'); await load(); });
+      }
+      $('#xp_add').onclick = () => form();
+      $('#xp_csv').onclick = () => dl('/expiry/items.csv');
+      el.onclick = run(async (e) => {
+        const r = e.target.closest('.xp_ren'), ed = e.target.closest('.xp_edit'), d = e.target.closest('.xp_del');
+        const f = (b) => items.find((i) => String(i.id) === b.dataset.id);
+        if (r) await renew(f(r)); if (ed) form(f(ed));
+        if (d && confirm('Delete this document from the tracker?')) { await api('DELETE', '/expiry/items/' + d.dataset.id); await load(); }
+      });
+      await load();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
   const st = document.createElement('style');
   st.textContent = '.fa-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px}.fa-k{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}.fa-k div{background:#fff;border:1px solid #e3e6ee;border-radius:10px;padding:10px 14px;min-width:140px}.fa-k b{display:block;font-size:20px}.fa-k span{font-size:12px;color:#667}.fa-h{display:flex;justify-content:space-between;align-items:center;gap:8px}.fa-h h2{margin:0}.fa-lg i{display:inline-block;width:10px;height:10px;margin:0 4px 0 10px;border-radius:2px}.fa-up{color:#1d7a4f}.fa-dn{color:#c0392b}';
   document.head.appendChild(st);
@@ -3299,6 +3343,23 @@ window.SCHOOL_PLUGINS.push({ id: 'staffdob', label: 'Staff birthdays', roles: 'a
         draw();
       };
       draw();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
+  window.SCHOOL_PLUGINS.push({ id: 'ttcheck', label: 'Timetable check', roles: 'a', group: 'Academics', feature: 'ttcheck',
+    view: async (el, { api, esc, table, hint, $, dl }) => {
+      el.innerHTML = '<h1>Timetable check</h1>' + hint('<b>What this is for:</b> look for problems in the timetable before you publish it: classes with empty periods, subjects with too few or too many periods a week compared with the requirement, and the same subject three or more periods in a row. Nothing here changes the timetable.') + '<div id="tc_out"><p class="muted">Loading...</p></div>';
+      let d;
+      try { d = await api('GET', '/ttcheck'); } catch (e) { $('#tc_out').innerHTML = '<p class="muted">' + esc(e.message || 'Could not load.') + '</p>'; return; }
+      const panel = (title, k, body) => '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">' + title + '</h2><button type="button" class="sec tc_csv" data-t="' + k + '">Download CSV</button></div>' + body + '</div>';
+      $('#tc_out').innerHTML = d.notes.map((n) => '<p class="muted"><b>Note:</b> ' + esc(n) + '</p>').join('') +
+        panel('Classes with empty periods', 'empty', table(['Class', 'Empty periods', 'Lesson slots', 'Which'], d.empty.map((r) => '<tr><td>' + esc(r.class) + '</td><td>' + r.empty + '</td><td>' + r.total + '</td><td>' + esc(r.slots) + '</td></tr>')) + (d.empty.length ? '' : '<p class="muted">No empty periods.</p>')) +
+        panel('Subjects with too few or too many periods a week', 'counts', table(['Class', 'Subject', 'Required', 'Actual', 'Issue'], d.counts.map((r) => '<tr><td>' + esc(r.class) + '</td><td>' + esc(r.subject) + '</td><td>' + r.required + '</td><td>' + r.actual + '</td><td>' + esc(r.issue) + '</td></tr>')) + (d.counts.length ? '' : '<p class="muted">No differences found (for classes that have a requirement).</p>')) +
+        panel('Same subject back-to-back more than twice', 'runs', table(['Class', 'Day', 'Subject', 'In a row', 'From', 'To'], d.runs.map((r) => '<tr><td>' + esc(r.class) + '</td><td>' + esc(r.day) + '</td><td>' + esc(r.subject) + '</td><td>' + r.count + '</td><td>' + esc(r.from) + '</td><td>' + esc(r.to) + '</td></tr>')) + (d.runs.length ? '' : '<p class="muted">None found.</p>'));
+      Array.from(el.querySelectorAll('.tc_csv')).forEach((b) => { b.onclick = () => dl('/ttcheck/csv/' + b.dataset.t); });
     } });
 })();
 

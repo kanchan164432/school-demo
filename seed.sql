@@ -1769,6 +1769,80 @@ ALTER SEQUENCE public.exams_id_seq OWNED BY public.exams.id;
 
 
 --
+-- Name: exp_history; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.exp_history (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    item_id integer NOT NULL,
+    old_expiry date,
+    new_expiry date NOT NULL,
+    renewed_on date DEFAULT CURRENT_DATE NOT NULL,
+    note text,
+    by_user integer
+);
+
+
+--
+-- Name: exp_history_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.exp_history_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: exp_history_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.exp_history_id_seq OWNED BY public.exp_history.id;
+
+
+--
+-- Name: exp_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.exp_items (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    title text NOT NULL,
+    category text DEFAULT 'Other'::text NOT NULL,
+    ref_no text,
+    owner text,
+    issued_on date,
+    expires_on date NOT NULL,
+    note text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: exp_items_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.exp_items_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: exp_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.exp_items_id_seq OWNED BY public.exp_items.id;
+
+
+--
 -- Name: fee_amounts; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -5776,6 +5850,20 @@ ALTER TABLE ONLY public.events ALTER COLUMN id SET DEFAULT nextval('public.event
 --
 
 ALTER TABLE ONLY public.exams ALTER COLUMN id SET DEFAULT nextval('public.exams_id_seq'::regclass);
+
+
+--
+-- Name: exp_history id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exp_history ALTER COLUMN id SET DEFAULT nextval('public.exp_history_id_seq'::regclass);
+
+
+--
+-- Name: exp_items id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exp_items ALTER COLUMN id SET DEFAULT nextval('public.exp_items_id_seq'::regclass);
 
 
 --
@@ -11448,7 +11536,14 @@ INSERT INTO public.audit_log VALUES
 	(634, 1, 114, 'LFD teacher', 'teacher', 'DELETE', '/api/lostfound/items/17', 403, '2026-12-31 15:01:00.264731-08'),
 	(635, 3, 116, 'LFD admin', 'admin', 'DELETE', '/api/lostfound/items/17', 404, '2026-12-31 15:01:00.275074-08'),
 	(636, 1, 115, 'LFD parent', 'parent', 'POST', '/api/lostfound/items', 403, '2026-12-31 15:01:00.311697-08'),
-	(637, 1, 113, 'LFD admin', 'admin', 'DELETE', '/api/lostfound/items/17', 200, '2026-12-31 15:01:00.347397-08');
+	(637, 1, 113, 'LFD admin', 'admin', 'DELETE', '/api/lostfound/items/17', 200, '2026-12-31 15:01:00.347397-08'),
+	(638, 1, 132, 'XP A1', 'admin', 'POST', '/api/expiry/items', 200, '2026-12-31 15:11:20.795827-08'),
+	(639, 1, 132, 'XP A1', 'admin', 'POST', '/api/expiry/items', 400, '2026-12-31 15:11:27.275228-08'),
+	(640, 3, 133, 'XP A3', 'admin', 'DELETE', '/api/expiry/items/17', 404, '2026-12-31 15:11:27.290118-08'),
+	(641, 1, 132, 'XP A1', 'admin', 'POST', '/api/expiry/items/17/renew', 400, '2026-12-31 15:11:27.30618-08'),
+	(642, 1, 132, 'XP A1', 'admin', 'POST', '/api/expiry/items/17/renew', 200, '2026-12-31 15:11:27.320876-08'),
+	(643, 1, 132, 'XP A1', 'admin', 'PUT', '/api/expiry/items/17', 200, '2026-12-31 15:11:27.348102-08'),
+	(644, 1, 132, 'XP A1', 'admin', 'DELETE', '/api/expiry/items/17', 200, '2026-12-31 15:11:27.381377-08');
 
 
 --
@@ -13252,6 +13347,38 @@ INSERT INTO public.exams VALUES
 	(5, 3, 'Unit Test 1'),
 	(6, 3, 'Half Yearly'),
 	(7, 3, 'Annual');
+
+
+--
+-- Data for Name: exp_history; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.exp_history VALUES
+	(1, 1, 4, '2025-12-31', '2026-06-14', '2026-06-14', 'Renewed with the same insurer', NULL),
+	(2, 3, 12, '2025-12-31', '2026-06-14', '2026-06-14', 'Renewed with the same insurer', NULL);
+
+
+--
+-- Data for Name: exp_items; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.exp_items VALUES
+	(1, 1, 'Fire safety certificate', 'Safety', 'FS/2025/0142', 'Administrator', '2025-11-26', '2026-12-11', NULL, '2026-12-31 15:10:03.098674-08'),
+	(2, 1, 'School bus fitness certificate - Bus 1', 'Transport', 'FIT/UP-32/1187', 'Transport in-charge', '2026-01-15', '2027-01-12', NULL, '2026-12-31 15:10:03.099619-08'),
+	(3, 1, 'School bus fitness certificate - Bus 2', 'Transport', 'FIT/UP-32/1190', 'Transport in-charge', '2026-03-06', '2027-02-27', NULL, '2026-12-31 15:10:03.099915-08'),
+	(4, 1, 'Building and fire insurance', 'Insurance', 'POL-77120045', 'Accounts office', '2026-06-14', '2027-06-14', NULL, '2026-12-31 15:10:03.100209-08'),
+	(5, 1, 'Board affiliation', 'Affiliation', 'AFF-2130456', 'Principal', '2024-07-14', '2028-02-24', NULL, '2026-12-31 15:10:03.100825-08'),
+	(6, 1, 'Staff police verification - Mr. Verma', 'Staff verification', 'PV/2024/311', 'Office', '2025-01-30', '2027-03-16', NULL, '2026-12-31 15:10:03.101158-08'),
+	(7, 1, 'Drinking water quality test', 'Safety', 'WQ-2026-09', 'Maintenance head', '2026-09-22', '2027-01-26', NULL, '2026-12-31 15:10:03.101663-08'),
+	(8, 1, 'Lift inspection certificate', 'Safety', 'LI/0098', 'Maintenance head', '2026-02-04', '2026-12-26', NULL, '2026-12-31 15:10:03.101944-08'),
+	(9, 3, 'Fire safety certificate', 'Safety', 'FS/2025/0142', 'Administrator', '2025-11-26', '2026-12-11', NULL, '2026-12-31 15:10:03.102295-08'),
+	(10, 3, 'School bus fitness certificate - Bus 1', 'Transport', 'FIT/UP-32/1187', 'Transport in-charge', '2026-01-15', '2027-01-12', NULL, '2026-12-31 15:10:03.102429-08'),
+	(11, 3, 'School bus fitness certificate - Bus 2', 'Transport', 'FIT/UP-32/1190', 'Transport in-charge', '2026-03-06', '2027-02-27', NULL, '2026-12-31 15:10:03.102544-08'),
+	(12, 3, 'Building and fire insurance', 'Insurance', 'POL-77120045', 'Accounts office', '2026-06-14', '2027-06-14', NULL, '2026-12-31 15:10:03.102654-08'),
+	(13, 3, 'Board affiliation', 'Affiliation', 'AFF-2130456', 'Principal', '2024-07-14', '2028-02-24', NULL, '2026-12-31 15:10:03.102888-08'),
+	(14, 3, 'Staff police verification - Mr. Verma', 'Staff verification', 'PV/2024/311', 'Office', '2025-01-30', '2027-03-16', NULL, '2026-12-31 15:10:03.102993-08'),
+	(15, 3, 'Drinking water quality test', 'Safety', 'WQ-2026-09', 'Maintenance head', '2026-09-22', '2027-01-26', NULL, '2026-12-31 15:10:03.103095-08'),
+	(16, 3, 'Lift inspection certificate', 'Safety', 'LI/0098', 'Maintenance head', '2026-02-04', '2026-12-26', NULL, '2026-12-31 15:10:03.103197-08');
 
 
 --
@@ -17285,7 +17412,8 @@ INSERT INTO public.schema_migrations VALUES
 	('390_staffdob.sql', '2026-12-31 14:51:29.75172-08'),
 	('400_visitors.sql', '2026-12-31 14:55:20.156556-08'),
 	('410_ptm.sql', '2026-12-31 14:56:30.066076-08'),
-	('420_lostfound.sql', '2026-12-31 15:00:48.578501-08');
+	('420_lostfound.sql', '2026-12-31 15:00:48.578501-08'),
+	('430_expiry.sql', '2026-12-31 15:10:03.005972-08');
 
 
 --
@@ -18538,16 +18666,16 @@ INSERT INTO public.transport_stops VALUES
 --
 
 INSERT INTO public.users VALUES
-	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$kbCvIBMA3p2DxxoJINuCvuG86XV9cwVTH35JMUwyUGbJW8IGR8ULO', 'admin', true, NULL),
-	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$kbCvIBMA3p2DxxoJINuCvuG86XV9cwVTH35JMUwyUGbJW8IGR8ULO', 'parent', true, NULL),
-	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$kbCvIBMA3p2DxxoJINuCvuG86XV9cwVTH35JMUwyUGbJW8IGR8ULO', 'owner', true, NULL),
-	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$kbCvIBMA3p2DxxoJINuCvuG86XV9cwVTH35JMUwyUGbJW8IGR8ULO', 'teacher', true, 4),
-	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$kbCvIBMA3p2DxxoJINuCvuG86XV9cwVTH35JMUwyUGbJW8IGR8ULO', 'teacher', true, 10),
-	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$kbCvIBMA3p2DxxoJINuCvuG86XV9cwVTH35JMUwyUGbJW8IGR8ULO', 'teacher', true, 11),
-	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$kbCvIBMA3p2DxxoJINuCvuG86XV9cwVTH35JMUwyUGbJW8IGR8ULO', 'admin', true, NULL),
-	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$kbCvIBMA3p2DxxoJINuCvuG86XV9cwVTH35JMUwyUGbJW8IGR8ULO', 'teacher', true, 14),
-	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$kbCvIBMA3p2DxxoJINuCvuG86XV9cwVTH35JMUwyUGbJW8IGR8ULO', 'teacher', true, 15),
-	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$kbCvIBMA3p2DxxoJINuCvuG86XV9cwVTH35JMUwyUGbJW8IGR8ULO', 'parent', true, NULL);
+	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$g7ENcTrKrSgLLxSkfx5IYOZ03bD4S8vXEhMhdyKSQ/3qQC543rgky', 'admin', true, NULL),
+	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$g7ENcTrKrSgLLxSkfx5IYOZ03bD4S8vXEhMhdyKSQ/3qQC543rgky', 'parent', true, NULL),
+	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$g7ENcTrKrSgLLxSkfx5IYOZ03bD4S8vXEhMhdyKSQ/3qQC543rgky', 'owner', true, NULL),
+	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$g7ENcTrKrSgLLxSkfx5IYOZ03bD4S8vXEhMhdyKSQ/3qQC543rgky', 'teacher', true, 4),
+	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$g7ENcTrKrSgLLxSkfx5IYOZ03bD4S8vXEhMhdyKSQ/3qQC543rgky', 'teacher', true, 10),
+	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$g7ENcTrKrSgLLxSkfx5IYOZ03bD4S8vXEhMhdyKSQ/3qQC543rgky', 'teacher', true, 11),
+	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$g7ENcTrKrSgLLxSkfx5IYOZ03bD4S8vXEhMhdyKSQ/3qQC543rgky', 'admin', true, NULL),
+	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$g7ENcTrKrSgLLxSkfx5IYOZ03bD4S8vXEhMhdyKSQ/3qQC543rgky', 'teacher', true, 14),
+	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$g7ENcTrKrSgLLxSkfx5IYOZ03bD4S8vXEhMhdyKSQ/3qQC543rgky', 'teacher', true, 15),
+	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$g7ENcTrKrSgLLxSkfx5IYOZ03bD4S8vXEhMhdyKSQ/3qQC543rgky', 'parent', true, NULL);
 
 
 --
@@ -18712,7 +18840,7 @@ SELECT pg_catalog.setval('public.att_publish_id_seq', 1, true);
 -- Name: audit_log_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.audit_log_id_seq', 637, true);
+SELECT pg_catalog.setval('public.audit_log_id_seq', 644, true);
 
 
 --
@@ -18867,6 +18995,20 @@ SELECT pg_catalog.setval('public.events_id_seq', 41, true);
 --
 
 SELECT pg_catalog.setval('public.exams_id_seq', 7, true);
+
+
+--
+-- Name: exp_history_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.exp_history_id_seq', 3, true);
+
+
+--
+-- Name: exp_items_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.exp_items_id_seq', 17, true);
 
 
 --
@@ -19489,7 +19631,7 @@ SELECT pg_catalog.setval('public.transport_stops_id_seq', 15, true);
 -- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.users_id_seq', 119, true);
+SELECT pg_catalog.setval('public.users_id_seq', 133, true);
 
 
 --
@@ -20128,6 +20270,22 @@ ALTER TABLE ONLY public.exams
 
 ALTER TABLE ONLY public.exams
     ADD CONSTRAINT exams_school_id_name_key UNIQUE (school_id, name);
+
+
+--
+-- Name: exp_history exp_history_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exp_history
+    ADD CONSTRAINT exp_history_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: exp_items exp_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exp_items
+    ADD CONSTRAINT exp_items_pkey PRIMARY KEY (id);
 
 
 --
@@ -21522,6 +21680,20 @@ CREATE INDEX events_school_day ON public.events USING btree (school_id, start_da
 
 
 --
+-- Name: exp_history_item; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX exp_history_item ON public.exp_history USING btree (item_id);
+
+
+--
+-- Name: exp_items_school_exp; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX exp_items_school_exp ON public.exp_items USING btree (school_id, expires_on);
+
+
+--
 -- Name: feedback_school; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -22750,6 +22922,30 @@ ALTER TABLE ONLY public.events
 
 ALTER TABLE ONLY public.exams
     ADD CONSTRAINT exams_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: exp_history exp_history_item_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exp_history
+    ADD CONSTRAINT exp_history_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.exp_items(id) ON DELETE CASCADE;
+
+
+--
+-- Name: exp_history exp_history_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exp_history
+    ADD CONSTRAINT exp_history_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: exp_items exp_items_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exp_items
+    ADD CONSTRAINT exp_items_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
 
 
 --
