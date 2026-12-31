@@ -18538,16 +18538,16 @@ INSERT INTO public.transport_stops VALUES
 --
 
 INSERT INTO public.users VALUES
-	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$MbHrnFWCW4iXXn9JAvUXFeFXFnlRjJiz.MWdXttcBJU8htB5tLVLm', 'admin', true, NULL),
-	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$MbHrnFWCW4iXXn9JAvUXFeFXFnlRjJiz.MWdXttcBJU8htB5tLVLm', 'parent', true, NULL),
-	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$MbHrnFWCW4iXXn9JAvUXFeFXFnlRjJiz.MWdXttcBJU8htB5tLVLm', 'owner', true, NULL),
-	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$MbHrnFWCW4iXXn9JAvUXFeFXFnlRjJiz.MWdXttcBJU8htB5tLVLm', 'teacher', true, 4),
-	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$MbHrnFWCW4iXXn9JAvUXFeFXFnlRjJiz.MWdXttcBJU8htB5tLVLm', 'teacher', true, 10),
-	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$MbHrnFWCW4iXXn9JAvUXFeFXFnlRjJiz.MWdXttcBJU8htB5tLVLm', 'teacher', true, 11),
-	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$MbHrnFWCW4iXXn9JAvUXFeFXFnlRjJiz.MWdXttcBJU8htB5tLVLm', 'admin', true, NULL),
-	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$MbHrnFWCW4iXXn9JAvUXFeFXFnlRjJiz.MWdXttcBJU8htB5tLVLm', 'teacher', true, 14),
-	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$MbHrnFWCW4iXXn9JAvUXFeFXFnlRjJiz.MWdXttcBJU8htB5tLVLm', 'teacher', true, 15),
-	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$MbHrnFWCW4iXXn9JAvUXFeFXFnlRjJiz.MWdXttcBJU8htB5tLVLm', 'parent', true, NULL);
+	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$kbCvIBMA3p2DxxoJINuCvuG86XV9cwVTH35JMUwyUGbJW8IGR8ULO', 'admin', true, NULL),
+	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$kbCvIBMA3p2DxxoJINuCvuG86XV9cwVTH35JMUwyUGbJW8IGR8ULO', 'parent', true, NULL),
+	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$kbCvIBMA3p2DxxoJINuCvuG86XV9cwVTH35JMUwyUGbJW8IGR8ULO', 'owner', true, NULL),
+	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$kbCvIBMA3p2DxxoJINuCvuG86XV9cwVTH35JMUwyUGbJW8IGR8ULO', 'teacher', true, 4),
+	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$kbCvIBMA3p2DxxoJINuCvuG86XV9cwVTH35JMUwyUGbJW8IGR8ULO', 'teacher', true, 10),
+	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$kbCvIBMA3p2DxxoJINuCvuG86XV9cwVTH35JMUwyUGbJW8IGR8ULO', 'teacher', true, 11),
+	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$kbCvIBMA3p2DxxoJINuCvuG86XV9cwVTH35JMUwyUGbJW8IGR8ULO', 'admin', true, NULL),
+	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$kbCvIBMA3p2DxxoJINuCvuG86XV9cwVTH35JMUwyUGbJW8IGR8ULO', 'teacher', true, 14),
+	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$kbCvIBMA3p2DxxoJINuCvuG86XV9cwVTH35JMUwyUGbJW8IGR8ULO', 'teacher', true, 15),
+	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$kbCvIBMA3p2DxxoJINuCvuG86XV9cwVTH35JMUwyUGbJW8IGR8ULO', 'parent', true, NULL);
 
 
 --
@@ -19489,7 +19489,7 @@ SELECT pg_catalog.setval('public.transport_stops_id_seq', 15, true);
 -- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.users_id_seq', 116, true);
+SELECT pg_catalog.setval('public.users_id_seq', 119, true);
 
 
 --

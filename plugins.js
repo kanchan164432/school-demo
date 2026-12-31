@@ -422,6 +422,41 @@ window.SCHOOL_PLUGINS = window.SCHOOL_PLUGINS || [];
 
 })();
 ;(function(){
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '.aa-h{display:flex;justify-content:space-between;align-items:center;gap:8px}.aa-h h2{margin:0}.aa-f{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:10px 0}.aa-w{overflow-x:auto}.aa-t{border-collapse:collapse;font-size:12px}.aa-t td,.aa-t th{border:1px solid #e3e6ee;padding:2px 4px;text-align:center}.aa-t td.aa-n{text-align:left;white-space:nowrap}.aa-P{background:#cdeedb;color:#146c3f}.aa-A{background:#f8d0cb;color:#b03022}.aa-0{background:#f3f4f7;color:#aab}.aa-lo{color:#c0392b;font-weight:600}';
+  document.head.appendChild(st);
+  window.SCHOOL_PLUGINS.push({ id: 'attanalytics', label: 'Attendance analytics', roles: 'a', group: 'Money and reports', feature: 'attanalytics',
+    view: async (el, { api, esc, table, hint, $, dl }) => {
+      el.innerHTML = '<h1>Attendance analytics</h1>' + hint('<b>What this is for:</b> see attendance for a month: the percentage for each class, a day-by-day grid for one class (green present, red absent, grey no register), students below 75% with the parent mobile so you can call, and students absent 3 or more register days in a row. Every table has a CSV button.') +
+        '<div class="aa-f"><label>Month<br><input type="month" id="aa_m"></label><label>Class<br><select id="aa_c"></select></label><button type="button" id="aa_go">Show</button></div><div id="aa_out"><p class="muted">Loading...</p></div>';
+      const panel = (title, k, body) => '<div class="panel"><div class="aa-h"><h2>' + title + '</h2><button type="button" class="sec aa_csv" data-t="' + k + '">Download CSV</button></div>' + body + '</div>';
+      let cur = { month: '', cid: '' };
+      const qs = () => '?month=' + encodeURIComponent(cur.month) + '&class_id=' + encodeURIComponent(cur.cid);
+      async function load(month, cid) {
+        let d;
+        try { d = await api('GET', '/attanalytics' + (month ? '?month=' + encodeURIComponent(month) + '&class_id=' + encodeURIComponent(cid || '') : '')); } catch (e) { $('#aa_out').innerHTML = '<p class="muted">' + esc(e.message || 'Could not load.') + '</p>'; return; }
+        cur = { month: d.month, cid: d.class_id == null ? '' : d.class_id };
+        $('#aa_m').value = d.month;
+        $('#aa_c').innerHTML = d.classes.map((c) => '<option value="' + c.id + '"' + (c.id === d.class_id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
+        const pc = (v) => (v == null ? '-' : v + '%');
+        const head = '<tr><th>Roll</th><th>Student</th>' + d.days.map((x) => '<th>' + Number(x.slice(8)) + '</th>').join('') + '<th>P</th><th>A</th><th>%</th></tr>';
+        const gridRows = d.grid.map((r) => '<tr><td>' + r.roll + '</td><td class="aa-n">' + esc(r.name) + '</td>' + r.cells.map((c) => '<td class="' + (c ? 'aa-' + c : 'aa-0') + '">' + (c || '') + '</td>').join('') + '<td>' + r.p + '</td><td>' + r.a + '</td><td>' + pc(r.pct) + '</td></tr>').join('');
+        $('#aa_out').innerHTML =
+          panel('Attendance by class, ' + esc(d.month), 'classes', table(['Class', 'Students', 'Register days', 'Present', 'Absent', 'Attendance %'], d.by_class.map((r) => '<tr><td>' + esc(r.name) + '</td><td>' + r.students + '</td><td>' + r.register_days + '</td><td>' + r.present + '</td><td>' + r.absent + '</td><td>' + (r.pct != null && r.pct < 75 ? '<span class="aa-lo">' + pc(r.pct) + '</span>' : pc(r.pct)) + '</td></tr>'))) +
+          panel('Day-by-day grid', 'grid', '<div class="aa-w"><table class="aa-t">' + head + gridRows + '</table></div>' + (d.grid.length ? '' : '<p class="muted">No students in this class.</p>')) +
+          panel('Students below 75%', 'below', table(['ID', 'Student', 'Class', 'Guardian', 'Parent mobile', 'Present', 'Absent', 'Attendance %'], d.below.map((r) => '<tr><td>' + esc(r.code) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.class) + '</td><td>' + esc(r.guardian) + '</td><td>' + esc(r.mobile) + '</td><td>' + r.present + '</td><td>' + r.absent + '</td><td><span class="aa-lo">' + pc(r.pct) + '</span></td></tr>')) + (d.below.length ? '' : '<p class="muted">Nobody is below 75% this month.</p>')) +
+          panel('Chronic absentees (3 or more register days in a row)', 'chronic', table(['ID', 'Student', 'Class', 'Guardian', 'Parent mobile', 'Longest run (days)', 'From', 'To', 'Absent this month'], d.chronic.map((r) => '<tr><td>' + esc(r.code) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.class) + '</td><td>' + esc(r.guardian) + '</td><td>' + esc(r.mobile) + '</td><td>' + r.days + '</td><td>' + esc(r.from) + '</td><td>' + esc(r.to) + '</td><td>' + r.absent + '</td></tr>')) + (d.chronic.length ? '' : '<p class="muted">No long runs of absence this month.</p>'));
+        Array.from(el.querySelectorAll('.aa_csv')).forEach((b) => { b.onclick = () => dl('/attanalytics/csv/' + b.dataset.t + qs()); });
+      }
+      $('#aa_go').onclick = () => load($('#aa_m').value, $('#aa_c').value);
+      $('#aa_c').onchange = () => load($('#aa_m').value, $('#aa_c').value);
+      await load('', '');
+    } });
+})();
+
+})();
+;(function(){
 window.SCHOOL_PLUGINS.push({ id: 'audit', label: 'Change log', roles: 'a', group: 'Set up',
   view: async (el, { api, esc, table, hint }) => {
     const rows = await api('GET', '/audit');
@@ -3272,7 +3307,7 @@ window.SCHOOL_PLUGINS.push({ id: 'staffdob', label: 'Staff birthdays', roles: 'a
 (function () {
   const run = (toast, fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message || 'Failed'); } };
   const qs = (f, t) => '?' + (f ? 'from=' + encodeURIComponent(f) + '&' : '') + (t ? 'to=' + encodeURIComponent(t) : '');
-  window.SCHOOL_PLUGINS.push({ id: 'visitors', label: 'Visitor log', roles: 'at', group: 'Daily work', feature: 'visitors',
+  window.SCHOOL_PLUGINS.push({ id: 'visitorlog', label: 'Visitor log', roles: 'at', group: 'Daily work', feature: 'visitors',
     view: async (el, { api, esc, toast, table, hint, me, $, dl }) => {
       const adm = me.role === 'admin';
       el.innerHTML = '<h1>Visitor log</h1>' + hint('<b>What this is for:</b> the front desk writes down every visitor when they arrive and presses Check out when they leave. Search older days by date and download them as a CSV file.') +
