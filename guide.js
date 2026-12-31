@@ -172,3 +172,29 @@ window.GUIDE = {
   function add(w, r) { var g = window.GUIDE[w]; if (g && g.periodic) r.forEach(function (x) { g.periodic.push(x); }); }
   add('admin', A.concat(T)); add('teacher', Tc); add('parent', P);
 })();
+
+/* More feature rows (help search, birthdays, visitors, meetings, lost and found, analytics, renewals). */
+(function () {
+  var A = [
+    ['Staff birthdays', 'Remember staff birthdays (admin). 1) Open Staff birthdays. 2) Type each person\'s date of birth and press Save. 3) Read who has a birthday in the next 30 days.', 'staffdob'],
+    ['Edit a survey', 'Change a survey before anyone answers (admin). 1) Open Surveys and press Edit on the survey. 2) Change the title, closing date or questions and save. 3) Once a parent has answered it can no longer be edited.', 'surveys'],
+    ['Attendance analytics', 'Attendance for a month (admin). 1) Pick the month and press Show. 2) Read each class percentage, the day grid for one class, students below 75% and long absences. 3) Call the parents listed or download the CSV.', 'attanalytics'],
+    ['Timetable check', 'Find timetable problems before publishing (admin). 1) Open the page. 2) Read empty periods, subjects with too few or too many periods, and the same subject three times in a row. 3) Fix them in the Timetable; this page changes nothing.', 'ttcheck'],
+    ['Renewals and expiries', 'Certificates and licences with end dates (admin). 1) Add each document with its expiry date, for example fire safety or insurance. 2) Watch those expired or due soon. 3) Press Mark renewed with the new date.', 'expiry'],
+  ];
+  var T = [
+    ['Help search', 'Find a screen or a help step by a word (admin, teacher). 1) Open Help search. 2) Type a word, for example fees. 3) Click a result to open that screen.', 'helpsearch'],
+    ['Visitor log', 'Front desk visitor book (admin, teacher). 1) Check in each visitor with who they came to see. 2) Press Check out when they leave. 3) Search older days by date and download the CSV.', 'visitorlog'],
+    ['Early-leave gate pass', 'Let a child leave before school ends (admin, teacher). 1) Pick the student and write the reason and who takes the child. 2) Press Create and print slip. 3) The gate keeps the slip; the record stays here.', 'gatepass'],
+    ['Parent-teacher meetings', 'Run a meeting day (admin, teacher). 1) Create the meeting day. 2) Add time slots for each teacher. 3) See which parents booked and mark who came.', 'ptm2'],
+    ['Lost and found', 'Items found around school (admin, teacher). 1) Log the item with where it was found. 2) Press Mark claimed when a student collects it. 3) Items unclaimed after 30 days are flagged for clearing.', 'lostfound'],
+  ];
+  var P = [
+    ['Clubs and activities (parent)', 'Your child\'s clubs and sports (parent). 1) Open Clubs and activities. 2) See each club, who is in charge and sessions attended. 3) Read the coming sessions.', 'pclubs'],
+    ['Absence alerts (parent)', 'Days your child was absent (parent). 1) Open Absence alerts. 2) Read the days in the last 60 days. 3) A reason shows if you sent a leave request for that day.', 'pabsence'],
+    ['Meet the teachers (parent)', 'Book parent-teacher meeting slots (parent). 1) Open Meet the teachers and pick the meeting day. 2) Book one slot with each teacher. 3) Cancel and pick another if needed.', 'pptm2'],
+    ['Lost and found (parent)', 'Items found at school (parent). 1) Open Lost and found. 2) Look through items unclaimed in the last 60 days. 3) If one is your child\'s, visit the school office.', 'plostfound'],
+  ];
+  function add(w, r) { var g = window.GUIDE[w]; if (g && g.periodic) r.forEach(function (x) { g.periodic.push(x); }); }
+  add('admin', A.concat(T)); add('teacher', T); add('parent', P);
+})();

@@ -2692,6 +2692,42 @@ window.SCHOOL_PLUGINS.push({ id: 'dataexport', label: 'Data export', roles: 'a',
 })();
 ;(function(){
 (function () {
+  const st = document.createElement('style');
+  st.textContent = '.ra-h{display:flex;justify-content:space-between;align-items:center;gap:8px}.ra-h h2{margin:0}.ra-f{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:10px 0}.ra-bar{display:flex;align-items:center;gap:8px;margin:6px 0}.ra-bl{width:70px}.ra-bt{flex:1;background:#eef0f5;border-radius:4px;height:18px}.ra-bf{height:18px;border-radius:4px;background:#3b6fd4}.ra-b0{background:#c0392b}.ra-lo{color:#c0392b;font-weight:600}';
+  document.head.appendChild(st);
+  window.SCHOOL_PLUGINS.push({ id: 'resultanalysis', label: 'Result analysis', roles: 'a', group: 'Money and reports', feature: 'resultanalysis',
+    view: async (el, { api, esc, table, hint, $, dl }) => {
+      el.innerHTML = '<h1>Result analysis</h1>' + hint('<b>What this is for:</b> choose an exam and a class to see each subject\'s average, highest, lowest and pass percentage, the top 5 students, students failing any subject, and how many students fall in each marks band. Every table has a CSV button.') +
+        '<div class="ra-f"><label>Exam<br><select id="ra_e"></select></label><label>Class<br><select id="ra_c"></select></label><button type="button" id="ra_go">Show</button></div><div id="ra_out"><p class="muted">Loading...</p></div>';
+      const panel = (title, k, body) => '<div class="panel"><div class="ra-h"><h2>' + title + '</h2><button type="button" class="sec ra_csv" data-t="' + k + '">Download CSV</button></div>' + body + '</div>';
+      let exams = [], classes = [];
+      try { exams = await api('GET', '/exams'); classes = await api('GET', '/classes'); } catch (e) { $('#ra_out').innerHTML = '<p class="muted">' + esc(e.message || 'Could not load.') + '</p>'; return; }
+      $('#ra_e').innerHTML = exams.map((x) => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('');
+      $('#ra_c').innerHTML = classes.map((x) => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('');
+      if (!exams.length || !classes.length) { $('#ra_out').innerHTML = '<p class="muted">Add an exam and a class first.</p>'; return; }
+      async function load() {
+        const e = $('#ra_e').value, c = $('#ra_c').value, qs = '?exam_id=' + encodeURIComponent(e) + '&class_id=' + encodeURIComponent(c);
+        let d;
+        try { d = await api('GET', '/resultanalysis' + qs); } catch (x) { $('#ra_out').innerHTML = '<p class="muted">' + esc(x.message || 'Could not load.') + '</p>'; return; }
+        if (!d.appeared) { $('#ra_out').innerHTML = '<p class="muted">No marks entered for this exam and class.</p>'; return; }
+        const mx = Math.max(1, ...d.distribution.map((b) => b.students));
+        const bars = d.distribution.map((b, i) => '<div class="ra-bar"><span class="ra-bl">' + esc(b.label) + '</span><div class="ra-bt"><div class="ra-bf' + (i === 0 ? ' ra-b0' : '') + '" style="width:' + Math.round((100 * b.students) / mx) + '%"></div></div><b>' + b.students + '</b></div>').join('');
+        $('#ra_out').innerHTML = '<p>' + esc(d.exam) + ', ' + esc(d.class) + '. Students with marks: <b>' + d.appeared + '</b>. Pass mark: <b>' + d.pass_mark + '</b> in each subject.</p>' +
+          panel('Subject-wise results', 'subjects', table(['Subject', 'Students', 'Average', 'Highest', 'Lowest', 'Pass %'], d.subjects.map((r) => '<tr><td>' + esc(r.name) + '</td><td>' + r.count + '</td><td>' + r.avg + '</td><td>' + r.highest + '</td><td>' + r.lowest + '</td><td>' + r.pass_pct + '%</td></tr>'))) +
+          panel('Top 5 students by total', 'top', table(['Rank', 'ID', 'Student', 'Roll', 'Total', 'Subjects', 'Average %'], d.top.map((r) => '<tr><td>' + r.rank + '</td><td>' + esc(r.code) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.roll) + '</td><td>' + r.total + '</td><td>' + r.subjects + '</td><td>' + r.pct + '</td></tr>'))) +
+          panel('Students failing any subject', 'failing', table(['ID', 'Student', 'Roll', 'Total', 'Average %', 'Failed in'], d.failing.map((r) => '<tr><td>' + esc(r.code) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.roll) + '</td><td>' + r.total + '</td><td>' + r.pct + '</td><td><span class="ra-lo">' + esc(r.failed_in) + '</span></td></tr>')) + (d.failing.length ? '' : '<p class="muted">Nobody failed a subject.</p>')) +
+          panel('Distribution of student averages', 'distribution', bars);
+        Array.from(el.querySelectorAll('.ra_csv')).forEach((b) => { b.onclick = () => dl('/resultanalysis/csv/' + b.dataset.t + qs); });
+      }
+      $('#ra_go').onclick = load;
+      $('#ra_e').onchange = load; $('#ra_c').onchange = load;
+      await load();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
   const sty = document.createElement('style');
   sty.textContent = '.ro-sel{min-width:110px}.ro-note{color:#666;font-size:.85em}';
   document.head.appendChild(sty);
