@@ -1444,6 +1444,44 @@ ALTER SEQUENCE public.custom_fields_id_seq OWNED BY public.custom_fields.id;
 
 
 --
+-- Name: dfl_calls; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.dfl_calls (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    student_id integer NOT NULL,
+    called_on date DEFAULT CURRENT_DATE NOT NULL,
+    mode text DEFAULT 'call'::text NOT NULL,
+    outcome text,
+    promised_on date,
+    note text,
+    by_user integer,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: dfl_calls_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.dfl_calls_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: dfl_calls_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.dfl_calls_id_seq OWNED BY public.dfl_calls.id;
+
+
+--
 -- Name: diary; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -5794,6 +5832,13 @@ ALTER TABLE ONLY public.counsel_notes ALTER COLUMN id SET DEFAULT nextval('publi
 --
 
 ALTER TABLE ONLY public.custom_fields ALTER COLUMN id SET DEFAULT nextval('public.custom_fields_id_seq'::regclass);
+
+
+--
+-- Name: dfl_calls id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.dfl_calls ALTER COLUMN id SET DEFAULT nextval('public.dfl_calls_id_seq'::regclass);
 
 
 --
@@ -11543,7 +11588,13 @@ INSERT INTO public.audit_log VALUES
 	(641, 1, 132, 'XP A1', 'admin', 'POST', '/api/expiry/items/17/renew', 400, '2026-12-31 15:11:27.30618-08'),
 	(642, 1, 132, 'XP A1', 'admin', 'POST', '/api/expiry/items/17/renew', 200, '2026-12-31 15:11:27.320876-08'),
 	(643, 1, 132, 'XP A1', 'admin', 'PUT', '/api/expiry/items/17', 200, '2026-12-31 15:11:27.348102-08'),
-	(644, 1, 132, 'XP A1', 'admin', 'DELETE', '/api/expiry/items/17', 200, '2026-12-31 15:11:27.381377-08');
+	(644, 1, 132, 'XP A1', 'admin', 'DELETE', '/api/expiry/items/17', 200, '2026-12-31 15:11:27.381377-08'),
+	(645, 3, 137, 'T', 'admin', 'POST', '/api/duesfollow/calls', 404, '2026-12-31 15:18:30.764477-08'),
+	(646, 1, 135, 'T', 'admin', 'POST', '/api/duesfollow/calls', 400, '2026-12-31 15:18:30.777287-08'),
+	(647, 1, 135, 'T', 'admin', 'POST', '/api/duesfollow/calls', 400, '2026-12-31 15:18:30.789417-08'),
+	(648, 1, 135, 'T', 'admin', 'POST', '/api/duesfollow/calls', 200, '2026-12-31 15:18:30.800918-08'),
+	(649, 3, 137, 'T', 'admin', 'DELETE', '/api/duesfollow/calls/11', 404, '2026-12-31 15:18:30.878457-08'),
+	(650, 1, 135, 'T', 'admin', 'DELETE', '/api/duesfollow/calls/11', 200, '2026-12-31 15:18:30.891078-08');
 
 
 --
@@ -12343,6 +12394,23 @@ INSERT INTO public.custom_fields VALUES
 	(2, 3, 'students', 'blood_group', 'Blood group', 'choice', 'A+,B+,O+,AB+', false, 1),
 	(3, 3, 'students', 'house', 'House', 'choice', 'Red,Blue,Green,Yellow', false, 1),
 	(4, 3, 'staff', 'qualification', 'Qualification', 'text', '', false, 1);
+
+
+--
+-- Data for Name: dfl_calls; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.dfl_calls VALUES
+	(1, 1, 4, '2026-12-19', 'call', 'Parent said salary is delayed', '2026-12-26', 'Asked to pay by the promised date', NULL, '2026-12-31 15:18:27.125153-08'),
+	(2, 1, 4, '2026-12-28', 'message', 'Reminder sent, no reply', NULL, NULL, NULL, '2026-12-31 15:18:27.125884-08'),
+	(3, 1, 7, '2026-12-25', 'visit', 'Met guardian at school, will pay in part', '2026-12-31', 'Part payment expected', NULL, '2026-12-31 15:18:27.126194-08'),
+	(4, 1, 14, '2026-12-27', 'call', 'Phone not answered', NULL, 'Try again in the evening', NULL, '2026-12-31 15:18:27.126475-08'),
+	(5, 1, 15, '2026-12-30', 'call', 'Agreed to pay next week', '2027-01-07', NULL, NULL, '2026-12-31 15:18:27.126693-08'),
+	(6, 3, 105, '2026-12-19', 'call', 'Parent said salary is delayed', '2026-12-26', 'Asked to pay by the promised date', NULL, '2026-12-31 15:18:27.127702-08'),
+	(7, 3, 105, '2026-12-28', 'message', 'Reminder sent, no reply', NULL, NULL, NULL, '2026-12-31 15:18:27.128017-08'),
+	(8, 3, 106, '2026-12-25', 'visit', 'Met guardian at school, will pay in part', '2026-12-31', 'Part payment expected', NULL, '2026-12-31 15:18:27.12822-08'),
+	(9, 3, 107, '2026-12-27', 'call', 'Phone not answered', NULL, 'Try again in the evening', NULL, '2026-12-31 15:18:27.128377-08'),
+	(10, 3, 108, '2026-12-30', 'call', 'Agreed to pay next week', '2027-01-07', NULL, NULL, '2026-12-31 15:18:27.128523-08');
 
 
 --
@@ -17413,7 +17481,8 @@ INSERT INTO public.schema_migrations VALUES
 	('400_visitors.sql', '2026-12-31 14:55:20.156556-08'),
 	('410_ptm.sql', '2026-12-31 14:56:30.066076-08'),
 	('420_lostfound.sql', '2026-12-31 15:00:48.578501-08'),
-	('430_expiry.sql', '2026-12-31 15:10:03.005972-08');
+	('430_expiry.sql', '2026-12-31 15:10:03.005972-08'),
+	('440_duesfollow.sql', '2026-12-31 15:18:27.039403-08');
 
 
 --
@@ -18666,16 +18735,16 @@ INSERT INTO public.transport_stops VALUES
 --
 
 INSERT INTO public.users VALUES
-	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$uDVXlS6Z0aZrTtkPDGVDMeqNNQXLrVFrfUxqknDKZ5nzG7SRDQ3a2', 'admin', true, NULL),
-	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$uDVXlS6Z0aZrTtkPDGVDMeqNNQXLrVFrfUxqknDKZ5nzG7SRDQ3a2', 'parent', true, NULL),
-	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$uDVXlS6Z0aZrTtkPDGVDMeqNNQXLrVFrfUxqknDKZ5nzG7SRDQ3a2', 'owner', true, NULL),
-	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$uDVXlS6Z0aZrTtkPDGVDMeqNNQXLrVFrfUxqknDKZ5nzG7SRDQ3a2', 'teacher', true, 4),
-	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$uDVXlS6Z0aZrTtkPDGVDMeqNNQXLrVFrfUxqknDKZ5nzG7SRDQ3a2', 'teacher', true, 10),
-	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$uDVXlS6Z0aZrTtkPDGVDMeqNNQXLrVFrfUxqknDKZ5nzG7SRDQ3a2', 'teacher', true, 11),
-	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$uDVXlS6Z0aZrTtkPDGVDMeqNNQXLrVFrfUxqknDKZ5nzG7SRDQ3a2', 'admin', true, NULL),
-	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$uDVXlS6Z0aZrTtkPDGVDMeqNNQXLrVFrfUxqknDKZ5nzG7SRDQ3a2', 'teacher', true, 14),
-	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$uDVXlS6Z0aZrTtkPDGVDMeqNNQXLrVFrfUxqknDKZ5nzG7SRDQ3a2', 'teacher', true, 15),
-	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$uDVXlS6Z0aZrTtkPDGVDMeqNNQXLrVFrfUxqknDKZ5nzG7SRDQ3a2', 'parent', true, NULL);
+	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$MQleYWckVChD3RxEL1a4lOmm9ZX9R8NweRSJ9aBqgO7qt8mU1nCDG', 'admin', true, NULL),
+	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$MQleYWckVChD3RxEL1a4lOmm9ZX9R8NweRSJ9aBqgO7qt8mU1nCDG', 'parent', true, NULL),
+	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$MQleYWckVChD3RxEL1a4lOmm9ZX9R8NweRSJ9aBqgO7qt8mU1nCDG', 'owner', true, NULL),
+	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$MQleYWckVChD3RxEL1a4lOmm9ZX9R8NweRSJ9aBqgO7qt8mU1nCDG', 'teacher', true, 4),
+	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$MQleYWckVChD3RxEL1a4lOmm9ZX9R8NweRSJ9aBqgO7qt8mU1nCDG', 'teacher', true, 10),
+	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$MQleYWckVChD3RxEL1a4lOmm9ZX9R8NweRSJ9aBqgO7qt8mU1nCDG', 'teacher', true, 11),
+	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$MQleYWckVChD3RxEL1a4lOmm9ZX9R8NweRSJ9aBqgO7qt8mU1nCDG', 'admin', true, NULL),
+	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$MQleYWckVChD3RxEL1a4lOmm9ZX9R8NweRSJ9aBqgO7qt8mU1nCDG', 'teacher', true, 14),
+	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$MQleYWckVChD3RxEL1a4lOmm9ZX9R8NweRSJ9aBqgO7qt8mU1nCDG', 'teacher', true, 15),
+	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$MQleYWckVChD3RxEL1a4lOmm9ZX9R8NweRSJ9aBqgO7qt8mU1nCDG', 'parent', true, NULL);
 
 
 --
@@ -18840,7 +18909,7 @@ SELECT pg_catalog.setval('public.att_publish_id_seq', 1, true);
 -- Name: audit_log_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.audit_log_id_seq', 644, true);
+SELECT pg_catalog.setval('public.audit_log_id_seq', 650, true);
 
 
 --
@@ -18939,6 +19008,13 @@ SELECT pg_catalog.setval('public.counsel_notes_id_seq', 9, true);
 --
 
 SELECT pg_catalog.setval('public.custom_fields_id_seq', 4, true);
+
+
+--
+-- Name: dfl_calls_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.dfl_calls_id_seq', 11, true);
 
 
 --
@@ -19631,7 +19707,7 @@ SELECT pg_catalog.setval('public.transport_stops_id_seq', 15, true);
 -- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.users_id_seq', 134, true);
+SELECT pg_catalog.setval('public.users_id_seq', 137, true);
 
 
 --
@@ -20158,6 +20234,14 @@ ALTER TABLE ONLY public.custom_fields
 
 ALTER TABLE ONLY public.custom_fields
     ADD CONSTRAINT custom_fields_school_id_entity_key_key UNIQUE (school_id, entity, key);
+
+
+--
+-- Name: dfl_calls dfl_calls_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.dfl_calls
+    ADD CONSTRAINT dfl_calls_pkey PRIMARY KEY (id);
 
 
 --
@@ -21645,6 +21729,13 @@ CREATE INDEX counsel_notes_student ON public.counsel_notes USING btree (student_
 
 
 --
+-- Name: dfl_calls_student; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX dfl_calls_student ON public.dfl_calls USING btree (school_id, student_id);
+
+
+--
 -- Name: diary_class; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -22762,6 +22853,22 @@ ALTER TABLE ONLY public.counsel_notes
 
 ALTER TABLE ONLY public.custom_fields
     ADD CONSTRAINT custom_fields_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id) ON DELETE CASCADE;
+
+
+--
+-- Name: dfl_calls dfl_calls_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.dfl_calls
+    ADD CONSTRAINT dfl_calls_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: dfl_calls dfl_calls_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.dfl_calls
+    ADD CONSTRAINT dfl_calls_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
 
 
 --

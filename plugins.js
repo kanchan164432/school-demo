@@ -1058,6 +1058,47 @@ window.SCHOOL_PLUGINS.push({ id: 'dataexport', label: 'Data export', roles: 'a',
 })();
 ;(function(){
 (function () {
+  const PL = { none: ['', ''], upcoming: ['Promise pending', ''], today: ['Promised today', 'warn'], broken: ['Promise broken', 'bad'] };
+  window.SCHOOL_PLUGINS.push({ id: 'duesfollow', label: 'Fee follow-up', roles: 'a', group: 'Money and reports', feature: 'duesfollow',
+    view: async (el, { api, esc, toast, table, hint, openModal, money, $, dl }) => {
+      const run = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message || 'Failed'); } };
+      const close = () => { document.getElementById('modal').hidden = true; };
+      const m = (v) => (money ? money(v) : String(v));
+      let rows = [];
+      el.innerHTML = '<h1>Fee follow-up</h1>' + hint('<b>What this is for:</b> see every student with unpaid fees, note each call, visit or message, and record the date a parent promised to pay. Promises that pass without payment show as broken.') +
+        '<div id="df_tiles" class="bar"></div><div class="panel"><div class="bar"><label>Class<select id="df_cls"><option value="">All classes</option></select></label><label><input type="checkbox" id="df_brk"> Promise broken only</label><button type="button" id="df_csv">Download CSV</button></div><div id="df_list"></div></div>';
+      let loaded = false;
+      const qs = () => { const p = []; if ($('#df_cls').value) p.push('class_id=' + encodeURIComponent($('#df_cls').value)); if ($('#df_brk').checked) p.push('broken=1'); return p.length ? '?' + p.join('&') : ''; };
+      async function load() {
+        const d = await api('GET', '/duesfollow/students' + qs());
+        if (!loaded) { $('#df_cls').innerHTML += d.classes.map((c) => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join(''); loaded = true; }
+        rows = d.rows;
+        const t = d.tiles;
+        $('#df_tiles').innerHTML = [['Students with dues', t.with_dues], ['Total outstanding', m(t.total_due)], ['Promised for today', t.due_today], ['Promise broken', t.broken]].map((x) => '<div class="panel" style="min-width:140px"><div class="muted">' + x[0] + '</div><h2 style="margin:4px 0">' + esc(String(x[1])) + '</h2></div>').join('');
+        $('#df_list').innerHTML = rows.length ? table(['Student', 'Class', 'Guardian', 'Months due', 'Amount due', 'Contacts', 'Last contact', 'Promise', ''], rows.map((r) => '<tr><td>' + esc(r.name) + '<br><span class="muted">' + esc(r.code || '') + '</span></td><td>' + esc(r.class) + '</td><td>' + esc(r.guardian || '') + '<br><span class="muted">' + esc(r.mobile || '') + '</span></td><td>' + r.months + '</td><td>' + m(r.amount) + '</td><td>' + r.contacts + '</td><td>' + esc(r.last_contact || '') + '</td><td>' + (r.promised_on ? esc(r.promised_on) + ' <span class="tag ' + PL[r.promise][1] + '">' + PL[r.promise][0] + '</span>' : '') + '</td><td><button type="button" class="df_open" data-id="' + r.id + '">Follow-up log</button></td></tr>')) : '<p class="muted">No students match.</p>';
+      }
+      async function log(id) {
+        const r = rows.find((x) => x.id === id) || {};
+        const cs = await api('GET', '/duesfollow/calls/' + id);
+        openModal('<h3>Follow-up: ' + esc(r.name || '') + '</h3><p>Due: <b>' + m(r.amount || 0) + '</b> for ' + (r.months || 0) + ' month(s)</p>' +
+          '<div class="bar"><label>Date<input type="date" id="df_d"></label><label>Mode<select id="df_m"><option value="call">Call</option><option value="visit">Visit</option><option value="message">Message</option></select></label><label>Outcome<input id="df_o" maxlength="120"></label><label>Promised date<input type="date" id="df_p"></label><label>Note<input id="df_n" maxlength="300"></label></div>' +
+          '<p><button type="button" id="df_add">Add entry</button> <button type="button" id="df_x">Close</button></p>' +
+          (cs.length ? table(['Date', 'Mode', 'Outcome', 'Promised', 'Note', ''], cs.map((c) => '<tr><td>' + esc(c.called_on) + '</td><td>' + esc(c.mode) + '</td><td>' + esc(c.outcome || '') + '</td><td>' + esc(c.promised_on || '') + '</td><td>' + esc(c.note || '') + '</td><td><button type="button" class="df_del" data-id="' + c.id + '">Delete</button></td></tr>')) : '<p class="muted">No follow-up recorded yet.</p>'));
+        $('#df_x').onclick = close;
+        $('#df_add').onclick = run(async () => { await api('POST', '/duesfollow/calls', { student_id: id, called_on: $('#df_d').value, mode: $('#df_m').value, outcome: $('#df_o').value, promised_on: $('#df_p').value, note: $('#df_n').value }); toast('Saved'); await load(); await log(id); });
+        document.querySelectorAll('.df_del').forEach((b) => { b.onclick = run(async () => { if (!confirm('Delete this entry?')) return; await api('DELETE', '/duesfollow/calls/' + b.dataset.id); await load(); await log(id); }); });
+      }
+      $('#df_cls').onchange = run(load);
+      $('#df_brk').onchange = run(load);
+      $('#df_csv').onclick = () => dl('/duesfollow/students.csv' + qs());
+      el.onclick = run(async (e) => { const o = e.target.closest('.df_open'); if (o) await log(Number(o.dataset.id)); });
+      await load();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
   const st = document.createElement('style');
   st.textContent = '.eq-od{color:#b91c1c;font-weight:600}.eq-f{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.eq-f>div{background:#f1f5f9;border-radius:6px;padding:6px 12px;min-width:90px;text-align:center}.eq-f b{display:block;font-size:20px}';
   document.head.appendChild(st);
