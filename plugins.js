@@ -242,6 +242,186 @@ window.SCHOOL_PLUGINS = window.SCHOOL_PLUGINS || [];
 
 })();
 ;(function(){
+(function () {
+  const P = window.SCHOOL_PLUGINS;
+  const KINDS = { reunion: 'Reunion', parent_day: 'Parent day', sports_day: 'Sports day', other: 'Other' };
+  const kindOpts = (esc, sel) => Object.keys(KINDS).map((k) => '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(KINDS[k]) + '</option>').join('');
+
+  P.push({ id: 'alumni', label: 'Alumni network', roles: 'a', group: 'People', feature: 'alumni',
+    view: async (el, { api, esc, toast, hint, dl }) => {
+      let tab = 'dir';
+      const fail = (e) => toast(e.message || 'Something went wrong');
+      const shell = () => {
+        el.innerHTML = '<h1>Alumni network</h1>' + hint('Keep in touch with former students and run reunions, parent days and sports days with RSVPs.') +
+          '<div class="card"><button id="al_tdir"' + (tab === 'dir' ? '' : ' class="sec"') + '>Alumni directory</button> <button id="al_tev"' + (tab === 'ev' ? '' : ' class="sec"') + '>Events and RSVP</button></div><div id="al_body"></div>';
+        el.querySelector('#al_tdir').onclick = () => { tab = 'dir'; shell(); draw(); };
+        el.querySelector('#al_tev').onclick = () => { tab = 'ev'; shell(); draw(); };
+      };
+      const body = () => el.querySelector('#al_body');
+      const draw = () => (tab === 'dir' ? drawDir() : drawEv()).catch(fail);
+
+      async function drawDir() {
+        const f = { batch: '', city: '', q: '' };
+        const qs = () => '?' + Object.keys(f).map((k) => k + '=' + encodeURIComponent(f[k])).join('&');
+        body().innerHTML = '<div class="card"><div class="row"><input id="al_fq" placeholder="Name or occupation" maxlength="80"><input id="al_fb" type="number" placeholder="Batch year" style="width:110px"><input id="al_fc" placeholder="City" maxlength="80"><button id="al_fgo">Search</button> <button id="al_fcsv" class="sec">Download CSV (consented only)</button> <button id="al_new">Add alumnus</button> <span id="al_imp"></span></div></div><div class="card" id="al_list"></div>';
+        const list = body().querySelector('#al_list');
+        async function load() {
+          f.q = body().querySelector('#al_fq').value; f.batch = body().querySelector('#al_fb').value; f.city = body().querySelector('#al_fc').value;
+          const r = await api('GET', '/alumni' + qs());
+          list.innerHTML = '<table><tr><th>Name</th><th>Batch</th><th>City</th><th>Occupation or college</th><th>Contact</th><th>Consent</th><th></th></tr>' + (r.length ? r.map((a) => '<tr><td>' + esc(a.name) + '</td><td>' + a.batch_year + '</td><td>' + esc(a.city || '-') + '</td><td>' + esc(a.occupation || '-') + '</td><td>' + esc(a.contact || '-') + '</td><td>' + (a.consent ? 'Yes' : 'No') + '</td><td><button data-al-e="' + a.id + '">Edit</button> <button class="sec" data-al-d="' + a.id + '">Delete</button></td></tr>').join('') : '<tr><td colspan="7">No alumni found.</td></tr>') + '</table>';
+          list.querySelectorAll('[data-al-e]').forEach((b) => b.onclick = () => form(r.find((x) => x.id === +b.dataset.alE)));
+          list.querySelectorAll('[data-al-d]').forEach((b) => b.onclick = async () => { if (!confirm('Delete this alumnus?')) return; try { await api('DELETE', '/alumni/' + b.dataset.alD); load(); } catch (e) { fail(e); } });
+        }
+        function form(a) {
+          a = a || { name: '', batch_year: new Date().getFullYear(), city: '', occupation: '', contact: '', consent: false, notes: '' };
+          const m = document.getElementById('modal'); m.hidden = false;
+          m.innerHTML = '<div class="box"><h2>' + (a.id ? 'Edit' : 'Add') + ' alumnus</h2><label>Name<input id="al_n" maxlength="100" value="' + esc(a.name) + '"></label><label>Batch year<input id="al_y" type="number" value="' + esc(a.batch_year) + '"></label><label>Current city<input id="al_c" maxlength="80" value="' + esc(a.city) + '"></label><label>Occupation or college<input id="al_o" maxlength="120" value="' + esc(a.occupation) + '"></label><label>Contact (phone or email)<input id="al_p" maxlength="100" value="' + esc(a.contact) + '"></label><label><input id="al_k" type="checkbox"' + (a.consent ? ' checked' : '') + '> Agreed to share contact details</label><label>Notes<textarea id="al_t" maxlength="400" rows="2">' + esc(a.notes) + '</textarea></label><div class="bar"><button id="al_s">Save</button> <button id="al_x" class="sec">Cancel</button></div></div>';
+          const g = (i) => m.querySelector('#' + i);
+          g('al_x').onclick = () => { m.hidden = true; };
+          g('al_s').onclick = async () => {
+            const body = { name: g('al_n').value, batch_year: +g('al_y').value, city: g('al_c').value, occupation: g('al_o').value, contact: g('al_p').value, consent: g('al_k').checked, notes: g('al_t').value };
+            try { await (a.id ? api('PUT', '/alumni/' + a.id, body) : api('POST', '/alumni', body)); m.hidden = true; toast('Saved'); load(); } catch (e) { fail(e); }
+          };
+        }
+        body().querySelector('#al_fgo').onclick = () => load().catch(fail);
+        body().querySelector('#al_new').onclick = () => form();
+        body().querySelector('#al_fcsv').onclick = () => { f.q = body().querySelector('#al_fq').value; f.batch = body().querySelector('#al_fb').value; f.city = body().querySelector('#al_fc').value; dl('/alumni/csv' + qs()); };
+        try {
+          const lv = await api('GET', '/alumni/leavers');
+          if (lv.pending) { const s = body().querySelector('#al_imp'); s.innerHTML = '<button id="al_imb" class="sec">Add ' + lv.pending + ' leaver(s) from promotion</button>'; s.querySelector('#al_imb').onclick = async () => { try { const r = await api('POST', '/alumni/import-leavers', {}); toast(r.added + ' added'); drawDir(); } catch (e) { fail(e); } }; }
+        } catch (e) { /* optional */ }
+        await load();
+      }
+
+      async function drawEv() {
+        const evs = await api('GET', '/alumni-events');
+        body().innerHTML = '<div class="card"><h3>New event</h3><div class="row"><input id="al_et" placeholder="Title" maxlength="100"><select id="al_ek">' + kindOpts(esc, 'reunion') + '</select><input id="al_ed" type="date"><input id="al_ev" placeholder="Venue" maxlength="120"><input id="al_ec" type="number" min="1" placeholder="Capacity" style="width:100px"><input id="al_es" type="number" min="0" placeholder="Staff coming" style="width:110px"><button id="al_eadd">Create</button></div></div>' +
+          '<div class="card"><table><tr><th>Event</th><th>Type</th><th>Date</th><th>Venue</th><th>Seats</th><th>Parents yes / no</th><th>Staff</th><th></th></tr>' + (evs.length ? evs.map((e) => '<tr><td>' + esc(e.title) + '</td><td>' + esc(KINDS[e.kind]) + '</td><td>' + esc(e.day) + '</td><td>' + esc(e.venue || '-') + '</td><td>' + e.seats_taken + ' / ' + e.capacity + '</td><td>' + e.yes + ' / ' + e.no + '</td><td>' + e.staff_count + '</td><td><button data-al-a="' + e.id + '">Attendees</button> <button class="sec" data-al-m="' + e.id + '">Edit</button> <button class="sec" data-al-x="' + e.id + '">Delete</button></td></tr>').join('') : '<tr><td colspan="8">No events yet.</td></tr>') + '</table></div><div id="al_det"></div>';
+        const g = (i) => body().querySelector('#' + i);
+        g('al_eadd').onclick = async () => { try { await api('POST', '/alumni-events', { title: g('al_et').value, kind: g('al_ek').value, day: g('al_ed').value, venue: g('al_ev').value, capacity: g('al_ec').value, staff_count: g('al_es').value }); toast('Event created'); drawEv(); } catch (e) { fail(e); } };
+        body().querySelectorAll('[data-al-x]').forEach((b) => b.onclick = async () => { if (!confirm('Delete this event and its RSVPs?')) return; try { await api('DELETE', '/alumni-events/' + b.dataset.alX); drawEv(); } catch (e) { fail(e); } });
+        body().querySelectorAll('[data-al-a]').forEach((b) => b.onclick = () => attendees(+b.dataset.alA).catch(fail));
+        body().querySelectorAll('[data-al-m]').forEach((b) => b.onclick = () => edit(evs.find((x) => x.id === +b.dataset.alM)));
+      }
+      function edit(e) {
+        const m = document.getElementById('modal'); m.hidden = false;
+        m.innerHTML = '<div class="box"><h2>Edit event</h2><label>Title<input id="al_mt" maxlength="100" value="' + esc(e.title) + '"></label><label>Type<select id="al_mk">' + kindOpts(esc, e.kind) + '</select></label><label>Date<input id="al_md" type="date" value="' + esc(e.day) + '"></label><label>Venue<input id="al_mv" maxlength="120" value="' + esc(e.venue) + '"></label><label>Capacity<input id="al_mc" type="number" min="1" value="' + e.capacity + '"></label><label>Staff coming<input id="al_ms" type="number" min="0" value="' + e.staff_count + '"></label><div class="bar"><button id="al_msave">Save</button> <button id="al_mx" class="sec">Cancel</button></div></div>';
+        const g = (i) => m.querySelector('#' + i);
+        g('al_mx').onclick = () => { m.hidden = true; };
+        g('al_msave').onclick = async () => { try { await api('PUT', '/alumni-events/' + e.id, { title: g('al_mt').value, kind: g('al_mk').value, day: g('al_md').value, venue: g('al_mv').value, capacity: g('al_mc').value, staff_count: g('al_ms').value }); m.hidden = true; drawEv(); } catch (er) { fail(er); } };
+      }
+      async function attendees(id) {
+        const r = await api('GET', '/alumni-events/' + id + '/attendees'), e = r.event;
+        const d = body().querySelector('#al_det');
+        d.innerHTML = '<div class="card"><h3>' + esc(e.title) + '</h3><p>Seats taken ' + e.seats_taken + ' of ' + e.capacity + ' (' + e.seats_left + ' left). Parents saying yes: ' + e.yes + ', no: ' + e.no + ', staff: ' + e.staff_count + ', marked attended: ' + e.attended + '.</p>' +
+          '<table><tr><th>Parent</th><th>Child</th><th>Reply</th><th>Guests</th><th>Attended</th></tr>' + (r.rsvps.length ? r.rsvps.map((x) => '<tr><td>' + esc(x.parent) + '</td><td>' + esc(x.student || '-') + '</td><td>' + (x.attending ? 'Yes' : 'No') + '</td><td>' + (x.attending ? x.guests : '-') + '</td><td>' + (x.attending ? '<input type="checkbox" data-al-r="' + x.id + '"' + (x.attended ? ' checked' : '') + '>' : '-') + '</td></tr>').join('') : '<tr><td colspan="5">No replies yet.</td></tr>') + '</table></div>';
+        d.querySelectorAll('[data-al-r]').forEach((c) => c.onchange = async () => { try { await api('PUT', '/alumni-events/' + id + '/attended', { rsvp_id: +c.dataset.alR, attended: c.checked }); } catch (er) { c.checked = !c.checked; fail(er); } });
+      }
+      shell(); await draw();
+    } });
+
+  P.push({ id: 'palumni', label: 'School events', roles: 'p', group: 'School', feature: 'alumni',
+    view: async (el, { api, esc, toast, hint, me }) => {
+      const fail = (e) => toast(e.message || 'Something went wrong');
+      async function draw() {
+        const r = await api('GET', '/parent/alumni-events');
+        el.innerHTML = '<h1>School events</h1>' + hint('Reunions, parent days and sports days. Tell the school if you are coming and how many guests you bring.') +
+          (r.length ? r.map((e) => '<div class="panel"><h2>' + esc(e.title) + '</h2><p>' + esc(KINDS[e.kind]) + ', ' + esc(e.day) + (e.venue ? ', ' + esc(e.venue) : '') + '. Seats left: ' + e.seats_left + '.</p>' +
+            (e.mine ? '<p>Your reply: <b>' + (e.mine.attending ? 'Yes, with ' + e.mine.guests + ' guest(s)' : 'No') + '</b></p>' : '') +
+            '<div class="bar"><label>Guests<input type="number" min="0" max="10" value="' + (e.mine && e.mine.attending ? e.mine.guests : 0) + '" id="al_g' + e.id + '" style="width:70px"></label><button id="al_y' + e.id + '">Yes, we will come</button> <button class="sec" id="al_n' + e.id + '">No</button></div></div>').join('') : '<p class="muted">No upcoming events.</p>');
+        r.forEach((e) => {
+          const send = async (att) => { try { await api('POST', '/parent/alumni-events/' + e.id + '/rsvp', { attending: att, guests: +el.querySelector('#al_g' + e.id).value || 0, student_id: me.child_id || null }); toast('Reply saved'); draw(); } catch (er) { fail(er); } };
+          el.querySelector('#al_y' + e.id).onclick = () => send(true);
+          el.querySelector('#al_n' + e.id).onclick = () => send(false);
+        });
+      }
+      await draw();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
+  const KINDS = [['purchase', 'Purchase'], ['maintenance', 'Repair / maintenance'], ['event', 'Event permission'], ['budget', 'Budget'], ['other', 'Other']];
+  const PRIOS = ['low', 'normal', 'high', 'urgent'];
+  const KL = Object.fromEntries(KINDS);
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const st = document.createElement('style');
+  st.textContent = '.ap_cards{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}.ap_card{border:1px solid #d0d7de;border-radius:6px;padding:8px 14px;min-width:130px;background:#fff}.ap_card b{display:block;font-size:20px}.ap_pill{padding:1px 8px;border-radius:10px;font-size:12px;background:#eee}.ap_pending{background:#fff3cd}.ap_approved,.ap_done{background:#d4edda}.ap_rejected{background:#f8d7da}.ap_old{color:#b00020;font-weight:bold}';
+  document.head.appendChild(st);
+
+  window.SCHOOL_PLUGINS.push({ id: 'approvals', label: 'Requests and approvals', roles: 'at', group: 'Daily work', feature: 'approvals',
+    view: async (el, { api, esc, toast, table, hint, openModal, money, $, dl, me }) => {
+      const isA = me && me.role === 'admin';
+      el.innerHTML = '<h1>Requests and approvals</h1>' + hint(isA ? 'Staff raise requests for purchases, repairs, events and budgets. Approve or reject each one with a remark, and give small tasks to staff.' : 'Raise a request for the office (purchase, repair, event, budget) and follow its status here. You can also see tasks given to you.') +
+        (isA ? '<div class="panel"><h2>Waiting for a decision</h2><div id="ap_sum"></div></div>' : '') +
+        '<div class="panel"><h2>Raise a request</h2><div class="bar"><label>Type<select id="ap_kind">' + KINDS.map((k) => '<option value="' + k[0] + '">' + esc(k[1]) + '</option>').join('') + '</select></label><label>Title<input id="ap_title" maxlength="100"></label><label>Amount (Rs)<input type="number" id="ap_amt" min="0" value="0" style="width:100px"></label></div>' +
+        '<div class="bar" id="ap_mrow" hidden><label>Priority<select id="ap_prio">' + PRIOS.map((p) => '<option value="' + p + '"' + (p === 'normal' ? ' selected' : '') + '>' + cap(p) + '</option>').join('') + '</select></label><label>Location<input id="ap_loc" maxlength="80" placeholder="e.g. Class 6 room"></label></div>' +
+        '<div class="bar"><label>Reason<input id="ap_reason" maxlength="500" size="60"></label><button type="button" id="ap_go">Submit request</button></div></div>' +
+        '<div class="panel"><h2>' + (isA ? 'All requests' : 'My requests') + '</h2><div class="bar"><label>Status<select id="ap_fs"><option value="">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="done">Done</option><option value="withdrawn">Withdrawn</option></select></label><label>Type<select id="ap_fk"><option value="">All</option>' + KINDS.map((k) => '<option value="' + k[0] + '">' + esc(k[1]) + '</option>').join('') + '</select></label><button type="button" class="sec" id="ap_csv">Download CSV</button></div><div id="ap_list"></div></div>' +
+        '<div class="panel"><h2>' + (isA ? 'Tasks for staff' : 'My tasks') + '</h2>' +
+        (isA ? '<div class="bar"><label>Task<input id="ap_tt" maxlength="100"></label><label>Give to<select id="ap_tw"></select></label><label>Due<input type="date" id="ap_td"></label><label>Details<input id="ap_tdd" maxlength="300"></label><button type="button" id="ap_tadd">Assign task</button></div>' : '') + '<div id="ap_tl"></div></div>';
+      const run = async (fn) => { try { await fn(); } catch (e) { toast(e.message || 'Failed'); } };
+      const pill = (s) => '<span class="ap_pill ap_' + esc(s) + '">' + esc(cap(s)) + '</span>';
+      const kindUi = () => { $('#ap_mrow').hidden = $('#ap_kind').value !== 'maintenance'; };
+      $('#ap_kind').onchange = kindUi; kindUi();
+
+      const summary = async () => {
+        if (!isA) return;
+        const s = await api('GET', '/approvals/summary');
+        $('#ap_sum').innerHTML = '<div class="ap_cards"><div class="ap_card"><b>' + s.pending + '</b>Pending (' + money(s.pending_amount) + ')</div><div class="ap_card"><b class="' + (s.stale ? 'ap_old' : '') + '">' + s.oldest_days + ' days</b>Oldest waiting' + (s.stale ? ' (' + s.stale + ' over 7 days)' : '') + '</div><div class="ap_card"><b>' + money(s.approved_month_amount) + '</b>Approved this month (' + s.approved_month + ')</div><div class="ap_card"><b>' + s.maintenance_open + '</b>Repairs approved, not done</div></div>' +
+          (s.by_kind.length ? '<p class="muted">Pending by type: ' + s.by_kind.map((k) => esc(KL[k.kind] || k.kind) + ' ' + k.n).join(', ') + '</p>' : '<p class="muted">Nothing is waiting.</p>');
+      };
+      const list = async () => {
+        const qs = []; if ($('#ap_fs').value) qs.push('status=' + $('#ap_fs').value); if ($('#ap_fk').value) qs.push('kind=' + $('#ap_fk').value);
+        const rows = await api('GET', '/approvals/requests' + (qs.length ? '?' + qs.join('&') : ''));
+        $('#ap_list').innerHTML = rows.length ? table(['No', 'Date', isA ? 'By' : '', 'Type', 'Title', 'Amount', 'Status', 'Waiting', ''], rows.map((r) => '<tr><td>' + r.id + '</td><td>' + esc(r.created) + '</td><td>' + (isA ? esc(r.requester) : '') + '</td><td>' + esc(KL[r.kind] || r.kind) + (r.priority ? ' <small>(' + esc(r.priority) + ', ' + esc(r.location || '') + ')</small>' : '') + '</td><td>' + esc(r.title) + '</td><td>' + (r.amount ? money(r.amount) : '-') + '</td><td>' + pill(r.status) + '</td><td>' + (r.status === 'pending' ? '<span class="' + (r.age_days >= 7 ? 'ap_old' : '') + '">' + r.age_days + ' d</span>' : '') + '</td><td><button type="button" class="sec ap_open" data-id="' + r.id + '">Open</button></td></tr>')) : '<p class="muted">No requests.</p>';
+        el._apRows = rows;
+      };
+      const open = async (id) => {
+        const r = (el._apRows || []).find((x) => String(x.id) === String(id)); if (!r) return;
+        const h = await api('GET', '/approvals/requests/' + id + '/history');
+        const mine = me && r.user_id === me.id;
+        let act = '';
+        if (isA && r.status === 'pending') act = '<div class="bar"><label>Remark<input id="ap_rm" maxlength="300" size="40"></label><button type="button" id="ap_ok">Approve</button><button type="button" class="sec" id="ap_no">Reject</button></div>';
+        if (isA && r.kind === 'maintenance' && r.status === 'approved') act += '<p><button type="button" id="ap_dn">Mark work done</button></p>';
+        if (mine && r.status === 'pending') act += '<p><button type="button" class="sec" id="ap_wd">Withdraw request</button></p>';
+        openModal('<h2>Request ' + r.id + ': ' + esc(r.title) + '</h2><p>' + esc(KL[r.kind] || r.kind) + ' | raised by ' + esc(r.requester) + ' on ' + esc(r.created) + ' | Amount ' + (r.amount ? money(r.amount) : '-') + (r.priority ? ' | Priority ' + esc(r.priority) + ' | Location ' + esc(r.location || '') : '') + '</p><p>' + esc(r.reason) + '</p><p>Status: ' + pill(r.status) + (r.remark ? ' | Remark: ' + esc(r.remark) : '') + '</p><h3>History</h3>' + table(['When', 'Status', 'By', 'Remark'], h.map((x) => '<tr><td>' + esc(x.at) + '</td><td>' + esc(x.status) + '</td><td>' + esc(x.by_name) + '</td><td>' + esc(x.remark || '') + '</td></tr>')) + act);
+        const after = async () => { document.getElementById('modal').hidden = true; await list(); await summary(); };
+        const dec = (d) => run(async () => { await api('POST', '/approvals/requests/' + id + '/decide', { decision: d, remark: $('#ap_rm').value }); toast(d === 'approve' ? 'Approved' : 'Rejected'); await after(); });
+        if ($('#ap_ok')) { $('#ap_ok').onclick = () => dec('approve'); $('#ap_no').onclick = () => dec('reject'); }
+        if ($('#ap_dn')) $('#ap_dn').onclick = () => run(async () => { await api('POST', '/approvals/requests/' + id + '/done', {}); toast('Marked done'); await after(); });
+        if ($('#ap_wd')) $('#ap_wd').onclick = () => run(async () => { await api('POST', '/approvals/requests/' + id + '/withdraw', {}); toast('Withdrawn'); await after(); });
+      };
+      const tasks = async () => {
+        const t = await api('GET', '/approvals/tasks');
+        $('#ap_tl').innerHTML = t.length ? table(['Task', isA ? 'Given to' : 'Given by', 'Due', 'Status', ''], t.map((x) => '<tr><td>' + esc(x.title) + (x.detail ? '<br><small>' + esc(x.detail) + '</small>' : '') + '</td><td>' + esc(isA ? x.assignee : x.created_by) + '</td><td' + (x.overdue ? ' class="ap_old"' : '') + '>' + esc(x.due || '-') + (x.overdue ? ' (overdue)' : '') + '</td><td>' + (x.done ? 'Done ' + esc(x.done_on || '') : 'Not done') + '</td><td><button type="button" class="sec ap_td" data-id="' + x.id + '" data-done="' + (x.done ? '0' : '1') + '">' + (x.done ? 'Mark not done' : 'Mark done') + '</button>' + (isA ? ' <button type="button" class="sec ap_tx" data-id="' + x.id + '">Delete</button>' : '') + '</td></tr>')) : '<p class="muted">No tasks.</p>';
+      };
+
+      $('#ap_go').onclick = () => run(async () => {
+        const k = $('#ap_kind').value, b = { kind: k, title: $('#ap_title').value, reason: $('#ap_reason').value, amount: $('#ap_amt').value === '' ? 0 : Number($('#ap_amt').value) };
+        if (k === 'maintenance') { b.priority = $('#ap_prio').value; b.location = $('#ap_loc').value; }
+        await api('POST', '/approvals/requests', b); $('#ap_title').value = ''; $('#ap_reason').value = ''; $('#ap_amt').value = '0'; toast('Request submitted'); await list(); await summary();
+      });
+      $('#ap_fs').onchange = () => run(list); $('#ap_fk').onchange = () => run(list);
+      $('#ap_csv').onclick = () => dl('/approvals/requests.csv');
+      $('#ap_list').onclick = (e) => run(async () => { const b = e.target.closest('.ap_open'); if (b) await open(b.dataset.id); });
+      $('#ap_tl').onclick = (e) => run(async () => {
+        const d = e.target.closest('.ap_td'), x = e.target.closest('.ap_tx');
+        if (d) { await api('POST', '/approvals/tasks/' + d.dataset.id + '/done', { done: d.dataset.done === '1' }); await tasks(); }
+        if (x && confirm('Delete this task?')) { await api('DELETE', '/approvals/tasks/' + x.dataset.id); await tasks(); }
+      });
+      if (isA) {
+        const ppl = await api('GET', '/approvals/people');
+        $('#ap_tw').innerHTML = ppl.map((p) => '<option value="' + p.id + '">' + esc(p.name) + ' (' + esc(p.role) + ')</option>').join('');
+        $('#ap_tadd').onclick = () => run(async () => { await api('POST', '/approvals/tasks', { title: $('#ap_tt').value, assignee_id: Number($('#ap_tw').value), due: $('#ap_td').value, detail: $('#ap_tdd').value }); $('#ap_tt').value = ''; $('#ap_tdd').value = ''; toast('Task assigned'); await tasks(); });
+      }
+      await summary(); await list(); await tasks();
+    } });
+})();
+
+})();
+;(function(){
 window.SCHOOL_PLUGINS.push({ id: 'audit', label: 'Change log', roles: 'a', group: 'Set up',
   view: async (el, { api, esc, table, hint }) => {
     const rows = await api('GET', '/audit');
@@ -729,6 +909,53 @@ window.SCHOOL_PLUGINS.push({ id: 'dataexport', label: 'Data export', roles: 'a',
       ['#eqst', '#eqso', '#eqod'].forEach((s) => { $(s).onchange = draw; }); $('#eqq').oninput = draw; $('#eqnew').onclick = () => form(null);
       $('#eqcsv').onclick = async () => { const r = await fetch('/api/enquiry/export.csv' + qs(), { credentials: 'same-origin', headers: { 'x-requested-with': 'school-app' } }); if (!r.ok) { toast('Download failed.'); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'enquiries.csv'; document.body.appendChild(a); a.click(); a.remove(); };
       refresh();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '.fa-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px}.fa-k{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}.fa-k div{background:#fff;border:1px solid #e3e6ee;border-radius:10px;padding:10px 14px;min-width:140px}.fa-k b{display:block;font-size:20px}.fa-k span{font-size:12px;color:#667}.fa-h{display:flex;justify-content:space-between;align-items:center;gap:8px}.fa-h h2{margin:0}.fa-lg i{display:inline-block;width:10px;height:10px;margin:0 4px 0 10px;border-radius:2px}.fa-up{color:#1d7a4f}.fa-dn{color:#c0392b}';
+  document.head.appendChild(st);
+  const tx = (x, y, s, o) => '<text x="' + x + '" y="' + y + '" font-size="10" fill="#556" ' + (o || '') + '>' + s + '</text>';
+  window.SCHOOL_PLUGINS.push({ id: 'feeanalytics', label: 'Fee analytics', roles: 'a', group: 'Money and reports', feature: 'feeanalytics',
+    view: async (el, { api, esc, table, hint, money, $, dl }) => {
+      el.innerHTML = '<h1>Fee analytics</h1>' + hint('<b>What this is for:</b> see how fees are coming in this session: money collected each month against what was due, which classes and payment modes bring it in, who owes the most, how old the dues are and what to expect over the next three months. Dues are at the standard class fee, before any concession or late fine. Every table has a CSV button.') + '<div id="fa_out"><p class="muted">Loading...</p></div>';
+      const d = await api('GET', '/feeanalytics');
+      const panel = (title, k, body) => '<div class="panel"><div class="fa-h"><h2>' + title + '</h2><button type="button" class="sec fa_csv" data-t="' + k + '">Download CSV</button></div>' + body + '</div>';
+      const num = (v) => (v == null ? '-' : v);
+      const m$ = (v) => esc(money(v));
+      function chart() {
+        const W = 640, H = 230, L = 56, B = 26, T = 10, w = W - L - 8, h = H - B - T, m = d.months;
+        const max = Math.max(1, ...m.map((x) => Math.max(x.collected, x.due))), gw = w / m.length, bw = Math.max(4, gw * 0.38);
+        let o = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;max-width:760px" role="img" aria-label="Collected and due by month">';
+        for (let i = 0; i <= 4; i++) { const y = T + h - (h * i) / 4; o += '<line x1="' + L + '" x2="' + (W - 6) + '" y1="' + y + '" y2="' + y + '" stroke="#eef0f5"/>' + tx(L - 4, y + 3, m$(Math.round((max * i) / 4)), 'text-anchor="end"'); }
+        m.forEach((x, i) => {
+          const hd = (h * x.due) / max, hc = (h * x.collected) / max, x0 = L + i * gw + gw * 0.08;
+          o += '<rect x="' + x0 + '" y="' + (T + h - hd) + '" width="' + bw + '" height="' + hd + '" fill="#f0a030"><title>' + esc(x.label) + ' due ' + m$(x.due) + '</title></rect>';
+          o += '<rect x="' + (x0 + bw + 1) + '" y="' + (T + h - hc) + '" width="' + bw + '" height="' + hc + '" fill="#2f6fd6"><title>' + esc(x.label) + ' collected ' + m$(x.collected) + '</title></rect>';
+          o += tx(L + i * gw + gw / 2, H - 9, esc(x.label), 'text-anchor="middle"');
+        });
+        return o + '</svg><div class="fa-lg"><i style="background:#2f6fd6"></i>Collected<i style="background:#f0a030"></i>Due (billed that month)</div>';
+      }
+      const t = d.totals;
+      const sg = (n) => (n > 0 ? '<span class="fa-up">+' : n < 0 ? '<span class="fa-dn">' : '<span>') + n + '</span>';
+      const cmp = d.compare.map((r) => { const mny = r.metric === 'Fees collected'; return '<tr><td>' + esc(r.metric) + '</td><td>' + (mny ? m$(r.this_month) : r.this_month) + '</td><td>' + (mny ? m$(r.last_month) : r.last_month) + '</td><td>' + sg(r.change) + '</td><td>' + (r.change_pct == null ? '-' : r.change_pct + '%') + '</td></tr>'; });
+      $('#fa_out').innerHTML =
+        '<div class="fa-k"><div><b>' + m$(t.collected) + '</b><span>Collected this session</span></div><div><b>' + m$(t.billed) + '</b><span>Billed so far</span></div><div><b>' + m$(t.outstanding) + '</b><span>Outstanding dues</span></div><div><b>' + (t.efficiency == null ? '-' : t.efficiency + '%') + '</b><span>Collection efficiency</span></div></div>' +
+        panel('Collection per month (session from ' + esc(d.session.from.slice(0, 7)) + ')', 'monthly', chart() + table(['Month', 'Collected', 'Due (billed)'], d.months.map((x) => '<tr><td>' + esc(x.label) + '</td><td>' + m$(x.collected) + '</td><td>' + m$(x.due) + '</td></tr>'))) +
+        '<div class="fa-g">' +
+        panel('Compare with last month', 'compare', table(['Measure', 'This month', 'Last month', 'Change', 'Change %'], cmp)) +
+        panel('Projected collection, next 3 months', 'projection', '<p class="muted">Trend = average fees collected in the last 3 complete months. A month cannot collect more than what is still owed.</p>' + table(['Month', 'New billing', 'Trend', 'Projected', 'Outstanding after'], d.projection.map((r) => '<tr><td>' + esc(r.month) + '</td><td>' + m$(r.billed) + '</td><td>' + m$(r.trend) + '</td><td><b>' + m$(r.projected) + '</b></td><td>' + m$(r.outstanding_after) + '</td></tr>'))) +
+        panel('Collection and efficiency by class', 'classes', table(['Class', 'Students', 'Collected', 'Billed so far', 'Outstanding', 'Efficiency'], d.classes.map((r) => '<tr><td>' + esc(r.name) + '</td><td>' + r.students + '</td><td>' + m$(r.collected) + '</td><td>' + m$(r.billed) + '</td><td>' + m$(r.outstanding) + '</td><td>' + num(r.efficiency == null ? null : r.efficiency + '%') + '</td></tr>'))) +
+        panel('By payment mode', 'modes', table(['Mode', 'Receipts', 'Amount'], d.modes.map((r) => '<tr><td>' + esc(r.mode) + '</td><td>' + r.receipts + '</td><td>' + m$(r.amount) + '</td></tr>')) + (d.modes.length ? '' : '<p class="muted">No receipts yet.</p>')) +
+        panel('By fee head', 'heads', '<p class="muted">Each receipt is split by the class fee structure.</p>' + table(['Fee head', 'Collected'], d.heads.map((r) => '<tr><td>' + esc(r.name) + '</td><td>' + m$(r.amount) + '</td></tr>'))) +
+        panel('Age of dues', 'aging', table(['Months overdue', 'Students', 'Amount'], d.aging.map((r) => '<tr><td>' + esc(r.bucket) + '</td><td>' + r.students + '</td><td>' + m$(r.amount) + '</td></tr>'))) +
+        panel('Other fee streams this session', 'streams', '<p class="muted">Shown apart from school fees above.</p>' + table(['Stream', 'Receipts', 'Amount'], d.streams.map((r) => '<tr><td>' + esc(r.stream) + '</td><td>' + r.receipts + '</td><td>' + m$(r.amount) + '</td></tr>'))) +
+        '</div>' +
+        panel('Top 10 defaulters', 'defaulters', table(['ID', 'Student', 'Class', 'Guardian', 'Mobile', 'Months due', 'Oldest', 'Amount due'], d.defaulters.map((r) => '<tr><td>' + esc(r.code) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.class) + '</td><td>' + esc(r.guardian) + '</td><td>' + esc(r.mobile) + '</td><td>' + r.months + '</td><td>' + esc(r.since) + '</td><td>' + m$(r.amount) + '</td></tr>')) + (d.defaulters.length ? '' : '<p class="muted">Nobody has dues.</p>'));
+      Array.from(el.querySelectorAll('.fa_csv')).forEach((b) => { b.onclick = () => dl('/feeanalytics/csv/' + b.dataset.t); });
     } });
 })();
 
@@ -1520,6 +1747,113 @@ window.SCHOOL_PLUGINS.push({ id: 'dataexport', label: 'Data export', roles: 'a',
 })();
 ;(function(){
 (function () {
+  const KL = { mcq: 'MCQ', short: 'Short', long: 'Long' }, DL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+  const st = document.createElement('style');
+  st.textContent = '.qb_row{display:flex;gap:6px;align-items:center;margin:4px 0}.qb_q{border:1px solid #ddd;border-radius:6px;padding:6px 10px;margin:6px 0;display:flex;gap:8px;align-items:flex-start}.qb_q>div{flex:1}.qb_warn{color:#b45309}.qb_fb{border:1px solid #ccc;padding:10px;background:#fff}';
+  document.head.appendChild(st);
+  const sel = (esc, a, v) => a.map((x) => '<option value="' + x.id + '"' + (String(x.id) === String(v) ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('');
+  const opt = (m, v) => Object.keys(m).map((k) => '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + m[k] + '</option>').join('');
+  const closeModal = () => { const md = document.getElementById('modal'); if (md) md.hidden = true; };
+
+  function paperHtml(esc, p) {
+    const L = 'abcdef';
+    const qs = p.questions.map((k, i) => '<div class="q"><b>' + (i + 1) + '.</b> ' + esc(k.body) + ' <span class="m">[' + k.marks + ']</span>' +
+      (k.kind === 'mcq' ? '<ol class="o">' + k.options.map((o, j) => '<li>(' + L[j] + ') ' + esc(o) + '</li>').join('') + '</ol>' : '<div class="sp' + (k.kind === 'long' ? ' lg' : '') + '"></div>') + '</div>').join('');
+    const key = p.questions.map((k, i) => '<tr><td>' + (i + 1) + '</td><td>' + (k.kind === 'mcq' ? '(' + L[Number(k.answer)] + ') ' + esc((k.options || [])[Number(k.answer)] || '') : esc(k.answer || '-')) + '</td><td>' + k.marks + '</td></tr>').join('');
+    return '<style>@page{size:A4;margin:15mm}body{font-family:Georgia,serif;font-size:13px;color:#000}h1,h2{text-align:center;margin:2px 0}.mt{display:flex;justify-content:space-between;border-top:1px solid #000;border-bottom:1px solid #000;padding:4px 0;margin:8px 0}.q{margin:12px 0;page-break-inside:avoid}.m{float:right}.o{list-style:none;padding-left:18px;margin:4px 0;display:grid;grid-template-columns:1fr 1fr}.sp{height:34px}.sp.lg{height:110px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:4px;text-align:left}.pb{page-break-before:always}</style>' +
+      '<h1>' + esc(p.school) + '</h1><h2>' + esc(p.title) + '</h2><div class="mt"><span>Class: ' + esc(p.class) + '</span><span>Subject: ' + esc(p.subject) + '</span><span>Time: ' + esc(p.duration || '-') + '</span><span>Maximum marks: ' + p.total_marks + '</span></div>' +
+      '<div><b>Instructions</b><div>' + esc(p.instructions || 'Answer all questions. Marks are shown against each question.').replace(/\n/g, '<br>') + '</div></div>' + qs +
+      '<div class="pb"><h1>' + esc(p.school) + '</h1><h2>Answer key: ' + esc(p.title) + '</h2><table><tr><th>Q.</th><th>Answer</th><th>Marks</th></tr>' + key + '</table></div>';
+  }
+  function printPaper(esc, p, openModal, toast) {
+    const html = paperHtml(esc, p);
+    const fb = document.getElementById('qb_fb'); if (fb) fb.innerHTML = html;
+    const w = window.open('', '_blank');
+    if (!w) { openModal('<h2>Paper</h2><p class="muted">Your browser blocked the print window. Use this copy and print the page (Ctrl+P).</p><div class="qb_fb">' + html + '</div>'); return; }
+    w.document.write('<!doctype html><html><head><title>' + esc(p.title) + '</title></head><body>' + html + '</body></html>'); w.document.close(); w.focus();
+    setTimeout(() => { try { w.print(); } catch (e) { toast('Use Ctrl+P in the paper window.'); } }, 300);
+  }
+
+  window.SCHOOL_PLUGINS.push({ id: 'qbank', label: 'Question bank', roles: 'at', group: 'Academics', feature: 'qbank',
+    view: async (el, { api, esc, toast, table, hint, openModal }) => {
+      const [classes, subs] = await Promise.all([api('GET', '/classes'), api('GET', '/subjects')]);
+      el.innerHTML = '<h1>Question bank</h1>' + hint('Keep questions for each class and subject here. The Paper builder picks from them to make a question paper.') +
+        '<div class="bar"><label>Class<select id="qb_cl">' + sel(esc, classes) + '</select></label><label>Subject<select id="qb_su">' + sel(esc, subs) + '</select></label><button type="button" id="qb_add">Add question</button></div><div id="qb_list"></div>';
+      const cl = document.getElementById('qb_cl'), su = document.getElementById('qb_su'), box = document.getElementById('qb_list');
+      const edit = (r) => {
+        r = r || { kind: 'mcq', difficulty: 'medium', marks: 1, body: '', options: ['', '', '', ''], answer: '0', chapter: '' };
+        const o = r.kind === 'mcq' ? r.options : ['', '', '', ''];
+        openModal('<h2>' + (r.id ? 'Edit' : 'Add') + ' question</h2><div class="bar"><label>Type<select id="qb_k">' + opt(KL, r.kind) + '</select></label><label>Difficulty<select id="qb_d">' + opt(DL, r.difficulty) + '</select></label><label>Marks<input id="qb_m" type="number" min="1" max="100" value="' + r.marks + '" style="width:70px"></label><label>Chapter<input id="qb_c" maxlength="80" value="' + esc(r.chapter || '') + '"></label></div>' +
+          '<label>Question<textarea id="qb_b" rows="3" maxlength="1000" style="width:100%">' + esc(r.body) + '</textarea></label><div id="qb_mc">' + [0, 1, 2, 3].map((i) => '<div class="qb_row"><input type="radio" name="qb_r" value="' + i + '"' + (String(r.answer) === String(i) ? ' checked' : '') + '><input class="qb_o" maxlength="200" placeholder="Option ' + (i + 1) + '" value="' + esc(o[i] || '') + '"></div>').join('') + '<small class="muted">Tick the correct option. Leave unused options empty (at least 2).</small></div>' +
+          '<div id="qb_tx"><label>Model answer (for the answer key)<textarea id="qb_a" rows="2" maxlength="1000" style="width:100%">' + esc(r.kind === 'mcq' ? '' : r.answer || '') + '</textarea></label></div><div class="bar"><button type="button" id="qb_sv">Save</button></div>');
+        const k = document.getElementById('qb_k'), flip = () => { document.getElementById('qb_mc').hidden = k.value !== 'mcq'; document.getElementById('qb_tx').hidden = k.value === 'mcq'; };
+        k.onchange = flip; flip();
+        document.getElementById('qb_sv').onclick = async () => {
+          const body = { class_id: Number(cl.value), subject_id: Number(su.value), kind: k.value, difficulty: document.getElementById('qb_d').value, marks: Number(document.getElementById('qb_m').value), chapter: document.getElementById('qb_c').value, body: document.getElementById('qb_b').value };
+          if (k.value === 'mcq') { const keep = []; let cor = 0; const chk = document.querySelector('input[name=qb_r]:checked'); [...document.querySelectorAll('.qb_o')].forEach((x, i) => { if (x.value.trim()) { if (chk && chk.value === String(i)) cor = keep.length; keep.push(x.value.trim()); } }); body.options = keep; body.correct = cor; } else body.answer = document.getElementById('qb_a').value;
+          try { await api(r.id ? 'PUT' : 'POST', '/qbank' + (r.id ? '/' + r.id : ''), body); toast('Saved.'); closeModal(); draw(); } catch (e) { toast(e.message || 'Could not save.'); }
+        };
+      };
+      let rows = [];
+      const draw = async () => {
+        rows = await api('GET', '/qbank?class_id=' + cl.value + '&subject_id=' + su.value);
+        box.innerHTML = rows.length ? table(['Question', 'Type', 'Marks', 'Level', 'Chapter', ''], rows.map((r) => '<tr data-id="' + r.id + '"><td>' + esc(r.body) + (r.kind === 'mcq' ? '<div class="muted">' + r.options.map((o, i) => (String(i) === r.answer ? '<b>' + esc(o) + '</b>' : esc(o))).join(' | ') + '</div>' : '') + '</td><td>' + KL[r.kind] + '</td><td>' + r.marks + '</td><td>' + DL[r.difficulty] + '</td><td>' + esc(r.chapter || '') + '</td><td><button type="button" class="sec qb_ed">Edit</button> <button type="button" class="sec qb_rm">Delete</button></td></tr>')) : '<p class="muted">No questions for this class and subject yet.</p>';
+        box.querySelectorAll('.qb_ed').forEach((b) => { b.onclick = () => edit(rows.find((x) => String(x.id) === b.closest('tr').dataset.id)); });
+        box.querySelectorAll('.qb_rm').forEach((b) => { b.onclick = async () => { if (!confirm('Delete this question?')) return; try { await api('DELETE', '/qbank/' + b.closest('tr').dataset.id); toast('Deleted.'); draw(); } catch (e) { toast(e.message); } }; });
+      };
+      cl.onchange = draw; su.onchange = draw;
+      document.getElementById('qb_add').onclick = () => edit(null);
+      await draw();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'qbpaper', label: 'Paper builder', roles: 'at', group: 'Academics', feature: 'qbank',
+    view: async (el, { api, esc, toast, table, hint, openModal }) => {
+      const [classes, subs] = await Promise.all([api('GET', '/classes'), api('GET', '/subjects')]);
+      let qs = [];
+      el.innerHTML = '<h1>Paper builder</h1>' + hint('Choose a class and subject, say how many questions of each kind you want, and the system picks them at random from the question bank. Then reorder, save and print.') +
+        '<div class="panel"><div class="bar"><label>Class<select id="qb_pc">' + sel(esc, classes) + '</select></label><label>Subject<select id="qb_ps">' + sel(esc, subs) + '</select></label><label>Total marks<input id="qb_pm" type="number" min="1" style="width:80px"></label><label>Chapter (optional)<input id="qb_pch" maxlength="80"></label></div>' +
+        '<div id="qb_bp"></div><div class="bar"><button type="button" class="sec" id="qb_ba">Add row</button><button type="button" id="qb_go">Auto-pick questions</button></div></div>' +
+        '<div id="qb_cur"></div><h2>Saved papers</h2><div id="qb_saved"></div><div id="qb_fb" hidden></div>';
+      const $i = (id) => document.getElementById(id), bp = $i('qb_bp');
+      const addRow = (k, d, n) => { const r = document.createElement('div'); r.className = 'qb_row'; r.innerHTML = '<select class="qb_bk">' + opt(KL, k) + '</select><select class="qb_bd"><option value="any">Any difficulty</option>' + opt(DL, d) + '</select><input class="qb_bn" type="number" min="1" max="50" value="' + n + '" style="width:70px"> questions <button type="button" class="sec qb_x">Remove</button>'; r.querySelector('.qb_x').onclick = () => r.remove(); bp.appendChild(r); };
+      addRow('mcq', 'easy', 5); addRow('short', 'medium', 3); addRow('long', 'medium', 2);
+      $i('qb_ba').onclick = () => addRow('short', 'any', 1);
+      const total = () => qs.reduce((t, k) => t + k.marks, 0);
+      const drawCur = (notes) => {
+        const c = $i('qb_cur'), want = Number($i('qb_pm').value) || 0;
+        if (!qs.length) { c.innerHTML = ''; return; }
+        c.innerHTML = '<h2>Paper</h2>' + (notes || '') + '<p><b>Total: ' + total() + ' marks</b>' + (want ? (total() === want ? ' <span class="tag ok">matches</span>' : ' <span class="tag warn">target was ' + want + '</span>') : '') + '</p>' +
+          qs.map((k, i) => '<div class="qb_q" data-i="' + i + '"><div><b>' + (i + 1) + '.</b> ' + esc(k.body) + ' <span class="muted">(' + KL[k.kind] + ', ' + k.marks + ' marks, ' + DL[k.difficulty] + ')</span></div><button type="button" class="sec qb_up">Up</button><button type="button" class="sec qb_dn">Down</button><button type="button" class="sec qb_del">Remove</button></div>').join('') +
+          '<div class="bar"><label>Title<input id="qb_pt" maxlength="120" value="Unit test"></label><label>Time<input id="qb_pd" maxlength="40" value="1 hour"></label></div><label>Instructions<textarea id="qb_pi" rows="3" maxlength="1500" style="width:100%">1. All questions are compulsory.\n2. Marks are shown against each question.\n3. Write neatly.</textarea></label><div class="bar"><button type="button" id="qb_sv">Save paper</button></div>';
+        c.querySelectorAll('.qb_q').forEach((d) => { const i = Number(d.dataset.i);
+          d.querySelector('.qb_up').onclick = () => { if (i > 0) { [qs[i - 1], qs[i]] = [qs[i], qs[i - 1]]; drawCur(); } };
+          d.querySelector('.qb_dn').onclick = () => { if (i < qs.length - 1) { [qs[i + 1], qs[i]] = [qs[i], qs[i + 1]]; drawCur(); } };
+          d.querySelector('.qb_del').onclick = () => { qs.splice(i, 1); drawCur(); }; });
+        $i('qb_sv').onclick = async () => {
+          try { await api('POST', '/qbank/papers', { class_id: Number($i('qb_pc').value), subject_id: Number($i('qb_ps').value), title: $i('qb_pt').value, duration: $i('qb_pd').value, instructions: $i('qb_pi').value, items: qs.map((k) => k.id) }); toast('Paper saved.'); qs = []; drawCur(); saved(); } catch (e) { toast(e.message || 'Could not save.'); }
+        };
+      };
+      $i('qb_go').onclick = async () => {
+        const blueprint = [...bp.children].map((r) => ({ kind: r.querySelector('.qb_bk').value, difficulty: r.querySelector('.qb_bd').value, count: Number(r.querySelector('.qb_bn').value) }));
+        try {
+          const r = await api('POST', '/qbank/pick', { class_id: Number($i('qb_pc').value), subject_id: Number($i('qb_ps').value), chapter: $i('qb_pch').value, total_marks: $i('qb_pm').value, blueprint });
+          qs = r.questions;
+          drawCur(r.short.length ? '<p class="qb_warn">Not enough questions in the bank for: ' + r.short.map((s) => esc(s.wanted + ' ' + KL[s.kind] + ' (' + s.difficulty + '), found ' + s.found)).join('; ') + '.</p>' : '');
+        } catch (e) { toast(e.message || 'Could not pick.'); }
+      };
+      const saved = async () => {
+        const l = await api('GET', '/qbank/papers');
+        $i('qb_saved').innerHTML = l.length ? table(['Title', 'Class', 'Subject', 'Questions', 'Marks', 'Date', ''], l.map((p) => '<tr data-id="' + p.id + '"><td>' + esc(p.title) + '</td><td>' + esc(p.class) + '</td><td>' + esc(p.subject) + '</td><td>' + p.questions + '</td><td>' + p.total_marks + '</td><td>' + esc(p.day) + '</td><td><button type="button" class="sec qb_pr">Print</button> <button type="button" class="sec qb_pd2">Delete</button></td></tr>')) : '<p class="muted">No saved papers yet.</p>';
+        $i('qb_saved').querySelectorAll('.qb_pr').forEach((b) => { b.onclick = async () => { try { printPaper(esc, await api('GET', '/qbank/papers/' + b.closest('tr').dataset.id), openModal, toast); } catch (e) { toast(e.message); } }; });
+        $i('qb_saved').querySelectorAll('.qb_pd2').forEach((b) => { b.onclick = async () => { if (!confirm('Delete this saved paper?')) return; try { await api('DELETE', '/qbank/papers/' + b.closest('tr').dataset.id); saved(); } catch (e) { toast(e.message); } }; });
+      };
+      await saved();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
   const L = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString(); };
   window.SCHOOL_PLUGINS.push({ id: 'quiz', label: 'Quizzes', roles: 'at', group: 'Academics', feature: 'quiz',
     view: async (el, { api, esc, toast, table, hint, openModal }) => {
@@ -2289,6 +2623,72 @@ window.SCHOOL_PLUGINS.push({ id: 'dataexport', label: 'Data export', roles: 'a',
         draw();
       };
       draw();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '.wl_flag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600}.wl_over{background:#fee2e2;color:#b91c1c}.wl_idle{background:#fef3c7;color:#92400e}.wl_ok{color:#6b7280}.wl_grid td,.wl_grid th{font-size:12px;vertical-align:top}.wl_cell{background:#eef2ff;border-radius:4px;padding:2px 4px;margin:1px 0}.wl_est{color:#6b7280}.wl_row{cursor:pointer}.wl_sort{cursor:pointer;text-decoration:underline dotted}.wl_barbg{background:#e5e7eb;border-radius:3px;height:10px;width:100%}';
+  document.head.appendChild(st);
+  const DAYN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const v = (x, suf) => (x == null ? '-' : x + (suf || ''));
+  const flag = (r) => r.flag === 'overloaded' ? '<span class="wl_flag wl_over">Overloaded</span>' : r.flag === 'idle' ? '<span class="wl_flag wl_idle">Light load</span>' : '<span class="wl_ok">Normal</span>';
+
+  window.SCHOOL_PLUGINS.push({ id: 'workload', label: 'Teacher workload', roles: 'a', group: 'Academics', feature: 'workload',
+    view: async (el, { api, esc, toast, table, hint, openModal, dl }) => {
+      let sort = 'periods', dir = 'desc';
+      const COLS = [['name', 'Teacher'], ['periods', 'Periods / week'], ['classes', 'Classes'], ['subjects', 'Subjects'], ['free', 'Free periods'], ['homework', 'Homework (30 days)'], ['diary', 'Diary notes (30 days)'], ['att_marked_pct', 'Attendance marked %'], ['syllabus_pct', 'Syllabus coverage %'], ['subs', 'Substitutions (30 days)']];
+      const draw = async () => {
+        const d = await api('GET', '/workload/teachers?sort=' + sort + '&dir=' + dir);
+        const over = d.rows.filter((r) => r.flag === 'overloaded').length, idle = d.rows.filter((r) => r.flag === 'idle').length;
+        el.innerHTML = '<h1>Teacher workload</h1>' + hint('How much each teacher carries: periods, classes, free time and the last 30 days of homework, diary notes and substitutions. Click a teacher for the weekly grid. Red = more than ' + d.over + ' periods a week, amber = fewer than ' + d.idle + '.') +
+          '<div class="bar"><span>' + d.rows.length + ' teachers, ' + over + ' overloaded, ' + idle + ' light load. Week has ' + d.slots_per_week + ' teaching slots.</span><button type="button" id="wl_csv" class="sec">Download CSV</button></div>' +
+          (d.unassigned_periods ? '<p class="muted">' + d.unassigned_periods + ' timetable periods have no matching teacher and are not counted.</p>' : '') +
+          (d.rows.some((r) => r.estimate) ? '<p class="muted">~ means some periods are estimated: nobody is assigned to that class and subject, so teachers of the subject share it equally.</p>' : '') +
+          (d.rows.length ? table(COLS.map((c) => '<span class="wl_sort" data-k="' + c[0] + '">' + c[1] + (sort === c[0] ? (dir === 'asc' ? ' ▲' : ' ▼') : '') + '</span>').concat(['Status']), d.rows.map((r) => '<tr class="wl_row" data-id="' + r.id + '"><td>' + esc(r.name) + '<br><small class="muted">' + esc(r.subject) + '</small></td><td>' + (r.estimate ? '~' : '') + r.periods + '</td><td>' + r.classes + '</td><td>' + r.subjects + '</td><td>' + r.free + '</td><td>' + r.homework + '</td><td>' + r.diary + '</td><td>' + v(r.att_marked_pct, '%') + '</td><td>' + v(r.syllabus_pct, '%') + '</td><td>' + r.subs + '</td><td>' + flag(r) + '</td></tr>')) : '<p class="muted">No teachers yet.</p>') +
+          '<div id="wl_detail"></div>';
+        el.querySelector('#wl_csv').onclick = () => dl('/workload/teachers.csv?sort=' + sort + '&dir=' + dir);
+        el.querySelectorAll('.wl_sort').forEach((s) => { s.onclick = () => { const k = s.dataset.k; if (sort === k) dir = dir === 'asc' ? 'desc' : 'asc'; else { sort = k; dir = k === 'name' ? 'asc' : 'desc'; } draw(); }; });
+        el.querySelectorAll('.wl_row').forEach((r) => { r.onclick = () => detail(r.dataset.id); });
+      };
+      const detail = async (id) => {
+        let t; try { t = await api('GET', '/workload/teachers/' + id); } catch (e) { toast(e.message || 'Could not load'); return; }
+        const cfg = t.cfg, days = cfg.days;
+        const head = ['Period'].concat(days.map((i) => DAYN[i]));
+        const rows = cfg.periods.map((p, pi) => '<tr><td><b>' + esc(p.name) + '</b><br><small>' + esc(p.start) + '-' + esc(p.end) + '</small></td>' + days.map((di) => {
+          if (p.break) return '<td class="muted">Break</td>';
+          const c = t.grid[di + ':' + pi] || [];
+          return '<td>' + (c.length ? c.map((x) => '<div class="wl_cell">' + esc(x.class) + '<br>' + esc(x.subject) + (x.est ? ' <span class="wl_est">~</span>' : '') + (x.share < 1 ? ' <span class="wl_est">(shared)</span>' : '') + '</div>').join('') : '<span class="muted">free</span>') + '</td>';
+        }).join('') + '</tr>');
+        const box = el.querySelector('#wl_detail');
+        box.innerHTML = '<h3>' + esc(t.name) + ' ' + flag(t) + '</h3><p>' + t.periods + ' periods a week, ' + t.free + ' free. Present ' + v(t.present_pct, '%') + ' of marked days in the last 30 days; approved leave days: ' + t.leave_days + '.' + (t.class_teacher_of ? ' Class teacher of ' + t.class_teacher_of + ' class(es).' : '') + '</p>' +
+          '<div class="wl_grid">' + table(head, rows) + '</div>' +
+          '<h4>Classes and subjects</h4>' + (t.class_subjects.length ? table(['Class', 'Subject', 'Periods / week', 'Share', 'Basis'], t.class_subjects.map((c) => '<tr><td>' + esc(c.class) + '</td><td>' + esc(c.subject) + '</td><td>' + c.periods + '</td><td>' + c.share + '</td><td>' + (c.estimate ? 'Estimate' : 'Assigned') + '</td></tr>')) : '<p class="muted">No periods.</p>');
+        box.scrollIntoView({ behavior: 'smooth' });
+      };
+      await draw();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'classcmp', label: 'Class comparison', roles: 'a', group: 'Academics', feature: 'workload',
+    view: async (el, { api, esc, table, hint, dl }) => {
+      const d = await api('GET', '/workload/classes');
+      const rows = d.rows;
+      const W = 520, bh = 16, gap = 8, lab = 90;
+      const panel = (title, key, max, suf) => {
+        const h = rows.length * (bh + gap) + 24;
+        return '<svg viewBox="0 0 ' + (W + 60) + ' ' + h + '" width="100%" role="img" aria-label="' + esc(title) + '"><text x="0" y="12" font-size="12" font-weight="600" fill="#374151">' + esc(title) + '</text>' + rows.map((r, i) => {
+          const y = 22 + i * (bh + gap), val = r[key], w = val == null ? 0 : Math.max(0, Math.min(1, val / max)) * (W - lab);
+          return '<text x="0" y="' + (y + 12) + '" font-size="12" fill="#374151">' + esc(r.class) + '</text><rect x="' + lab + '" y="' + y + '" width="' + (W - lab) + '" height="' + bh + '" fill="#e5e7eb" rx="3"/><rect x="' + lab + '" y="' + y + '" width="' + w + '" height="' + bh + '" fill="#4f46e5" rx="3"/><text x="' + (W + 6) + '" y="' + (y + 12) + '" font-size="12" fill="#111827">' + (val == null ? '-' : val + suf) + '</text>';
+        }).join('') + '</svg>';
+      };
+      const maxD = Math.max(1, ...rows.map((r) => r.discipline));
+      el.innerHTML = '<h1>Class comparison</h1>' + hint('Classes side by side: attendance (last 30 days), exam average over all recorded marks, share of fee months paid since the session began, and concern notes in the session. The rank uses the average of the first three.') +
+        '<div class="bar"><button type="button" id="wl_ccsv" class="sec">Download CSV</button></div>' +
+        (rows.length ? table(['Rank', 'Class', 'Students', 'Attendance %', 'Exam average', 'Fee collection %', 'Discipline notes', 'Score'], rows.map((r) => '<tr><td>' + v(r.rank) + '</td><td>' + esc(r.class) + '</td><td>' + r.students + '</td><td>' + v(r.attendance_pct, '%') + '</td><td>' + v(r.exam_avg) + '</td><td>' + v(r.fee_pct, '%') + '</td><td>' + r.discipline + '</td><td>' + v(r.score) + '</td></tr>')) +
+          '<div class="panel">' + panel('Attendance %', 'attendance_pct', 100, '%') + panel('Exam average', 'exam_avg', 100, '') + panel('Fee collection %', 'fee_pct', 100, '%') + panel('Discipline notes', 'discipline', maxD, '') + '</div>' : '<p class="muted">No classes yet.</p>');
+      el.querySelector('#wl_ccsv').onclick = () => dl('/workload/classes.csv');
     } });
 })();
 

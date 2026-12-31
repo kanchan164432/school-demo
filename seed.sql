@@ -417,6 +417,123 @@ ALTER SEQUENCE public.admissions_id_seq OWNED BY public.admissions.id;
 
 
 --
+-- Name: al_alumni; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.al_alumni (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    name text NOT NULL,
+    batch_year integer NOT NULL,
+    city text DEFAULT ''::text NOT NULL,
+    occupation text DEFAULT ''::text NOT NULL,
+    contact text DEFAULT ''::text NOT NULL,
+    consent boolean DEFAULT false NOT NULL,
+    notes text DEFAULT ''::text NOT NULL,
+    src_student_id integer,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: al_alumni_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.al_alumni_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: al_alumni_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.al_alumni_id_seq OWNED BY public.al_alumni.id;
+
+
+--
+-- Name: al_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.al_events (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    title text NOT NULL,
+    kind text DEFAULT 'reunion'::text NOT NULL,
+    day date NOT NULL,
+    venue text DEFAULT ''::text NOT NULL,
+    capacity integer NOT NULL,
+    staff_count integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT al_events_capacity_check CHECK ((capacity > 0)),
+    CONSTRAINT al_events_kind_check CHECK ((kind = ANY (ARRAY['reunion'::text, 'parent_day'::text, 'sports_day'::text, 'other'::text]))),
+    CONSTRAINT al_events_staff_count_check CHECK ((staff_count >= 0))
+);
+
+
+--
+-- Name: al_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.al_events_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: al_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.al_events_id_seq OWNED BY public.al_events.id;
+
+
+--
+-- Name: al_rsvp; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.al_rsvp (
+    id integer NOT NULL,
+    event_id integer NOT NULL,
+    school_id integer NOT NULL,
+    user_id integer NOT NULL,
+    student_id integer,
+    attending boolean NOT NULL,
+    guests integer DEFAULT 0 NOT NULL,
+    attended boolean DEFAULT false NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT al_rsvp_guests_check CHECK (((guests >= 0) AND (guests <= 10)))
+);
+
+
+--
+-- Name: al_rsvp_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.al_rsvp_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: al_rsvp_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.al_rsvp_id_seq OWNED BY public.al_rsvp.id;
+
+
+--
 -- Name: alerts_log; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -486,6 +603,126 @@ CREATE SEQUENCE public.alerts_templates_id_seq
 --
 
 ALTER SEQUENCE public.alerts_templates_id_seq OWNED BY public.alerts_templates.id;
+
+
+--
+-- Name: ap_history; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ap_history (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    request_id integer NOT NULL,
+    status text NOT NULL,
+    by_name text NOT NULL,
+    remark text,
+    at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: ap_history_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ap_history_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ap_history_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.ap_history_id_seq OWNED BY public.ap_history.id;
+
+
+--
+-- Name: ap_requests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ap_requests (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    user_id integer NOT NULL,
+    kind text NOT NULL,
+    title text NOT NULL,
+    reason text NOT NULL,
+    amount integer DEFAULT 0 NOT NULL,
+    priority text,
+    location text,
+    status text DEFAULT 'pending'::text NOT NULL,
+    remark text,
+    decided_by text,
+    decided_at timestamp with time zone,
+    done_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT ap_requests_amount_check CHECK ((amount >= 0)),
+    CONSTRAINT ap_requests_kind_check CHECK ((kind = ANY (ARRAY['purchase'::text, 'maintenance'::text, 'event'::text, 'budget'::text, 'other'::text]))),
+    CONSTRAINT ap_requests_priority_check CHECK ((priority = ANY (ARRAY['low'::text, 'normal'::text, 'high'::text, 'urgent'::text]))),
+    CONSTRAINT ap_requests_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'withdrawn'::text, 'done'::text])))
+);
+
+
+--
+-- Name: ap_requests_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ap_requests_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ap_requests_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.ap_requests_id_seq OWNED BY public.ap_requests.id;
+
+
+--
+-- Name: ap_tasks; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ap_tasks (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    title text NOT NULL,
+    detail text,
+    assignee_id integer NOT NULL,
+    due date,
+    done boolean DEFAULT false NOT NULL,
+    done_at timestamp with time zone,
+    created_by text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: ap_tasks_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ap_tasks_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ap_tasks_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.ap_tasks_id_seq OWNED BY public.ap_tasks.id;
 
 
 --
@@ -3233,6 +3470,88 @@ ALTER SEQUENCE public.ptm_slots_id_seq OWNED BY public.ptm_slots.id;
 
 
 --
+-- Name: qb_paper; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.qb_paper (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    class_id integer NOT NULL,
+    subject_id integer NOT NULL,
+    title text NOT NULL,
+    total_marks integer DEFAULT 0 NOT NULL,
+    duration text,
+    instructions text,
+    items jsonb DEFAULT '[]'::jsonb NOT NULL,
+    created_by text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: qb_paper_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.qb_paper_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: qb_paper_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.qb_paper_id_seq OWNED BY public.qb_paper.id;
+
+
+--
+-- Name: qb_question; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.qb_question (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    class_id integer NOT NULL,
+    subject_id integer NOT NULL,
+    kind text NOT NULL,
+    body text NOT NULL,
+    options jsonb,
+    answer text,
+    marks integer DEFAULT 1 NOT NULL,
+    difficulty text DEFAULT 'medium'::text NOT NULL,
+    chapter text,
+    created_by text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT qb_question_difficulty_check CHECK ((difficulty = ANY (ARRAY['easy'::text, 'medium'::text, 'hard'::text]))),
+    CONSTRAINT qb_question_kind_check CHECK ((kind = ANY (ARRAY['mcq'::text, 'short'::text, 'long'::text])))
+);
+
+
+--
+-- Name: qb_question_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.qb_question_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: qb_question_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.qb_question_id_seq OWNED BY public.qb_question.id;
+
+
+--
 -- Name: quiz; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -4652,6 +4971,27 @@ ALTER TABLE ONLY public.admissions ALTER COLUMN id SET DEFAULT nextval('public.a
 
 
 --
+-- Name: al_alumni id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.al_alumni ALTER COLUMN id SET DEFAULT nextval('public.al_alumni_id_seq'::regclass);
+
+
+--
+-- Name: al_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.al_events ALTER COLUMN id SET DEFAULT nextval('public.al_events_id_seq'::regclass);
+
+
+--
+-- Name: al_rsvp id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.al_rsvp ALTER COLUMN id SET DEFAULT nextval('public.al_rsvp_id_seq'::regclass);
+
+
+--
 -- Name: alerts_log id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -4663,6 +5003,27 @@ ALTER TABLE ONLY public.alerts_log ALTER COLUMN id SET DEFAULT nextval('public.a
 --
 
 ALTER TABLE ONLY public.alerts_templates ALTER COLUMN id SET DEFAULT nextval('public.alerts_templates_id_seq'::regclass);
+
+
+--
+-- Name: ap_history id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ap_history ALTER COLUMN id SET DEFAULT nextval('public.ap_history_id_seq'::regclass);
+
+
+--
+-- Name: ap_requests id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ap_requests ALTER COLUMN id SET DEFAULT nextval('public.ap_requests_id_seq'::regclass);
+
+
+--
+-- Name: ap_tasks id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ap_tasks ALTER COLUMN id SET DEFAULT nextval('public.ap_tasks_id_seq'::regclass);
 
 
 --
@@ -5125,6 +5486,20 @@ ALTER TABLE ONLY public.ptm_days ALTER COLUMN id SET DEFAULT nextval('public.ptm
 --
 
 ALTER TABLE ONLY public.ptm_slots ALTER COLUMN id SET DEFAULT nextval('public.ptm_slots_id_seq'::regclass);
+
+
+--
+-- Name: qb_paper id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.qb_paper ALTER COLUMN id SET DEFAULT nextval('public.qb_paper_id_seq'::regclass);
+
+
+--
+-- Name: qb_question id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.qb_question ALTER COLUMN id SET DEFAULT nextval('public.qb_question_id_seq'::regclass);
 
 
 --
@@ -6204,6 +6579,48 @@ INSERT INTO public.act_sessions VALUES
 
 
 --
+-- Data for Name: al_alumni; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.al_alumni VALUES
+	(1, 1, 'Ananya Verma', 2018, 'Pune', 'Software engineer, Infosys', '00000 12345', true, 'Demo entry', NULL, '2026-12-31 13:37:45.93436-08'),
+	(2, 1, 'Rohit Kulkarni', 2018, 'Mumbai', 'MBBS, Grant Medical College', '00000 12346', true, 'Demo entry', NULL, '2026-12-31 13:37:45.935004-08'),
+	(3, 1, 'Sneha Iyer', 2019, 'Chennai', 'B.Com, Loyola College', '00000 12347', false, 'Demo entry', NULL, '2026-12-31 13:37:45.935345-08'),
+	(4, 1, 'Karan Malhotra', 2019, 'Delhi', 'Civil services aspirant', '00000 12348', true, 'Demo entry', NULL, '2026-12-31 13:37:45.93564-08'),
+	(5, 1, 'Meera Nair', 2020, 'Bengaluru', 'B.Tech, RVCE', '00000 12349', true, 'Demo entry', NULL, '2026-12-31 13:37:45.935847-08'),
+	(6, 1, 'Aditya Rao', 2020, 'Hyderabad', 'Graphic designer', '00000 12350', false, 'Demo entry', NULL, '2026-12-31 13:37:45.936085-08'),
+	(7, 1, 'Pooja Deshmukh', 2021, 'Nagpur', 'B.Sc Nursing', '00000 12351', true, 'Demo entry', NULL, '2026-12-31 13:37:45.936543-08'),
+	(8, 1, 'Vikram Singh', 2022, 'Jaipur', 'Cricket academy coach', '00000 12352', true, 'Demo entry', NULL, '2026-12-31 13:37:45.936853-08'),
+	(9, 3, 'Ananya Verma', 2018, 'Pune', 'Software engineer, Infosys', '00000 12345', true, 'Demo entry', NULL, '2026-12-31 13:37:45.938259-08'),
+	(10, 3, 'Rohit Kulkarni', 2018, 'Mumbai', 'MBBS, Grant Medical College', '00000 12346', true, 'Demo entry', NULL, '2026-12-31 13:37:45.938393-08'),
+	(11, 3, 'Sneha Iyer', 2019, 'Chennai', 'B.Com, Loyola College', '00000 12347', false, 'Demo entry', NULL, '2026-12-31 13:37:45.93852-08'),
+	(12, 3, 'Karan Malhotra', 2019, 'Delhi', 'Civil services aspirant', '00000 12348', true, 'Demo entry', NULL, '2026-12-31 13:37:45.938639-08'),
+	(13, 3, 'Meera Nair', 2020, 'Bengaluru', 'B.Tech, RVCE', '00000 12349', true, 'Demo entry', NULL, '2026-12-31 13:37:45.938757-08'),
+	(14, 3, 'Aditya Rao', 2020, 'Hyderabad', 'Graphic designer', '00000 12350', false, 'Demo entry', NULL, '2026-12-31 13:37:45.938871-08'),
+	(15, 3, 'Pooja Deshmukh', 2021, 'Nagpur', 'B.Sc Nursing', '00000 12351', true, 'Demo entry', NULL, '2026-12-31 13:37:45.938983-08'),
+	(16, 3, 'Vikram Singh', 2022, 'Jaipur', 'Cricket academy coach', '00000 12352', true, 'Demo entry', NULL, '2026-12-31 13:37:45.939094-08');
+
+
+--
+-- Data for Name: al_events; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.al_events VALUES
+	(1, 1, 'Alumni reunion', 'reunion', '2027-02-14', 'School hall', 150, 6, '2026-12-31 13:37:45.937368-08'),
+	(2, 1, 'Parent day', 'parent_day', '2027-01-20', 'Main ground', 200, 10, '2026-12-31 13:37:45.937695-08'),
+	(3, 1, 'Annual sports day', 'sports_day', '2027-03-11', 'Sports field', 300, 12, '2026-12-31 13:37:45.937863-08'),
+	(4, 3, 'Alumni reunion', 'reunion', '2027-02-14', 'School hall', 150, 6, '2026-12-31 13:37:45.9393-08'),
+	(5, 3, 'Parent day', 'parent_day', '2027-01-20', 'Main ground', 200, 10, '2026-12-31 13:37:45.939442-08'),
+	(6, 3, 'Annual sports day', 'sports_day', '2027-03-11', 'Sports field', 300, 12, '2026-12-31 13:37:45.939572-08');
+
+
+--
+-- Data for Name: al_rsvp; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
 -- Data for Name: alerts_log; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -6231,6 +6648,73 @@ INSERT INTO public.alerts_templates VALUES
 	(8, 3, 'holiday', 'Holiday notice', 'Dear parent, the school will remain closed on {date}. Classes for {student} ({class}) resume the next working day.'),
 	(9, 3, 'ptm', 'PTM reminder', 'Dear parent, the parent-teacher meeting for {student} ({class}) is on {date}. Please attend and meet the class teacher.'),
 	(10, 3, 'exam', 'Exam notice', 'Dear parent, exams for {student} ({class}) begin on {date}. Please check the date sheet and prepare well.');
+
+
+--
+-- Data for Name: ap_history; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.ap_history VALUES
+	(1, 1, 1, 'pending', 'Class Teacher', 'Request raised', '2026-12-11 13:37:45.193844-08'),
+	(2, 1, 1, 'approved', 'School Admin', 'Approved. Buy from the usual vendor.', '2026-12-12 13:37:45.19475-08'),
+	(3, 1, 2, 'pending', 'Maths Subject Teacher', 'Request raised', '2026-12-19 13:37:45.195241-08'),
+	(4, 1, 2, 'approved', 'School Admin', 'Electrician called.', '2026-12-20 13:37:45.195632-08'),
+	(5, 1, 3, 'pending', 'English and Hindi Subject Teacher', 'Request raised', '2026-12-22 13:37:45.196136-08'),
+	(6, 1, 4, 'pending', 'School Admin', 'Request raised', '2026-12-28 13:37:45.196848-08'),
+	(7, 1, 5, 'pending', 'Class Teacher', 'Request raised', '2026-12-16 13:37:45.197263-08'),
+	(8, 1, 5, 'rejected', 'School Admin', 'Please resubmit with an itemised list.', '2026-12-17 13:37:45.197388-08'),
+	(9, 1, 6, 'pending', 'Maths Subject Teacher', 'Request raised', '2026-12-25 13:37:45.197736-08'),
+	(10, 1, 6, 'approved', 'School Admin', 'Ok.', '2026-12-26 13:37:45.197871-08'),
+	(11, 1, 7, 'pending', 'English and Hindi Subject Teacher', 'Request raised', '2026-12-06 13:37:45.198289-08'),
+	(12, 1, 7, 'approved', 'School Admin', 'Carpenter booked.', '2026-12-07 13:37:45.198431-08'),
+	(13, 1, 7, 'done', 'School Admin', 'Work completed', '2026-12-31 13:37:45.198564-08'),
+	(14, 3, 8, 'pending', 'Kavita Rao (class teacher, Nursery)', 'Request raised', '2026-12-11 13:37:45.200307-08'),
+	(15, 3, 8, 'approved', 'Greenfield Admin', 'Approved. Buy from the usual vendor.', '2026-12-12 13:37:45.200472-08'),
+	(16, 3, 9, 'pending', 'Imran Ali (subject teacher)', 'Request raised', '2026-12-19 13:37:45.200804-08'),
+	(17, 3, 9, 'approved', 'Greenfield Admin', 'Electrician called.', '2026-12-20 13:37:45.200946-08'),
+	(18, 3, 10, 'pending', 'Greenfield Admin', 'Request raised', '2026-12-22 13:37:45.201258-08'),
+	(19, 3, 11, 'pending', 'Kavita Rao (class teacher, Nursery)', 'Request raised', '2026-12-28 13:37:45.201557-08'),
+	(20, 3, 12, 'pending', 'Imran Ali (subject teacher)', 'Request raised', '2026-12-16 13:37:45.201894-08'),
+	(21, 3, 12, 'rejected', 'Greenfield Admin', 'Please resubmit with an itemised list.', '2026-12-17 13:37:45.20202-08'),
+	(22, 3, 13, 'pending', 'Greenfield Admin', 'Request raised', '2026-12-25 13:37:45.202338-08'),
+	(23, 3, 13, 'approved', 'Greenfield Admin', 'Ok.', '2026-12-26 13:37:45.202463-08'),
+	(24, 3, 14, 'pending', 'Kavita Rao (class teacher, Nursery)', 'Request raised', '2026-12-06 13:37:45.202769-08'),
+	(25, 3, 14, 'approved', 'Greenfield Admin', 'Carpenter booked.', '2026-12-07 13:37:45.202901-08'),
+	(26, 3, 14, 'done', 'Greenfield Admin', 'Work completed', '2026-12-31 13:37:45.203014-08');
+
+
+--
+-- Data for Name: ap_requests; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.ap_requests VALUES
+	(1, 1, 2, 'purchase', 'Whiteboard markers and dusters', 'Staff room stock is finished for the term.', 2400, NULL, NULL, 'approved', 'Approved. Buy from the usual vendor.', 'School Admin', '2026-12-12 13:37:45.192709-08', NULL, '2026-12-11 13:37:45.192709-08'),
+	(2, 1, 7, 'maintenance', 'Fan not working', 'Ceiling fan in the room has stopped; students are uncomfortable.', 1500, 'high', 'Class 6 room', 'approved', 'Electrician called.', 'School Admin', '2026-12-20 13:37:45.194968-08', NULL, '2026-12-19 13:37:45.194968-08'),
+	(3, 1, 8, 'maintenance', 'Leaking tap', 'Tap near the playground water point leaks all day.', 0, 'normal', 'Playground', 'pending', NULL, NULL, NULL, NULL, '2026-12-22 13:37:45.195925-08'),
+	(5, 1, 2, 'budget', 'Science exhibition budget', 'Materials for models for the class 8 exhibition.', 12000, NULL, NULL, 'rejected', 'Please resubmit with an itemised list.', 'School Admin', '2026-12-17 13:37:45.197057-08', NULL, '2026-12-16 13:37:45.197057-08'),
+	(6, 1, 7, 'other', 'Extra key for the library', 'Second key so the assistant can open on time.', 0, NULL, NULL, 'approved', 'Ok.', 'School Admin', '2026-12-26 13:37:45.197512-08', NULL, '2026-12-25 13:37:45.197512-08'),
+	(7, 1, 8, 'maintenance', 'Broken bench', 'Two benches in the back row are broken.', 3000, 'low', 'Class 9 room', 'done', 'Carpenter booked.', 'School Admin', '2026-12-07 13:37:45.198073-08', '2026-12-31 13:37:45.198073-08', '2026-12-06 13:37:45.198073-08'),
+	(8, 3, 10, 'purchase', 'Whiteboard markers and dusters', 'Staff room stock is finished for the term.', 2400, NULL, NULL, 'approved', 'Approved. Buy from the usual vendor.', 'Greenfield Admin', '2026-12-12 13:37:45.200111-08', NULL, '2026-12-11 13:37:45.200111-08'),
+	(9, 3, 11, 'maintenance', 'Fan not working', 'Ceiling fan in the room has stopped; students are uncomfortable.', 1500, 'high', 'Class 6 room', 'approved', 'Electrician called.', 'Greenfield Admin', '2026-12-20 13:37:45.200623-08', NULL, '2026-12-19 13:37:45.200623-08'),
+	(10, 3, 9, 'maintenance', 'Leaking tap', 'Tap near the playground water point leaks all day.', 0, 'normal', 'Playground', 'pending', NULL, NULL, NULL, NULL, '2026-12-22 13:37:45.20109-08'),
+	(11, 3, 10, 'event', 'Annual sports day ground permission', 'Need the main ground and loudspeaker on the sports day.', 0, NULL, NULL, 'pending', NULL, NULL, NULL, NULL, '2026-12-28 13:37:45.201397-08'),
+	(12, 3, 11, 'budget', 'Science exhibition budget', 'Materials for models for the class 8 exhibition.', 12000, NULL, NULL, 'rejected', 'Please resubmit with an itemised list.', 'Greenfield Admin', '2026-12-17 13:37:45.2017-08', NULL, '2026-12-16 13:37:45.2017-08'),
+	(13, 3, 9, 'other', 'Extra key for the library', 'Second key so the assistant can open on time.', 0, NULL, NULL, 'approved', 'Ok.', 'Greenfield Admin', '2026-12-26 13:37:45.202162-08', NULL, '2026-12-25 13:37:45.202162-08'),
+	(14, 3, 10, 'maintenance', 'Broken bench', 'Two benches in the back row are broken.', 3000, 'low', 'Class 9 room', 'done', 'Carpenter booked.', 'Greenfield Admin', '2026-12-07 13:37:45.202614-08', '2026-12-31 13:37:45.202614-08', '2026-12-06 13:37:45.202614-08'),
+	(4, 1, 1, 'event', 'Annual sports day ground permission', 'Need the main ground and loudspeaker on the sports day.', 0, NULL, NULL, 'pending', NULL, NULL, NULL, NULL, '2026-12-28 13:37:45.196373-08');
+
+
+--
+-- Data for Name: ap_tasks; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.ap_tasks VALUES
+	(1, 1, 'Submit the monthly attendance summary', 'Send it to the office.', 2, '2027-01-05', false, NULL, 'School Admin', '2026-12-31 13:37:45.198697-08'),
+	(2, 1, 'Check the first-aid box', 'Refill what is missing.', 7, '2026-12-29', false, NULL, 'School Admin', '2026-12-31 13:37:45.199433-08'),
+	(3, 1, 'Collect parent feedback forms', NULL, 8, '2026-12-21', true, '2026-12-31 13:37:45.199576-08', 'School Admin', '2026-12-31 13:37:45.199576-08'),
+	(4, 3, 'Submit the monthly attendance summary', 'Send it to the office.', 10, '2027-01-05', false, NULL, 'Greenfield Admin', '2026-12-31 13:37:45.203376-08'),
+	(5, 3, 'Check the first-aid box', 'Refill what is missing.', 11, '2026-12-29', false, NULL, 'Greenfield Admin', '2026-12-31 13:37:45.203522-08'),
+	(6, 3, 'Collect parent feedback forms', NULL, 9, '2026-12-21', true, '2026-12-31 13:37:45.203663-08', 'Greenfield Admin', '2026-12-31 13:37:45.203663-08');
 
 
 --
@@ -10062,7 +10546,97 @@ INSERT INTO public.audit_log VALUES
 	(402, 3, 15, 'Syltest admin', 'admin', 'DELETE', '/api/syllabus/topics/1', 404, '2026-12-31 13:25:34.434201-08'),
 	(403, 3, 15, 'Syltest admin', 'admin', 'POST', '/api/syllabus/plans/1/review', 404, '2026-12-31 13:25:34.444137-08'),
 	(404, 3, 15, 'Syltest admin', 'admin', 'DELETE', '/api/syllabus/plans/1', 404, '2026-12-31 13:25:34.45393-08'),
-	(405, 3, 15, 'Syltest admin', 'admin', 'POST', '/api/syllabus/topics', 400, '2026-12-31 13:25:34.487615-08');
+	(405, 3, 15, 'Syltest admin', 'admin', 'POST', '/api/syllabus/topics', 400, '2026-12-31 13:25:34.487615-08'),
+	(406, 1, 50, 'AP aptest.t1', 'teacher', 'POST', '/api/approvals/requests', 200, '2026-12-31 13:38:03.74317-08'),
+	(407, 1, 50, 'AP aptest.t1', 'teacher', 'POST', '/api/approvals/requests', 400, '2026-12-31 13:38:03.757047-08'),
+	(408, 1, 50, 'AP aptest.t1', 'teacher', 'POST', '/api/approvals/requests', 200, '2026-12-31 13:38:03.769569-08'),
+	(409, 1, 50, 'AP aptest.t1', 'teacher', 'POST', '/api/approvals/requests', 400, '2026-12-31 13:38:03.784354-08'),
+	(410, 1, 50, 'AP aptest.t1', 'teacher', 'POST', '/api/approvals/requests', 400, '2026-12-31 13:38:03.79432-08'),
+	(411, 1, 50, 'AP aptest.t1', 'teacher', 'POST', '/api/approvals/requests', 400, '2026-12-31 13:38:03.805169-08'),
+	(412, 1, 50, 'AP aptest.t1', 'teacher', 'POST', '/api/approvals/requests', 400, '2026-12-31 13:38:03.815226-08'),
+	(413, 1, 51, 'AP aptest.t2', 'teacher', 'POST', '/api/approvals/requests', 200, '2026-12-31 13:38:03.828318-08'),
+	(414, 1, 51, 'AP aptest.t2', 'teacher', 'POST', '/api/approvals/requests/17/withdraw', 200, '2026-12-31 13:38:11.607141-08'),
+	(415, 1, 51, 'AP aptest.t2', 'teacher', 'POST', '/api/approvals/requests/17/withdraw', 409, '2026-12-31 13:38:11.617479-08'),
+	(416, 1, 50, 'AP aptest.t1', 'teacher', 'POST', '/api/approvals/requests/17/decide', 403, '2026-12-31 13:38:19.477039-08'),
+	(417, 3, 52, 'AP aptest.a3', 'admin', 'POST', '/api/approvals/requests/15/decide', 404, '2026-12-31 13:38:19.511768-08'),
+	(418, 1, 49, 'AP aptest.a1', 'admin', 'POST', '/api/approvals/requests/15/decide', 400, '2026-12-31 13:38:19.524072-08'),
+	(419, 1, 49, 'AP aptest.a1', 'admin', 'POST', '/api/approvals/requests/15/decide', 400, '2026-12-31 13:38:19.534071-08'),
+	(420, 1, 49, 'AP aptest.a1', 'admin', 'POST', '/api/approvals/requests/15/decide', 200, '2026-12-31 13:38:19.546152-08'),
+	(421, 1, 49, 'AP aptest.a1', 'admin', 'POST', '/api/approvals/requests/15/decide', 409, '2026-12-31 13:38:19.559436-08'),
+	(422, 1, 49, 'AP aptest.a1', 'admin', 'POST', '/api/approvals/requests/16/done', 409, '2026-12-31 13:38:19.569382-08'),
+	(423, 1, 49, 'AP aptest.a1', 'admin', 'POST', '/api/approvals/requests/16/decide', 200, '2026-12-31 13:38:19.580345-08'),
+	(424, 1, 49, 'AP aptest.a1', 'admin', 'POST', '/api/approvals/requests/16/done', 200, '2026-12-31 13:38:19.590543-08'),
+	(425, 1, 50, 'AP aptest.t1', 'teacher', 'POST', '/api/approvals/requests/16/done', 403, '2026-12-31 13:38:19.601808-08'),
+	(426, 1, 51, 'AP aptest.t2', 'teacher', 'POST', '/api/approvals/requests/16/withdraw', 404, '2026-12-31 13:38:19.613884-08'),
+	(427, 1, 49, 'AP aptest.a1', 'admin', 'POST', '/api/approvals/tasks', 400, '2026-12-31 13:38:19.683433-08'),
+	(428, 1, 49, 'AP aptest.a1', 'admin', 'POST', '/api/approvals/tasks', 400, '2026-12-31 13:38:19.693038-08'),
+	(429, 1, 49, 'AP aptest.a1', 'admin', 'POST', '/api/approvals/tasks', 400, '2026-12-31 13:38:19.705203-08'),
+	(430, 1, 50, 'AP aptest.t1', 'teacher', 'POST', '/api/approvals/tasks', 403, '2026-12-31 13:38:19.71455-08'),
+	(431, 3, 52, 'AP aptest.a3', 'admin', 'POST', '/api/approvals/tasks', 400, '2026-12-31 13:38:19.724396-08'),
+	(432, 1, 49, 'AP aptest.a1', 'admin', 'POST', '/api/approvals/tasks', 200, '2026-12-31 13:38:19.73444-08'),
+	(433, 1, 51, 'AP aptest.t2', 'teacher', 'POST', '/api/approvals/tasks/7/done', 404, '2026-12-31 13:38:26.146059-08'),
+	(434, 3, 52, 'AP aptest.a3', 'admin', 'POST', '/api/approvals/tasks/7/done', 404, '2026-12-31 13:38:26.159636-08'),
+	(435, 1, 50, 'AP aptest.t1', 'teacher', 'POST', '/api/approvals/tasks/7/done', 200, '2026-12-31 13:38:26.171207-08'),
+	(436, 1, 50, 'AP aptest.t1', 'teacher', 'POST', '/api/approvals/tasks/7/done', 200, '2026-12-31 13:38:26.192922-08'),
+	(437, 1, 51, 'AP aptest.t2', 'teacher', 'DELETE', '/api/approvals/tasks/7', 403, '2026-12-31 13:38:26.202543-08'),
+	(438, 3, 52, 'AP aptest.a3', 'admin', 'DELETE', '/api/approvals/tasks/7', 404, '2026-12-31 13:38:26.211947-08'),
+	(439, 1, 49, 'AP aptest.a1', 'admin', 'DELETE', '/api/approvals/tasks/7', 200, '2026-12-31 13:38:26.223531-08'),
+	(440, 1, 50, 'AP aptest.t1', 'teacher', 'POST', '/api/approvals/requests', 400, '2026-12-31 13:38:26.244559-08'),
+	(441, 1, 60, 'ZZ zz_al_p1@t.local', 'parent', 'POST', '/api/alumni-events', 403, '2026-12-31 13:38:28.15471-08'),
+	(442, 1, 57, 'ZZ zz_al_a1@t.local', 'admin', 'POST', '/api/alumni', 400, '2026-12-31 13:38:28.200828-08'),
+	(443, 1, 57, 'ZZ zz_al_a1@t.local', 'admin', 'POST', '/api/alumni', 400, '2026-12-31 13:38:28.21009-08'),
+	(444, 1, 57, 'ZZ zz_al_a1@t.local', 'admin', 'POST', '/api/alumni-events', 400, '2026-12-31 13:38:28.218842-08'),
+	(445, 1, 57, 'ZZ zz_al_a1@t.local', 'admin', 'POST', '/api/alumni-events', 400, '2026-12-31 13:38:28.227911-08'),
+	(446, 1, 57, 'ZZ zz_al_a1@t.local', 'admin', 'POST', '/api/alumni-events', 400, '2026-12-31 13:38:28.236849-08'),
+	(447, 1, 57, 'ZZ zz_al_a1@t.local', 'admin', 'POST', '/api/alumni-events', 200, '2026-12-31 13:38:28.245474-08'),
+	(448, 1, 53, 'QB Test A1', 'admin', 'POST', '/api/qbank/pick', 200, '2026-12-31 13:38:28.826276-08'),
+	(449, 1, 55, 'QB Test T1', 'teacher', 'POST', '/api/qbank', 403, '2026-12-31 13:38:28.864679-08'),
+	(450, 1, 55, 'QB Test T1', 'teacher', 'POST', '/api/qbank', 200, '2026-12-31 13:38:28.87738-08');
+INSERT INTO public.audit_log VALUES
+	(451, 1, 53, 'QB Test A1', 'admin', 'POST', '/api/qbank', 400, '2026-12-31 13:38:28.923763-08'),
+	(452, 1, 53, 'QB Test A1', 'admin', 'POST', '/api/qbank', 400, '2026-12-31 13:38:28.935147-08'),
+	(453, 1, 53, 'QB Test A1', 'admin', 'POST', '/api/qbank', 400, '2026-12-31 13:38:28.944509-08'),
+	(454, 1, 53, 'QB Test A1', 'admin', 'POST', '/api/qbank/pick', 400, '2026-12-31 13:38:28.955117-08'),
+	(455, 3, 54, 'QB Test A3', 'admin', 'POST', '/api/qbank', 400, '2026-12-31 13:38:28.965534-08'),
+	(456, 1, 53, 'QB Test A1', 'admin', 'POST', '/api/qbank/papers', 200, '2026-12-31 13:38:29.005765-08'),
+	(457, 1, 53, 'QB Test A1', 'admin', 'POST', '/api/qbank/papers', 400, '2026-12-31 13:38:29.017297-08'),
+	(458, 1, 53, 'QB Test A1', 'admin', 'POST', '/api/qbank/papers', 400, '2026-12-31 13:38:29.029364-08'),
+	(459, 3, 54, 'QB Test A3', 'admin', 'DELETE', '/api/qbank/papers/1', 404, '2026-12-31 13:38:29.100782-08'),
+	(460, 1, 55, 'QB Test T1', 'teacher', 'PUT', '/api/qbank/61', 200, '2026-12-31 13:38:29.149879-08'),
+	(461, 3, 54, 'QB Test A3', 'admin', 'DELETE', '/api/qbank/61', 404, '2026-12-31 13:38:29.16098-08'),
+	(462, 1, 55, 'QB Test T1', 'teacher', 'DELETE', '/api/qbank/61', 200, '2026-12-31 13:38:29.171888-08'),
+	(463, 1, 53, 'QB Test A1', 'admin', 'DELETE', '/api/qbank/papers/1', 200, '2026-12-31 13:38:29.181385-08'),
+	(464, 1, 60, 'ZZ zz_al_p1@t.local', 'parent', 'POST', '/api/parent/alumni-events/7/rsvp', 200, '2026-12-31 13:38:36.236832-08'),
+	(465, 1, 61, 'ZZ zz_al_p1b@t.local', 'parent', 'POST', '/api/parent/alumni-events/7/rsvp', 409, '2026-12-31 13:38:36.248947-08'),
+	(466, 1, 60, 'ZZ zz_al_p1@t.local', 'parent', 'POST', '/api/parent/alumni-events/7/rsvp', 200, '2026-12-31 13:38:36.259512-08'),
+	(467, 1, 61, 'ZZ zz_al_p1b@t.local', 'parent', 'POST', '/api/parent/alumni-events/7/rsvp', 409, '2026-12-31 13:38:36.271314-08'),
+	(468, 1, 61, 'ZZ zz_al_p1b@t.local', 'parent', 'POST', '/api/parent/alumni-events/7/rsvp', 200, '2026-12-31 13:38:36.282184-08'),
+	(469, 1, 61, 'ZZ zz_al_p1b@t.local', 'parent', 'POST', '/api/parent/alumni-events/7/rsvp', 400, '2026-12-31 13:38:36.292391-08'),
+	(470, 1, 61, 'ZZ zz_al_p1b@t.local', 'parent', 'POST', '/api/parent/alumni-events/7/rsvp', 400, '2026-12-31 13:38:36.301489-08'),
+	(471, 1, 61, 'ZZ zz_al_p1b@t.local', 'parent', 'POST', '/api/parent/alumni-events/7/rsvp', 400, '2026-12-31 13:38:36.313101-08'),
+	(472, 1, 61, 'ZZ zz_al_p1b@t.local', 'parent', 'POST', '/api/parent/alumni-events/7/rsvp', 200, '2026-12-31 13:38:36.323714-08'),
+	(473, 3, 62, 'ZZ zz_al_p3@t.local', 'parent', 'POST', '/api/parent/alumni-events/7/rsvp', 404, '2026-12-31 13:38:36.335933-08'),
+	(474, 3, 59, 'ZZ zz_al_a3@t.local', 'admin', 'PUT', '/api/alumni-events/7', 404, '2026-12-31 13:38:36.381683-08'),
+	(475, 3, 59, 'ZZ zz_al_a3@t.local', 'admin', 'DELETE', '/api/alumni-events/7', 404, '2026-12-31 13:38:36.393262-08'),
+	(476, 1, 57, 'ZZ zz_al_a1@t.local', 'admin', 'PUT', '/api/alumni-events/7', 200, '2026-12-31 13:38:36.418287-08'),
+	(477, 1, 61, 'ZZ zz_al_p1b@t.local', 'parent', 'POST', '/api/parent/alumni-events/7/rsvp', 200, '2026-12-31 13:38:36.430604-08'),
+	(478, 1, 60, 'ZZ zz_al_p1@t.local', 'parent', 'POST', '/api/parent/alumni-events/7/rsvp', 409, '2026-12-31 13:38:36.443868-08'),
+	(479, 1, 61, 'ZZ zz_al_p1b@t.local', 'parent', 'POST', '/api/parent/alumni-events/7/rsvp', 409, '2026-12-31 13:38:36.445905-08'),
+	(480, 1, 61, 'ZZ zz_al_p1b@t.local', 'parent', 'POST', '/api/parent/alumni-events/7/rsvp', 403, '2026-12-31 13:38:44.967196-08'),
+	(481, 1, 57, 'ZZ zz_al_a1@t.local', 'admin', 'PUT', '/api/alumni-events/7', 200, '2026-12-31 13:38:44.988566-08'),
+	(482, 1, 60, 'ZZ zz_al_p1@t.local', 'parent', 'POST', '/api/parent/alumni-events/7/rsvp', 200, '2026-12-31 13:38:45.001409-08'),
+	(483, 1, 60, 'ZZ zz_al_p1@t.local', 'parent', 'POST', '/api/parent/alumni-events/7/rsvp', 200, '2026-12-31 13:38:45.013748-08'),
+	(484, 1, 61, 'ZZ zz_al_p1b@t.local', 'parent', 'POST', '/api/parent/alumni-events/7/rsvp', 409, '2026-12-31 13:38:45.016426-08'),
+	(485, 1, 57, 'ZZ zz_al_a1@t.local', 'admin', 'PUT', '/api/alumni-events/7/attended', 200, '2026-12-31 13:38:45.047005-08'),
+	(486, 1, 57, 'ZZ zz_al_a1@t.local', 'admin', 'PUT', '/api/alumni-events/7/attended', 400, '2026-12-31 13:38:45.055874-08'),
+	(487, 3, 59, 'ZZ zz_al_a3@t.local', 'admin', 'PUT', '/api/alumni-events/7/attended', 404, '2026-12-31 13:38:45.064432-08'),
+	(488, 3, 59, 'ZZ zz_al_a3@t.local', 'admin', 'POST', '/api/alumni/import-leavers', 200, '2026-12-31 13:38:45.073529-08'),
+	(489, 3, 59, 'ZZ zz_al_a3@t.local', 'admin', 'POST', '/api/alumni/import-leavers', 200, '2026-12-31 13:38:45.08176-08'),
+	(490, 1, 57, 'ZZ zz_al_a1@t.local', 'admin', 'POST', '/api/alumni', 200, '2026-12-31 13:38:45.101573-08'),
+	(491, 1, 49, 'AP aptest.a1', 'admin', 'POST', '/api/approvals/requests/4/decide', 200, '2026-12-31 13:39:16.489032-08'),
+	(492, 1, 53, 'QB Test A1', 'admin', 'POST', '/api/qbank/pick', 200, '2026-12-31 13:39:31.938765-08'),
+	(493, 1, 53, 'QB Test A1', 'admin', 'POST', '/api/qbank/papers', 200, '2026-12-31 13:39:32.942686-08'),
+	(494, 1, 53, 'QB Test A1', 'admin', 'POST', '/api/qbank', 200, '2026-12-31 13:39:39.657479-08');
 
 
 --
@@ -14212,6 +14786,80 @@ INSERT INTO public.ptm_slots VALUES
 
 
 --
+-- Data for Name: qb_paper; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: qb_question; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.qb_question VALUES
+	(1, 1, 1, 3, 'mcq', 'What is 1/2 + 1/4?', '["3/4", "2/6", "1/6", "1/8"]', '0', 1, 'easy', 'Fractions', 'Seed', '2026-12-31 13:37:20.992736-08'),
+	(2, 1, 1, 3, 'mcq', 'Which fraction is the largest?', '["1/3", "1/2", "1/5", "1/8"]', '1', 1, 'easy', 'Fractions', 'Seed', '2026-12-31 13:37:20.993717-08'),
+	(3, 1, 1, 3, 'mcq', 'What is 3/4 of 20?', '["10", "12", "15", "18"]', '2', 1, 'medium', 'Fractions', 'Seed', '2026-12-31 13:37:20.99436-08'),
+	(4, 1, 1, 3, 'mcq', 'How many degrees are there in a right angle?', '["45", "90", "180", "360"]', '1', 1, 'medium', 'Geometry', 'Seed', '2026-12-31 13:37:20.994872-08'),
+	(5, 1, 1, 3, 'mcq', 'The perimeter of a square is 36 cm. What is its area?', '["36 sq cm", "64 sq cm", "81 sq cm", "144 sq cm"]', '2', 2, 'hard', 'Geometry', 'Seed', '2026-12-31 13:37:20.995255-08'),
+	(6, 1, 1, 3, 'short', 'Write the number forty-five thousand six hundred and two in figures.', NULL, '45,602', 2, 'easy', 'Numbers', 'Seed', '2026-12-31 13:37:20.9956-08'),
+	(7, 1, 1, 3, 'short', 'Simplify 18/24 to its lowest terms.', NULL, '3/4', 2, 'medium', 'Fractions', 'Seed', '2026-12-31 13:37:20.995862-08'),
+	(8, 1, 1, 3, 'short', 'Find the area of a rectangle 12 m long and 7 m wide, and say what unit it is in.', NULL, '84 square metres', 3, 'hard', 'Geometry', 'Seed', '2026-12-31 13:37:20.996093-08'),
+	(9, 1, 1, 3, 'long', 'Ravi bought 3 notebooks at Rs 28 each and 2 pens at Rs 12 each. He paid with a Rs 200 note. How much change did he get? Show every step.', NULL, '3x28=84, 2x12=24, total 108, change 200-108 = Rs 92.', 5, 'medium', 'Money', 'Seed', '2026-12-31 13:37:20.996338-08'),
+	(10, 1, 1, 3, 'long', 'A garden is 20 m long and 15 m wide. A path 1 m wide runs inside along all four sides. Find the area of the path.', NULL, 'Inner 18 x 13 = 234; outer 300; path = 66 sq m.', 5, 'hard', 'Geometry', 'Seed', '2026-12-31 13:37:20.996618-08'),
+	(11, 1, 1, 4, 'mcq', 'What do plants need to make their food?', '["Sunlight", "Sand", "Plastic", "Salt"]', '0', 1, 'easy', 'Plants', 'Seed', '2026-12-31 13:37:20.99685-08'),
+	(12, 1, 1, 4, 'mcq', 'Which part of a plant absorbs water?', '["Leaf", "Root", "Flower", "Fruit"]', '1', 1, 'easy', 'Plants', 'Seed', '2026-12-31 13:37:20.997078-08'),
+	(13, 1, 1, 4, 'mcq', 'Water changes into vapour by which process?', '["Freezing", "Melting", "Evaporation", "Condensation"]', '2', 1, 'medium', 'Matter', 'Seed', '2026-12-31 13:37:20.997388-08'),
+	(14, 1, 1, 4, 'mcq', 'Which organ pumps blood around the body?', '["Lungs", "Heart", "Liver", "Kidney"]', '1', 1, 'medium', 'Human body', 'Seed', '2026-12-31 13:37:20.997652-08'),
+	(15, 1, 1, 4, 'mcq', 'Which of these is a good conductor of electricity?', '["Rubber", "Wood", "Copper", "Glass"]', '2', 2, 'hard', 'Matter', 'Seed', '2026-12-31 13:37:20.997903-08'),
+	(16, 1, 1, 4, 'short', 'Name the gas plants give out during photosynthesis.', NULL, 'Oxygen', 2, 'easy', 'Plants', 'Seed', '2026-12-31 13:37:20.998157-08'),
+	(17, 1, 1, 4, 'short', 'Name any two functions of the skeleton.', NULL, 'Gives shape, protects organs, helps movement.', 2, 'medium', 'Human body', 'Seed', '2026-12-31 13:37:20.998653-08'),
+	(18, 1, 1, 4, 'short', 'Why does ice float on water?', NULL, 'Ice is less dense than water.', 3, 'hard', 'Matter', 'Seed', '2026-12-31 13:37:20.998904-08'),
+	(19, 1, 1, 4, 'long', 'Describe the process of photosynthesis in your own words with a neat labelled diagram.', NULL, 'Leaves use sunlight, water and carbon dioxide to make glucose and release oxygen; chlorophyll captures light.', 5, 'medium', 'Plants', 'Seed', '2026-12-31 13:37:20.999149-08'),
+	(20, 1, 1, 4, 'long', 'Explain the water cycle. Name each stage and say what happens in it.', NULL, 'Evaporation, condensation, precipitation, collection.', 5, 'hard', 'Matter', 'Seed', '2026-12-31 13:37:20.99941-08'),
+	(21, 1, 1, 1, 'mcq', 'Choose the noun: "The quick dog ran home."', '["quick", "ran", "dog", "home"]', '2', 1, 'easy', 'Grammar', 'Seed', '2026-12-31 13:37:20.999644-08'),
+	(22, 1, 1, 1, 'mcq', 'Pick the correct plural of "child".', '["childs", "children", "childes", "childrens"]', '1', 1, 'easy', 'Grammar', 'Seed', '2026-12-31 13:37:20.999885-08'),
+	(23, 1, 1, 1, 'mcq', 'Which sentence is in the past tense?', '["She sings well.", "She will sing.", "She sang yesterday.", "She is singing."]', '2', 1, 'medium', 'Grammar', 'Seed', '2026-12-31 13:37:21.000116-08'),
+	(24, 1, 1, 1, 'mcq', 'What is the opposite of "ancient"?', '["Old", "Modern", "Large", "Quiet"]', '1', 1, 'medium', 'Vocabulary', 'Seed', '2026-12-31 13:37:21.000373-08'),
+	(25, 1, 1, 1, 'mcq', 'Fill in the blank: Neither of the boys ___ ready.', '["are", "were", "is", "be"]', '2', 2, 'hard', 'Grammar', 'Seed', '2026-12-31 13:37:21.000658-08'),
+	(26, 1, 1, 1, 'short', 'Write one word that means the same as "happy".', NULL, 'Glad, joyful, cheerful.', 2, 'easy', 'Vocabulary', 'Seed', '2026-12-31 13:37:21.000882-08'),
+	(27, 1, 1, 1, 'short', 'Rewrite in the passive voice: "The cook made the soup."', NULL, 'The soup was made by the cook.', 2, 'medium', 'Grammar', 'Seed', '2026-12-31 13:37:21.001147-08'),
+	(28, 1, 1, 1, 'short', 'Use the idiom "a piece of cake" in a sentence of your own.', NULL, 'Any correct sentence meaning very easy.', 3, 'hard', 'Vocabulary', 'Seed', '2026-12-31 13:37:21.001401-08'),
+	(29, 1, 1, 1, 'long', 'Write a letter to your friend inviting him or her to your birthday party.', NULL, 'Format: address, date, greeting, body with date, time and place, closing.', 5, 'medium', 'Writing', 'Seed', '2026-12-31 13:37:21.001635-08'),
+	(30, 1, 1, 1, 'long', 'Write a paragraph of about 100 words on "A day I will never forget".', NULL, 'Marks for ideas, grammar, spelling and flow.', 5, 'hard', 'Writing', 'Seed', '2026-12-31 13:37:21.001871-08'),
+	(31, 3, 21, 10, 'mcq', 'What is 1/2 + 1/4?', '["3/4", "2/6", "1/6", "1/8"]', '0', 1, 'easy', 'Fractions', 'Seed', '2026-12-31 13:37:21.002559-08'),
+	(32, 3, 21, 10, 'mcq', 'Which fraction is the largest?', '["1/3", "1/2", "1/5", "1/8"]', '1', 1, 'easy', 'Fractions', 'Seed', '2026-12-31 13:37:21.002825-08'),
+	(33, 3, 21, 10, 'mcq', 'What is 3/4 of 20?', '["10", "12", "15", "18"]', '2', 1, 'medium', 'Fractions', 'Seed', '2026-12-31 13:37:21.003064-08'),
+	(34, 3, 21, 10, 'mcq', 'How many degrees are there in a right angle?', '["45", "90", "180", "360"]', '1', 1, 'medium', 'Geometry', 'Seed', '2026-12-31 13:37:21.003309-08'),
+	(35, 3, 21, 10, 'mcq', 'The perimeter of a square is 36 cm. What is its area?', '["36 sq cm", "64 sq cm", "81 sq cm", "144 sq cm"]', '2', 2, 'hard', 'Geometry', 'Seed', '2026-12-31 13:37:21.003554-08'),
+	(36, 3, 21, 10, 'short', 'Write the number forty-five thousand six hundred and two in figures.', NULL, '45,602', 2, 'easy', 'Numbers', 'Seed', '2026-12-31 13:37:21.003898-08'),
+	(37, 3, 21, 10, 'short', 'Simplify 18/24 to its lowest terms.', NULL, '3/4', 2, 'medium', 'Fractions', 'Seed', '2026-12-31 13:37:21.004146-08'),
+	(38, 3, 21, 10, 'short', 'Find the area of a rectangle 12 m long and 7 m wide, and say what unit it is in.', NULL, '84 square metres', 3, 'hard', 'Geometry', 'Seed', '2026-12-31 13:37:21.004389-08'),
+	(39, 3, 21, 10, 'long', 'Ravi bought 3 notebooks at Rs 28 each and 2 pens at Rs 12 each. He paid with a Rs 200 note. How much change did he get? Show every step.', NULL, '3x28=84, 2x12=24, total 108, change 200-108 = Rs 92.', 5, 'medium', 'Money', 'Seed', '2026-12-31 13:37:21.004653-08'),
+	(40, 3, 21, 10, 'long', 'A garden is 20 m long and 15 m wide. A path 1 m wide runs inside along all four sides. Find the area of the path.', NULL, 'Inner 18 x 13 = 234; outer 300; path = 66 sq m.', 5, 'hard', 'Geometry', 'Seed', '2026-12-31 13:37:21.0049-08'),
+	(41, 3, 21, 11, 'mcq', 'What do plants need to make their food?', '["Sunlight", "Sand", "Plastic", "Salt"]', '0', 1, 'easy', 'Plants', 'Seed', '2026-12-31 13:37:21.005144-08'),
+	(42, 3, 21, 11, 'mcq', 'Which part of a plant absorbs water?', '["Leaf", "Root", "Flower", "Fruit"]', '1', 1, 'easy', 'Plants', 'Seed', '2026-12-31 13:37:21.005392-08'),
+	(43, 3, 21, 11, 'mcq', 'Water changes into vapour by which process?', '["Freezing", "Melting", "Evaporation", "Condensation"]', '2', 1, 'medium', 'Matter', 'Seed', '2026-12-31 13:37:21.005767-08'),
+	(44, 3, 21, 11, 'mcq', 'Which organ pumps blood around the body?', '["Lungs", "Heart", "Liver", "Kidney"]', '1', 1, 'medium', 'Human body', 'Seed', '2026-12-31 13:37:21.005986-08'),
+	(45, 3, 21, 11, 'mcq', 'Which of these is a good conductor of electricity?', '["Rubber", "Wood", "Copper", "Glass"]', '2', 2, 'hard', 'Matter', 'Seed', '2026-12-31 13:37:21.006179-08'),
+	(46, 3, 21, 11, 'short', 'Name the gas plants give out during photosynthesis.', NULL, 'Oxygen', 2, 'easy', 'Plants', 'Seed', '2026-12-31 13:37:21.006873-08'),
+	(47, 3, 21, 11, 'short', 'Name any two functions of the skeleton.', NULL, 'Gives shape, protects organs, helps movement.', 2, 'medium', 'Human body', 'Seed', '2026-12-31 13:37:21.007087-08'),
+	(48, 3, 21, 11, 'short', 'Why does ice float on water?', NULL, 'Ice is less dense than water.', 3, 'hard', 'Matter', 'Seed', '2026-12-31 13:37:21.007312-08'),
+	(49, 3, 21, 11, 'long', 'Describe the process of photosynthesis in your own words with a neat labelled diagram.', NULL, 'Leaves use sunlight, water and carbon dioxide to make glucose and release oxygen; chlorophyll captures light.', 5, 'medium', 'Plants', 'Seed', '2026-12-31 13:37:21.00753-08'),
+	(50, 3, 21, 11, 'long', 'Explain the water cycle. Name each stage and say what happens in it.', NULL, 'Evaporation, condensation, precipitation, collection.', 5, 'hard', 'Matter', 'Seed', '2026-12-31 13:37:21.007744-08');
+INSERT INTO public.qb_question VALUES
+	(51, 3, 21, 8, 'mcq', 'Choose the noun: "The quick dog ran home."', '["quick", "ran", "dog", "home"]', '2', 1, 'easy', 'Grammar', 'Seed', '2026-12-31 13:37:21.007961-08'),
+	(52, 3, 21, 8, 'mcq', 'Pick the correct plural of "child".', '["childs", "children", "childes", "childrens"]', '1', 1, 'easy', 'Grammar', 'Seed', '2026-12-31 13:37:21.008186-08'),
+	(53, 3, 21, 8, 'mcq', 'Which sentence is in the past tense?', '["She sings well.", "She will sing.", "She sang yesterday.", "She is singing."]', '2', 1, 'medium', 'Grammar', 'Seed', '2026-12-31 13:37:21.008395-08'),
+	(54, 3, 21, 8, 'mcq', 'What is the opposite of "ancient"?', '["Old", "Modern", "Large", "Quiet"]', '1', 1, 'medium', 'Vocabulary', 'Seed', '2026-12-31 13:37:21.008683-08'),
+	(55, 3, 21, 8, 'mcq', 'Fill in the blank: Neither of the boys ___ ready.', '["are", "were", "is", "be"]', '2', 2, 'hard', 'Grammar', 'Seed', '2026-12-31 13:37:21.008933-08'),
+	(56, 3, 21, 8, 'short', 'Write one word that means the same as "happy".', NULL, 'Glad, joyful, cheerful.', 2, 'easy', 'Vocabulary', 'Seed', '2026-12-31 13:37:21.00916-08'),
+	(57, 3, 21, 8, 'short', 'Rewrite in the passive voice: "The cook made the soup."', NULL, 'The soup was made by the cook.', 2, 'medium', 'Grammar', 'Seed', '2026-12-31 13:37:21.009614-08'),
+	(58, 3, 21, 8, 'short', 'Use the idiom "a piece of cake" in a sentence of your own.', NULL, 'Any correct sentence meaning very easy.', 3, 'hard', 'Vocabulary', 'Seed', '2026-12-31 13:37:21.009953-08'),
+	(59, 3, 21, 8, 'long', 'Write a letter to your friend inviting him or her to your birthday party.', NULL, 'Format: address, date, greeting, body with date, time and place, closing.', 5, 'medium', 'Writing', 'Seed', '2026-12-31 13:37:21.010169-08'),
+	(60, 3, 21, 8, 'long', 'Write a paragraph of about 100 words on "A day I will never forget".', NULL, 'Marks for ideas, grammar, spelling and flow.', 5, 'hard', 'Writing', 'Seed', '2026-12-31 13:37:21.010359-08');
+
+
+--
 -- Data for Name: quiz; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -15503,7 +16151,10 @@ INSERT INTO public.schema_migrations VALUES
 	('260_survey.sql', '2026-12-31 13:23:59.582947-08'),
 	('280_scholar.sql', '2026-12-31 13:23:59.592719-08'),
 	('290_activities.sql', '2026-12-31 13:23:59.600971-08'),
-	('300_dataexport.sql', '2026-12-31 13:24:15.944923-08');
+	('300_dataexport.sql', '2026-12-31 13:24:15.944923-08'),
+	('310_qbank.sql', '2026-12-31 13:37:20.879598-08'),
+	('320_approvals.sql', '2026-12-31 13:37:20.896612-08'),
+	('330_alumni.sql', '2026-12-31 13:37:20.903426-08');
 
 
 --
@@ -16756,16 +17407,16 @@ INSERT INTO public.transport_stops VALUES
 --
 
 INSERT INTO public.users VALUES
-	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$rIEBFojd65bGWyE4nW8jV.0dI8QWMQNv9fHFnDWzrTcGVuSS6aeFy', 'admin', true, NULL),
-	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$rIEBFojd65bGWyE4nW8jV.0dI8QWMQNv9fHFnDWzrTcGVuSS6aeFy', 'parent', true, NULL),
-	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$rIEBFojd65bGWyE4nW8jV.0dI8QWMQNv9fHFnDWzrTcGVuSS6aeFy', 'owner', true, NULL),
-	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$rIEBFojd65bGWyE4nW8jV.0dI8QWMQNv9fHFnDWzrTcGVuSS6aeFy', 'teacher', true, 4),
-	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$rIEBFojd65bGWyE4nW8jV.0dI8QWMQNv9fHFnDWzrTcGVuSS6aeFy', 'teacher', true, 10),
-	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$rIEBFojd65bGWyE4nW8jV.0dI8QWMQNv9fHFnDWzrTcGVuSS6aeFy', 'admin', true, NULL),
-	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$rIEBFojd65bGWyE4nW8jV.0dI8QWMQNv9fHFnDWzrTcGVuSS6aeFy', 'teacher', true, 11),
-	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$rIEBFojd65bGWyE4nW8jV.0dI8QWMQNv9fHFnDWzrTcGVuSS6aeFy', 'teacher', true, 14),
-	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$rIEBFojd65bGWyE4nW8jV.0dI8QWMQNv9fHFnDWzrTcGVuSS6aeFy', 'teacher', true, 15),
-	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$rIEBFojd65bGWyE4nW8jV.0dI8QWMQNv9fHFnDWzrTcGVuSS6aeFy', 'parent', true, NULL);
+	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$E1.LB3KFdbQprg/nsmBTi.PoXLVow/2RCCnumgJt6n2eenY2kDeO.', 'admin', true, NULL),
+	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$E1.LB3KFdbQprg/nsmBTi.PoXLVow/2RCCnumgJt6n2eenY2kDeO.', 'parent', true, NULL),
+	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$E1.LB3KFdbQprg/nsmBTi.PoXLVow/2RCCnumgJt6n2eenY2kDeO.', 'owner', true, NULL),
+	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$E1.LB3KFdbQprg/nsmBTi.PoXLVow/2RCCnumgJt6n2eenY2kDeO.', 'teacher', true, 4),
+	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$E1.LB3KFdbQprg/nsmBTi.PoXLVow/2RCCnumgJt6n2eenY2kDeO.', 'teacher', true, 10),
+	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$E1.LB3KFdbQprg/nsmBTi.PoXLVow/2RCCnumgJt6n2eenY2kDeO.', 'teacher', true, 11),
+	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$E1.LB3KFdbQprg/nsmBTi.PoXLVow/2RCCnumgJt6n2eenY2kDeO.', 'admin', true, NULL),
+	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$E1.LB3KFdbQprg/nsmBTi.PoXLVow/2RCCnumgJt6n2eenY2kDeO.', 'teacher', true, 14),
+	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$E1.LB3KFdbQprg/nsmBTi.PoXLVow/2RCCnumgJt6n2eenY2kDeO.', 'teacher', true, 15),
+	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$E1.LB3KFdbQprg/nsmBTi.PoXLVow/2RCCnumgJt6n2eenY2kDeO.', 'parent', true, NULL);
 
 
 --
@@ -16832,6 +17483,27 @@ SELECT pg_catalog.setval('public.admissions_id_seq', 15, true);
 
 
 --
+-- Name: al_alumni_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.al_alumni_id_seq', 23, true);
+
+
+--
+-- Name: al_events_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.al_events_id_seq', 7, true);
+
+
+--
+-- Name: al_rsvp_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.al_rsvp_id_seq', 7, true);
+
+
+--
 -- Name: alerts_log_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
@@ -16846,6 +17518,27 @@ SELECT pg_catalog.setval('public.alerts_templates_id_seq', 20, true);
 
 
 --
+-- Name: ap_history_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.ap_history_id_seq', 34, true);
+
+
+--
+-- Name: ap_requests_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.ap_requests_id_seq', 17, true);
+
+
+--
+-- Name: ap_tasks_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.ap_tasks_id_seq', 7, true);
+
+
+--
 -- Name: att_publish_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
@@ -16856,7 +17549,7 @@ SELECT pg_catalog.setval('public.att_publish_id_seq', 1, true);
 -- Name: audit_log_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.audit_log_id_seq', 405, true);
+SELECT pg_catalog.setval('public.audit_log_id_seq', 494, true);
 
 
 --
@@ -17080,7 +17773,7 @@ SELECT pg_catalog.setval('public.health_visits_id_seq', 21, true);
 -- Name: homework_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.homework_id_seq', 1, false);
+SELECT pg_catalog.setval('public.homework_id_seq', 3, true);
 
 
 --
@@ -17308,6 +18001,20 @@ SELECT pg_catalog.setval('public.ptm_slots_id_seq', 195, true);
 
 
 --
+-- Name: qb_paper_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.qb_paper_id_seq', 2, true);
+
+
+--
+-- Name: qb_question_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.qb_question_id_seq', 64, true);
+
+
+--
 -- Name: quiz_attempt_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
@@ -17423,7 +18130,7 @@ SELECT pg_catalog.setval('public.sl_types_id_seq', 12, true);
 -- Name: staff_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.staff_id_seq', 18, true);
+SELECT pg_catalog.setval('public.staff_id_seq', 20, true);
 
 
 --
@@ -17528,7 +18235,7 @@ SELECT pg_catalog.setval('public.transport_stops_id_seq', 15, true);
 -- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.users_id_seq', 48, true);
+SELECT pg_catalog.setval('public.users_id_seq', 74, true);
 
 
 --
@@ -17684,6 +18391,38 @@ ALTER TABLE ONLY public.admissions
 
 
 --
+-- Name: al_alumni al_alumni_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.al_alumni
+    ADD CONSTRAINT al_alumni_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: al_events al_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.al_events
+    ADD CONSTRAINT al_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: al_rsvp al_rsvp_event_id_user_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.al_rsvp
+    ADD CONSTRAINT al_rsvp_event_id_user_id_key UNIQUE (event_id, user_id);
+
+
+--
+-- Name: al_rsvp al_rsvp_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.al_rsvp
+    ADD CONSTRAINT al_rsvp_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: alerts_log alerts_log_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -17705,6 +18444,30 @@ ALTER TABLE ONLY public.alerts_templates
 
 ALTER TABLE ONLY public.alerts_templates
     ADD CONSTRAINT alerts_templates_school_id_kind_key UNIQUE (school_id, kind);
+
+
+--
+-- Name: ap_history ap_history_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ap_history
+    ADD CONSTRAINT ap_history_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: ap_requests ap_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ap_requests
+    ADD CONSTRAINT ap_requests_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: ap_tasks ap_tasks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ap_tasks
+    ADD CONSTRAINT ap_tasks_pkey PRIMARY KEY (id);
 
 
 --
@@ -18620,6 +19383,22 @@ ALTER TABLE ONLY public.ptm_slots
 
 
 --
+-- Name: qb_paper qb_paper_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.qb_paper
+    ADD CONSTRAINT qb_paper_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: qb_question qb_question_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.qb_question
+    ADD CONSTRAINT qb_question_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: quiz_attempt quiz_attempt_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -19121,10 +19900,59 @@ CREATE INDEX act_members_student ON public.act_members USING btree (student_id);
 
 
 --
+-- Name: al_alumni_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX al_alumni_school ON public.al_alumni USING btree (school_id, batch_year);
+
+
+--
+-- Name: al_alumni_src; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX al_alumni_src ON public.al_alumni USING btree (school_id, src_student_id) WHERE (src_student_id IS NOT NULL);
+
+
+--
+-- Name: al_events_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX al_events_school ON public.al_events USING btree (school_id, day);
+
+
+--
 -- Name: alerts_log_school; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX alerts_log_school ON public.alerts_log USING btree (school_id, id DESC);
+
+
+--
+-- Name: ap_history_req; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ap_history_req ON public.ap_history USING btree (request_id);
+
+
+--
+-- Name: ap_requests_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ap_requests_school ON public.ap_requests USING btree (school_id, status);
+
+
+--
+-- Name: ap_requests_user; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ap_requests_user ON public.ap_requests USING btree (school_id, user_id);
+
+
+--
+-- Name: ap_tasks_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ap_tasks_school ON public.ap_tasks USING btree (school_id, assignee_id);
 
 
 --
@@ -19356,6 +20184,20 @@ CREATE INDEX msg_threads_school ON public.msg_threads USING btree (school_id, la
 --
 
 CREATE INDEX notifications_school ON public.notifications USING btree (school_id, id DESC);
+
+
+--
+-- Name: qb_paper_scope; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX qb_paper_scope ON public.qb_paper USING btree (school_id, class_id, subject_id);
+
+
+--
+-- Name: qb_question_scope; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX qb_question_scope ON public.qb_question USING btree (school_id, class_id, subject_id);
 
 
 --
@@ -19666,6 +20508,62 @@ ALTER TABLE ONLY public.admissions
 
 
 --
+-- Name: al_alumni al_alumni_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.al_alumni
+    ADD CONSTRAINT al_alumni_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: al_alumni al_alumni_src_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.al_alumni
+    ADD CONSTRAINT al_alumni_src_student_id_fkey FOREIGN KEY (src_student_id) REFERENCES public.students(id) ON DELETE SET NULL;
+
+
+--
+-- Name: al_events al_events_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.al_events
+    ADD CONSTRAINT al_events_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: al_rsvp al_rsvp_event_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.al_rsvp
+    ADD CONSTRAINT al_rsvp_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.al_events(id) ON DELETE CASCADE;
+
+
+--
+-- Name: al_rsvp al_rsvp_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.al_rsvp
+    ADD CONSTRAINT al_rsvp_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: al_rsvp al_rsvp_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.al_rsvp
+    ADD CONSTRAINT al_rsvp_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE SET NULL;
+
+
+--
+-- Name: al_rsvp al_rsvp_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.al_rsvp
+    ADD CONSTRAINT al_rsvp_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: alerts_log alerts_log_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -19679,6 +20577,54 @@ ALTER TABLE ONLY public.alerts_log
 
 ALTER TABLE ONLY public.alerts_templates
     ADD CONSTRAINT alerts_templates_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id) ON DELETE CASCADE;
+
+
+--
+-- Name: ap_history ap_history_request_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ap_history
+    ADD CONSTRAINT ap_history_request_id_fkey FOREIGN KEY (request_id) REFERENCES public.ap_requests(id) ON DELETE CASCADE;
+
+
+--
+-- Name: ap_history ap_history_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ap_history
+    ADD CONSTRAINT ap_history_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: ap_requests ap_requests_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ap_requests
+    ADD CONSTRAINT ap_requests_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: ap_requests ap_requests_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ap_requests
+    ADD CONSTRAINT ap_requests_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: ap_tasks ap_tasks_assignee_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ap_tasks
+    ADD CONSTRAINT ap_tasks_assignee_id_fkey FOREIGN KEY (assignee_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: ap_tasks ap_tasks_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ap_tasks
+    ADD CONSTRAINT ap_tasks_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
 
 
 --
@@ -21135,6 +22081,54 @@ ALTER TABLE ONLY public.ptm_slots
 
 ALTER TABLE ONLY public.ptm_slots
     ADD CONSTRAINT ptm_slots_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE SET NULL;
+
+
+--
+-- Name: qb_paper qb_paper_class_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.qb_paper
+    ADD CONSTRAINT qb_paper_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: qb_paper qb_paper_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.qb_paper
+    ADD CONSTRAINT qb_paper_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: qb_paper qb_paper_subject_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.qb_paper
+    ADD CONSTRAINT qb_paper_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(id) ON DELETE CASCADE;
+
+
+--
+-- Name: qb_question qb_question_class_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.qb_question
+    ADD CONSTRAINT qb_question_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: qb_question qb_question_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.qb_question
+    ADD CONSTRAINT qb_question_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: qb_question qb_question_subject_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.qb_question
+    ADD CONSTRAINT qb_question_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(id) ON DELETE CASCADE;
 
 
 --
