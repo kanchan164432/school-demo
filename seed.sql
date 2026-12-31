@@ -273,6 +273,78 @@ ALTER SEQUENCE public.admissions_id_seq OWNED BY public.admissions.id;
 
 
 --
+-- Name: alerts_log; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.alerts_log (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    kind text NOT NULL,
+    audience text NOT NULL,
+    audience_label text DEFAULT ''::text NOT NULL,
+    students integer DEFAULT 0 NOT NULL,
+    sent integer DEFAULT 0 NOT NULL,
+    skipped integer DEFAULT 0 NOT NULL,
+    sample text DEFAULT ''::text NOT NULL,
+    sent_by text DEFAULT ''::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: alerts_log_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.alerts_log_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: alerts_log_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.alerts_log_id_seq OWNED BY public.alerts_log.id;
+
+
+--
+-- Name: alerts_templates; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.alerts_templates (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    kind text NOT NULL,
+    name text NOT NULL,
+    body text NOT NULL
+);
+
+
+--
+-- Name: alerts_templates_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.alerts_templates_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: alerts_templates_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.alerts_templates_id_seq OWNED BY public.alerts_templates.id;
+
+
+--
 -- Name: att_backup; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -669,6 +741,93 @@ CREATE TABLE public.cards_tickets (
 
 
 --
+-- Name: cert_counters; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.cert_counters (
+    school_id integer NOT NULL,
+    type text NOT NULL,
+    n integer DEFAULT 0 NOT NULL
+);
+
+
+--
+-- Name: cert_register; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.cert_register (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    type text NOT NULL,
+    serial integer NOT NULL,
+    serial_no text NOT NULL,
+    student_id integer,
+    student_name text NOT NULL,
+    class_name text NOT NULL,
+    title text NOT NULL,
+    body text NOT NULL,
+    remarks text DEFAULT ''::text NOT NULL,
+    issued_on date DEFAULT CURRENT_DATE NOT NULL,
+    issued_by text DEFAULT ''::text NOT NULL,
+    prints integer DEFAULT 0 NOT NULL
+);
+
+
+--
+-- Name: cert_register_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.cert_register_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: cert_register_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.cert_register_id_seq OWNED BY public.cert_register.id;
+
+
+--
+-- Name: cert_templates; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.cert_templates (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    type text NOT NULL,
+    title text NOT NULL,
+    body text NOT NULL,
+    CONSTRAINT cert_templates_type_check CHECK ((type = ANY (ARRAY['bonafide'::text, 'character'::text, 'transfer'::text, 'feepaid'::text, 'birthdate'::text, 'merit'::text])))
+);
+
+
+--
+-- Name: cert_templates_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.cert_templates_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: cert_templates_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.cert_templates_id_seq OWNED BY public.cert_templates.id;
+
+
+--
 -- Name: certificates; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -700,6 +859,53 @@ CREATE SEQUENCE public.certificates_id_seq
 --
 
 ALTER SEQUENCE public.certificates_id_seq OWNED BY public.certificates.id;
+
+
+--
+-- Name: circular_reads; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.circular_reads (
+    circular_id integer NOT NULL,
+    user_id integer NOT NULL,
+    at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: circulars; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.circulars (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    title text NOT NULL,
+    body text NOT NULL,
+    day date DEFAULT CURRENT_DATE NOT NULL,
+    class_id integer,
+    created_by integer,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: circulars_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.circulars_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: circulars_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.circulars_id_seq OWNED BY public.circulars.id;
 
 
 --
@@ -995,6 +1201,50 @@ ALTER SEQUENCE public.drivers_id_seq OWNED BY public.drivers.id;
 
 
 --
+-- Name: enquiries; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.enquiries (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    child text NOT NULL,
+    guardian text NOT NULL,
+    mobile text NOT NULL,
+    email text,
+    class_id integer,
+    class_wanted text,
+    source text DEFAULT 'Walk-in'::text NOT NULL,
+    stage text DEFAULT 'new'::text NOT NULL,
+    followup_on date,
+    notes text DEFAULT ''::text NOT NULL,
+    admission_id integer,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT enquiries_stage_check CHECK ((stage = ANY (ARRAY['new'::text, 'contacted'::text, 'visit'::text, 'applied'::text, 'admitted'::text, 'lost'::text])))
+);
+
+
+--
+-- Name: enquiries_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.enquiries_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: enquiries_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.enquiries_id_seq OWNED BY public.enquiries.id;
+
+
+--
 -- Name: events; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1122,6 +1372,77 @@ CREATE TABLE public.fine_rules (
     CONSTRAINT fine_rules_grace_days_check CHECK ((grace_days >= 0)),
     CONSTRAINT fine_rules_mode_check CHECK ((mode = ANY (ARRAY['per_day'::text, 'flat'::text])))
 );
+
+
+--
+-- Name: gallery_albums; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.gallery_albums (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    title text NOT NULL,
+    day date DEFAULT CURRENT_DATE NOT NULL,
+    class_id integer,
+    created_by integer,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: gallery_albums_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.gallery_albums_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: gallery_albums_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.gallery_albums_id_seq OWNED BY public.gallery_albums.id;
+
+
+--
+-- Name: gallery_photos; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.gallery_photos (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    album_id integer NOT NULL,
+    caption text,
+    mime text NOT NULL,
+    size integer NOT NULL,
+    data bytea NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: gallery_photos_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.gallery_photos_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: gallery_photos_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.gallery_photos_id_seq OWNED BY public.gallery_photos.id;
 
 
 --
@@ -1434,6 +1755,429 @@ CREATE SEQUENCE public.hostel_rooms_id_seq
 --
 
 ALTER SEQUENCE public.hostel_rooms_id_seq OWNED BY public.hostel_rooms.id;
+
+
+--
+-- Name: hst_alloc; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.hst_alloc (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    room_id integer NOT NULL,
+    bed_no integer NOT NULL,
+    student_id integer NOT NULL,
+    from_date date DEFAULT CURRENT_DATE NOT NULL,
+    to_date date,
+    CONSTRAINT hst_alloc_bed_no_check CHECK ((bed_no >= 1))
+);
+
+
+--
+-- Name: hst_alloc_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.hst_alloc_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: hst_alloc_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.hst_alloc_id_seq OWNED BY public.hst_alloc.id;
+
+
+--
+-- Name: hst_blocks; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.hst_blocks (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    name text NOT NULL,
+    warden text,
+    warden_phone text
+);
+
+
+--
+-- Name: hst_blocks_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.hst_blocks_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: hst_blocks_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.hst_blocks_id_seq OWNED BY public.hst_blocks.id;
+
+
+--
+-- Name: hst_mess; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.hst_mess (
+    school_id integer NOT NULL,
+    weekday integer NOT NULL,
+    breakfast text,
+    lunch text,
+    snacks text,
+    dinner text,
+    CONSTRAINT hst_mess_weekday_check CHECK (((weekday >= 1) AND (weekday <= 7)))
+);
+
+
+--
+-- Name: hst_outings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.hst_outings (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    student_id integer NOT NULL,
+    reason text NOT NULL,
+    destination text,
+    guardian_name text,
+    guardian_phone text,
+    out_at timestamp with time zone DEFAULT now() NOT NULL,
+    in_at timestamp with time zone
+);
+
+
+--
+-- Name: hst_outings_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.hst_outings_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: hst_outings_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.hst_outings_id_seq OWNED BY public.hst_outings.id;
+
+
+--
+-- Name: hst_payments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.hst_payments (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    receipt_id integer NOT NULL,
+    student_id integer NOT NULL,
+    month date NOT NULL,
+    amount integer NOT NULL
+);
+
+
+--
+-- Name: hst_payments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.hst_payments_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: hst_payments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.hst_payments_id_seq OWNED BY public.hst_payments.id;
+
+
+--
+-- Name: hst_receipts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.hst_receipts (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    student_id integer NOT NULL,
+    amount integer NOT NULL,
+    mode text NOT NULL,
+    paid_on date DEFAULT CURRENT_DATE NOT NULL,
+    CONSTRAINT hst_receipts_amount_check CHECK ((amount > 0))
+);
+
+
+--
+-- Name: hst_receipts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.hst_receipts_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: hst_receipts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.hst_receipts_id_seq OWNED BY public.hst_receipts.id;
+
+
+--
+-- Name: hst_rooms; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.hst_rooms (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    block_id integer NOT NULL,
+    no text NOT NULL,
+    beds integer NOT NULL,
+    monthly_fee integer DEFAULT 0 NOT NULL,
+    CONSTRAINT hst_rooms_beds_check CHECK (((beds >= 1) AND (beds <= 20))),
+    CONSTRAINT hst_rooms_monthly_fee_check CHECK (((monthly_fee >= 0) AND (monthly_fee <= 100000)))
+);
+
+
+--
+-- Name: hst_rooms_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.hst_rooms_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: hst_rooms_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.hst_rooms_id_seq OWNED BY public.hst_rooms.id;
+
+
+--
+-- Name: hst_visitors; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.hst_visitors (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    student_id integer NOT NULL,
+    visitor text NOT NULL,
+    relation text,
+    phone text,
+    purpose text,
+    in_at timestamp with time zone DEFAULT now() NOT NULL,
+    out_at timestamp with time zone
+);
+
+
+--
+-- Name: hst_visitors_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.hst_visitors_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: hst_visitors_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.hst_visitors_id_seq OWNED BY public.hst_visitors.id;
+
+
+--
+-- Name: inv_assets; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.inv_assets (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    item text NOT NULL,
+    tag text NOT NULL,
+    location text,
+    condition text DEFAULT 'good'::text NOT NULL,
+    purchase_date date,
+    value integer DEFAULT 0 NOT NULL,
+    CONSTRAINT inv_assets_condition_check CHECK ((condition = ANY (ARRAY['new'::text, 'good'::text, 'fair'::text, 'poor'::text, 'condemned'::text]))),
+    CONSTRAINT inv_assets_value_check CHECK ((value >= 0))
+);
+
+
+--
+-- Name: inv_assets_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.inv_assets_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: inv_assets_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.inv_assets_id_seq OWNED BY public.inv_assets.id;
+
+
+--
+-- Name: inv_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.inv_items (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    name text NOT NULL,
+    category text NOT NULL,
+    unit text DEFAULT 'piece'::text NOT NULL,
+    reorder_level integer DEFAULT 0 NOT NULL,
+    sale_price integer DEFAULT 0 NOT NULL,
+    stock integer DEFAULT 0 NOT NULL,
+    CONSTRAINT inv_items_category_check CHECK ((category = ANY (ARRAY['stationery'::text, 'uniform'::text, 'books'::text, 'lab'::text, 'sports'::text, 'furniture'::text]))),
+    CONSTRAINT inv_items_reorder_level_check CHECK ((reorder_level >= 0)),
+    CONSTRAINT inv_items_sale_price_check CHECK ((sale_price >= 0)),
+    CONSTRAINT inv_items_stock_check CHECK ((stock >= 0))
+);
+
+
+--
+-- Name: inv_items_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.inv_items_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: inv_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.inv_items_id_seq OWNED BY public.inv_items.id;
+
+
+--
+-- Name: inv_moves; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.inv_moves (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    item_id integer NOT NULL,
+    kind text NOT NULL,
+    qty integer NOT NULL,
+    rate integer DEFAULT 0 NOT NULL,
+    vendor text,
+    target_type text,
+    target_id integer,
+    target_name text,
+    reason text,
+    sale_id integer,
+    day date DEFAULT CURRENT_DATE NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT inv_moves_kind_check CHECK ((kind = ANY (ARRAY['in'::text, 'out'::text, 'sale'::text]))),
+    CONSTRAINT inv_moves_qty_check CHECK ((qty > 0)),
+    CONSTRAINT inv_moves_rate_check CHECK ((rate >= 0)),
+    CONSTRAINT inv_moves_target_type_check CHECK ((target_type = ANY (ARRAY['staff'::text, 'class'::text, 'student'::text])))
+);
+
+
+--
+-- Name: inv_moves_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.inv_moves_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: inv_moves_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.inv_moves_id_seq OWNED BY public.inv_moves.id;
+
+
+--
+-- Name: inv_sales; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.inv_sales (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    receipt_no text NOT NULL,
+    student_id integer NOT NULL,
+    total integer NOT NULL,
+    mode text DEFAULT 'cash'::text NOT NULL,
+    day date DEFAULT CURRENT_DATE NOT NULL,
+    CONSTRAINT inv_sales_total_check CHECK ((total >= 0))
+);
+
+
+--
+-- Name: inv_sales_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.inv_sales_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: inv_sales_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.inv_sales_id_seq OWNED BY public.inv_sales.id;
 
 
 --
@@ -2159,6 +2903,115 @@ ALTER SEQUENCE public.ptm_slots_id_seq OWNED BY public.ptm_slots.id;
 
 
 --
+-- Name: quiz; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.quiz (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    class_id integer NOT NULL,
+    subject_id integer NOT NULL,
+    title text NOT NULL,
+    opens_at timestamp with time zone NOT NULL,
+    closes_at timestamp with time zone NOT NULL,
+    created_by text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: quiz_attempt; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.quiz_attempt (
+    id integer NOT NULL,
+    quiz_id integer NOT NULL,
+    school_id integer NOT NULL,
+    student_id integer NOT NULL,
+    answers jsonb NOT NULL,
+    score integer NOT NULL,
+    total integer NOT NULL,
+    submitted_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: quiz_attempt_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.quiz_attempt_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: quiz_attempt_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.quiz_attempt_id_seq OWNED BY public.quiz_attempt.id;
+
+
+--
+-- Name: quiz_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.quiz_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: quiz_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.quiz_id_seq OWNED BY public.quiz.id;
+
+
+--
+-- Name: quiz_question; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.quiz_question (
+    id integer NOT NULL,
+    quiz_id integer NOT NULL,
+    school_id integer NOT NULL,
+    pos integer NOT NULL,
+    body text NOT NULL,
+    options jsonb NOT NULL,
+    correct integer NOT NULL,
+    marks integer DEFAULT 1 NOT NULL
+);
+
+
+--
+-- Name: quiz_question_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.quiz_question_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: quiz_question_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.quiz_question_id_seq OWNED BY public.quiz_question.id;
+
+
+--
 -- Name: rc_remarks; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2431,6 +3284,109 @@ CREATE SEQUENCE public.schools_id_seq
 --
 
 ALTER SEQUENCE public.schools_id_seq OWNED BY public.schools.id;
+
+
+--
+-- Name: sh_appraisal; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.sh_appraisal (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    staff_id integer NOT NULL,
+    year integer NOT NULL,
+    ratings jsonb NOT NULL,
+    average numeric(3,2) NOT NULL,
+    remarks text,
+    CONSTRAINT sh_appraisal_year_check CHECK (((year >= 2000) AND (year <= 2100)))
+);
+
+
+--
+-- Name: sh_appraisal_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.sh_appraisal_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: sh_appraisal_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.sh_appraisal_id_seq OWNED BY public.sh_appraisal.id;
+
+
+--
+-- Name: sh_att_flag; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.sh_att_flag (
+    staff_id integer NOT NULL,
+    day date NOT NULL,
+    school_id integer NOT NULL,
+    half_day boolean DEFAULT false NOT NULL,
+    note text
+);
+
+
+--
+-- Name: sh_increment; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.sh_increment (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    staff_id integer NOT NULL,
+    effective date NOT NULL,
+    old_salary integer NOT NULL,
+    new_salary integer NOT NULL,
+    reason text,
+    CONSTRAINT sh_increment_new_salary_check CHECK ((new_salary >= 0)),
+    CONSTRAINT sh_increment_old_salary_check CHECK ((old_salary >= 0))
+);
+
+
+--
+-- Name: sh_increment_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.sh_increment_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: sh_increment_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.sh_increment_id_seq OWNED BY public.sh_increment.id;
+
+
+--
+-- Name: sh_profile; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.sh_profile (
+    staff_id integer NOT NULL,
+    school_id integer NOT NULL,
+    qualification text,
+    joining_date date,
+    prior_experience_years numeric(4,1) DEFAULT 0 NOT NULL,
+    emergency_name text,
+    emergency_phone text,
+    emergency_relation text,
+    CONSTRAINT sh_profile_prior_experience_years_check CHECK (((prior_experience_years >= (0)::numeric) AND (prior_experience_years <= (60)::numeric)))
+);
 
 
 --
@@ -3062,6 +4018,20 @@ ALTER TABLE ONLY public.admissions ALTER COLUMN id SET DEFAULT nextval('public.a
 
 
 --
+-- Name: alerts_log id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.alerts_log ALTER COLUMN id SET DEFAULT nextval('public.alerts_log_id_seq'::regclass);
+
+
+--
+-- Name: alerts_templates id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.alerts_templates ALTER COLUMN id SET DEFAULT nextval('public.alerts_templates_id_seq'::regclass);
+
+
+--
 -- Name: att_publish id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -3118,10 +4088,31 @@ ALTER TABLE ONLY public.cards_rooms ALTER COLUMN id SET DEFAULT nextval('public.
 
 
 --
+-- Name: cert_register id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cert_register ALTER COLUMN id SET DEFAULT nextval('public.cert_register_id_seq'::regclass);
+
+
+--
+-- Name: cert_templates id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cert_templates ALTER COLUMN id SET DEFAULT nextval('public.cert_templates_id_seq'::regclass);
+
+
+--
 -- Name: certificates id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.certificates ALTER COLUMN id SET DEFAULT nextval('public.certificates_id_seq'::regclass);
+
+
+--
+-- Name: circulars id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.circulars ALTER COLUMN id SET DEFAULT nextval('public.circulars_id_seq'::regclass);
 
 
 --
@@ -3174,6 +4165,13 @@ ALTER TABLE ONLY public.drivers ALTER COLUMN id SET DEFAULT nextval('public.driv
 
 
 --
+-- Name: enquiries id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.enquiries ALTER COLUMN id SET DEFAULT nextval('public.enquiries_id_seq'::regclass);
+
+
+--
 -- Name: events id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -3192,6 +4190,20 @@ ALTER TABLE ONLY public.exams ALTER COLUMN id SET DEFAULT nextval('public.exams_
 --
 
 ALTER TABLE ONLY public.fee_heads ALTER COLUMN id SET DEFAULT nextval('public.fee_heads_id_seq'::regclass);
+
+
+--
+-- Name: gallery_albums id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gallery_albums ALTER COLUMN id SET DEFAULT nextval('public.gallery_albums_id_seq'::regclass);
+
+
+--
+-- Name: gallery_photos id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gallery_photos ALTER COLUMN id SET DEFAULT nextval('public.gallery_photos_id_seq'::regclass);
 
 
 --
@@ -3248,6 +4260,83 @@ ALTER TABLE ONLY public.homework ALTER COLUMN id SET DEFAULT nextval('public.hom
 --
 
 ALTER TABLE ONLY public.hostel_rooms ALTER COLUMN id SET DEFAULT nextval('public.hostel_rooms_id_seq'::regclass);
+
+
+--
+-- Name: hst_alloc id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_alloc ALTER COLUMN id SET DEFAULT nextval('public.hst_alloc_id_seq'::regclass);
+
+
+--
+-- Name: hst_blocks id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_blocks ALTER COLUMN id SET DEFAULT nextval('public.hst_blocks_id_seq'::regclass);
+
+
+--
+-- Name: hst_outings id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_outings ALTER COLUMN id SET DEFAULT nextval('public.hst_outings_id_seq'::regclass);
+
+
+--
+-- Name: hst_payments id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_payments ALTER COLUMN id SET DEFAULT nextval('public.hst_payments_id_seq'::regclass);
+
+
+--
+-- Name: hst_receipts id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_receipts ALTER COLUMN id SET DEFAULT nextval('public.hst_receipts_id_seq'::regclass);
+
+
+--
+-- Name: hst_rooms id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_rooms ALTER COLUMN id SET DEFAULT nextval('public.hst_rooms_id_seq'::regclass);
+
+
+--
+-- Name: hst_visitors id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_visitors ALTER COLUMN id SET DEFAULT nextval('public.hst_visitors_id_seq'::regclass);
+
+
+--
+-- Name: inv_assets id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inv_assets ALTER COLUMN id SET DEFAULT nextval('public.inv_assets_id_seq'::regclass);
+
+
+--
+-- Name: inv_items id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inv_items ALTER COLUMN id SET DEFAULT nextval('public.inv_items_id_seq'::regclass);
+
+
+--
+-- Name: inv_moves id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inv_moves ALTER COLUMN id SET DEFAULT nextval('public.inv_moves_id_seq'::regclass);
+
+
+--
+-- Name: inv_sales id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inv_sales ALTER COLUMN id SET DEFAULT nextval('public.inv_sales_id_seq'::regclass);
 
 
 --
@@ -3370,6 +4459,27 @@ ALTER TABLE ONLY public.ptm_slots ALTER COLUMN id SET DEFAULT nextval('public.pt
 
 
 --
+-- Name: quiz id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.quiz ALTER COLUMN id SET DEFAULT nextval('public.quiz_id_seq'::regclass);
+
+
+--
+-- Name: quiz_attempt id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.quiz_attempt ALTER COLUMN id SET DEFAULT nextval('public.quiz_attempt_id_seq'::regclass);
+
+
+--
+-- Name: quiz_question id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.quiz_question ALTER COLUMN id SET DEFAULT nextval('public.quiz_question_id_seq'::regclass);
+
+
+--
 -- Name: rc_scale id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -3409,6 +4519,20 @@ ALTER TABLE ONLY public.ro_session_log ALTER COLUMN id SET DEFAULT nextval('publ
 --
 
 ALTER TABLE ONLY public.schools ALTER COLUMN id SET DEFAULT nextval('public.schools_id_seq'::regclass);
+
+
+--
+-- Name: sh_appraisal id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sh_appraisal ALTER COLUMN id SET DEFAULT nextval('public.sh_appraisal_id_seq'::regclass);
+
+
+--
+-- Name: sh_increment id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sh_increment ALTER COLUMN id SET DEFAULT nextval('public.sh_increment_id_seq'::regclass);
 
 
 --
@@ -3775,6 +4899,36 @@ INSERT INTO public.acc_vendors VALUES
 
 
 --
+-- Data for Name: alerts_log; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.alerts_log VALUES
+	(1, 1, 'fee', 'fee', 'Fee defaulters', 14, 14, 0, 'Dear parent, the fee of Rs 3000 for Aarav Sharma (Class 5) is pending. Please pay by 10 Dec 2026 to avoid a late fee.', 'Office admin', '2026-12-25 13:17:58.963582-08'),
+	(2, 1, 'absent', 'absent', 'Absent today', 6, 5, 1, 'Dear parent, Diya Patel of class Class 3 was marked absent on 28 Dec 2026. Please send a leave note if this was planned.', 'Office admin', '2026-12-28 13:17:58.964033-08'),
+	(3, 1, 'holiday', 'school', 'Whole school', 180, 164, 16, 'Dear parent, the school will remain closed on 01 Jan 2027. Classes resume the next working day.', 'Office admin', '2026-12-30 13:17:58.964303-08'),
+	(4, 3, 'fee', 'fee', 'Fee defaulters', 14, 14, 0, 'Dear parent, the fee of Rs 3000 for Aarav Sharma (Class 5) is pending. Please pay by 10 Dec 2026 to avoid a late fee.', 'Office admin', '2026-12-25 13:17:58.965328-08'),
+	(5, 3, 'absent', 'absent', 'Absent today', 6, 5, 1, 'Dear parent, Diya Patel of class Class 3 was marked absent on 28 Dec 2026. Please send a leave note if this was planned.', 'Office admin', '2026-12-28 13:17:58.96545-08'),
+	(6, 3, 'holiday', 'school', 'Whole school', 180, 164, 16, 'Dear parent, the school will remain closed on 01 Jan 2027. Classes resume the next working day.', 'Office admin', '2026-12-30 13:17:58.965568-08');
+
+
+--
+-- Data for Name: alerts_templates; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.alerts_templates VALUES
+	(1, 1, 'absent', 'Absent alert', 'Dear parent, {student} of class {class} was marked absent on {date}. Please send a leave note if this was planned.'),
+	(2, 1, 'fee', 'Fee reminder', 'Dear parent, the fee of {amount} for {student} ({class}) is pending. Please pay by {date} to avoid a late fee.'),
+	(3, 1, 'holiday', 'Holiday notice', 'Dear parent, the school will remain closed on {date}. Classes for {student} ({class}) resume the next working day.'),
+	(4, 1, 'ptm', 'PTM reminder', 'Dear parent, the parent-teacher meeting for {student} ({class}) is on {date}. Please attend and meet the class teacher.'),
+	(5, 1, 'exam', 'Exam notice', 'Dear parent, exams for {student} ({class}) begin on {date}. Please check the date sheet and prepare well.'),
+	(6, 3, 'absent', 'Absent alert', 'Dear parent, {student} of class {class} was marked absent on {date}. Please send a leave note if this was planned.'),
+	(7, 3, 'fee', 'Fee reminder', 'Dear parent, the fee of {amount} for {student} ({class}) is pending. Please pay by {date} to avoid a late fee.'),
+	(8, 3, 'holiday', 'Holiday notice', 'Dear parent, the school will remain closed on {date}. Classes for {student} ({class}) resume the next working day.'),
+	(9, 3, 'ptm', 'PTM reminder', 'Dear parent, the parent-teacher meeting for {student} ({class}) is on {date}. Please attend and meet the class teacher.'),
+	(10, 3, 'exam', 'Exam notice', 'Dear parent, exams for {student} ({class}) begin on {date}. Please check the date sheet and prepare well.');
+
+
+--
 -- Data for Name: att_backup; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -3973,7 +5127,6 @@ INSERT INTO public.attendance VALUES
 	(46, '2026-12-29', 'P', 1),
 	(47, '2026-12-29', 'P', 1),
 	(48, '2026-12-29', 'P', 1),
-	(1, '2026-12-31', 'P', 1),
 	(49, '2026-12-29', 'P', 1),
 	(32, '2026-12-31', 'P', 1),
 	(33, '2026-12-31', 'P', 1),
@@ -4007,9 +5160,9 @@ INSERT INTO public.attendance VALUES
 	(70, '2026-12-29', 'P', 1),
 	(71, '2026-12-29', 'P', 1),
 	(72, '2026-12-29', 'P', 1),
-	(73, '2026-12-29', 'P', 1);
+	(73, '2026-12-29', 'P', 1),
+	(74, '2026-12-29', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(74, '2026-12-29', 'P', 1),
 	(75, '2026-12-29', 'P', 1),
 	(76, '2026-12-29', 'P', 1),
 	(77, '2026-12-29', 'A', 1),
@@ -4058,9 +5211,9 @@ INSERT INTO public.attendance VALUES
 	(30, '2026-12-28', 'P', 1),
 	(31, '2026-12-28', 'P', 1),
 	(32, '2026-12-28', 'P', 1),
-	(33, '2026-12-28', 'P', 1);
+	(33, '2026-12-28', 'P', 1),
+	(34, '2026-12-28', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(34, '2026-12-28', 'P', 1),
 	(35, '2026-12-28', 'P', 1),
 	(36, '2026-12-28', 'P', 1),
 	(37, '2026-12-28', 'P', 1),
@@ -4109,9 +5262,9 @@ INSERT INTO public.attendance VALUES
 	(80, '2026-12-28', 'P', 1),
 	(81, '2026-12-28', 'P', 1),
 	(82, '2026-12-28', 'P', 1),
-	(83, '2026-12-28', 'P', 1);
+	(83, '2026-12-28', 'P', 1),
+	(84, '2026-12-28', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(84, '2026-12-28', 'P', 1),
 	(85, '2026-12-28', 'P', 1),
 	(86, '2026-12-28', 'P', 1),
 	(87, '2026-12-28', 'P', 1),
@@ -4160,9 +5313,9 @@ INSERT INTO public.attendance VALUES
 	(40, '2026-12-26', 'P', 1),
 	(41, '2026-12-26', 'P', 1),
 	(42, '2026-12-26', 'P', 1),
-	(43, '2026-12-26', 'P', 1);
+	(43, '2026-12-26', 'P', 1),
+	(44, '2026-12-26', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(44, '2026-12-26', 'P', 1),
 	(45, '2026-12-26', 'P', 1),
 	(46, '2026-12-26', 'P', 1),
 	(47, '2026-12-26', 'P', 1),
@@ -4211,9 +5364,9 @@ INSERT INTO public.attendance VALUES
 	(90, '2026-12-26', 'P', 1),
 	(1, '2026-12-25', 'P', 1),
 	(2, '2026-12-25', 'P', 1),
-	(3, '2026-12-25', 'P', 1);
+	(3, '2026-12-25', 'P', 1),
+	(4, '2026-12-25', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(4, '2026-12-25', 'P', 1),
 	(5, '2026-12-25', 'P', 1),
 	(6, '2026-12-25', 'P', 1),
 	(7, '2026-12-25', 'P', 1),
@@ -4262,9 +5415,9 @@ INSERT INTO public.attendance VALUES
 	(50, '2026-12-25', 'A', 1),
 	(51, '2026-12-25', 'P', 1),
 	(52, '2026-12-25', 'P', 1),
-	(53, '2026-12-25', 'P', 1);
+	(53, '2026-12-25', 'P', 1),
+	(54, '2026-12-25', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(54, '2026-12-25', 'P', 1),
 	(55, '2026-12-25', 'A', 1),
 	(56, '2026-12-25', 'P', 1),
 	(57, '2026-12-25', 'P', 1),
@@ -4313,9 +5466,9 @@ INSERT INTO public.attendance VALUES
 	(10, '2026-12-24', 'P', 1),
 	(11, '2026-12-24', 'A', 1),
 	(12, '2026-12-24', 'P', 1),
-	(13, '2026-12-24', 'P', 1);
+	(13, '2026-12-24', 'P', 1),
+	(14, '2026-12-24', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(14, '2026-12-24', 'P', 1),
 	(15, '2026-12-24', 'P', 1),
 	(16, '2026-12-24', 'A', 1),
 	(17, '2026-12-24', 'P', 1),
@@ -4364,9 +5517,9 @@ INSERT INTO public.attendance VALUES
 	(60, '2026-12-24', 'P', 1),
 	(61, '2026-12-24', 'A', 1),
 	(62, '2026-12-24', 'A', 1),
-	(63, '2026-12-24', 'P', 1);
+	(63, '2026-12-24', 'P', 1),
+	(64, '2026-12-24', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(64, '2026-12-24', 'P', 1),
 	(65, '2026-12-24', 'P', 1),
 	(66, '2026-12-24', 'P', 1),
 	(67, '2026-12-24', 'P', 1),
@@ -4415,9 +5568,9 @@ INSERT INTO public.attendance VALUES
 	(20, '2026-12-23', 'P', 1),
 	(21, '2026-12-23', 'P', 1),
 	(22, '2026-12-23', 'A', 1),
-	(23, '2026-12-23', 'P', 1);
+	(23, '2026-12-23', 'P', 1),
+	(24, '2026-12-23', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(24, '2026-12-23', 'P', 1),
 	(25, '2026-12-23', 'P', 1),
 	(26, '2026-12-23', 'P', 1),
 	(27, '2026-12-23', 'P', 1),
@@ -4466,9 +5619,9 @@ INSERT INTO public.attendance VALUES
 	(70, '2026-12-23', 'P', 1),
 	(71, '2026-12-23', 'P', 1),
 	(72, '2026-12-23', 'P', 1),
-	(73, '2026-12-23', 'P', 1);
+	(73, '2026-12-23', 'P', 1),
+	(74, '2026-12-23', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(74, '2026-12-23', 'P', 1),
 	(75, '2026-12-23', 'P', 1),
 	(76, '2026-12-23', 'P', 1),
 	(77, '2026-12-23', 'A', 1),
@@ -4517,9 +5670,9 @@ INSERT INTO public.attendance VALUES
 	(30, '2026-12-22', 'A', 1),
 	(31, '2026-12-22', 'P', 1),
 	(32, '2026-12-22', 'P', 1),
-	(33, '2026-12-22', 'A', 1);
+	(33, '2026-12-22', 'A', 1),
+	(34, '2026-12-22', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(34, '2026-12-22', 'P', 1),
 	(35, '2026-12-22', 'P', 1),
 	(36, '2026-12-22', 'P', 1),
 	(37, '2026-12-22', 'P', 1),
@@ -4568,9 +5721,9 @@ INSERT INTO public.attendance VALUES
 	(80, '2026-12-22', 'P', 1),
 	(81, '2026-12-22', 'P', 1),
 	(82, '2026-12-22', 'P', 1),
-	(83, '2026-12-22', 'P', 1);
+	(83, '2026-12-22', 'P', 1),
+	(84, '2026-12-22', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(84, '2026-12-22', 'P', 1),
 	(85, '2026-12-22', 'P', 1),
 	(86, '2026-12-22', 'P', 1),
 	(87, '2026-12-22', 'P', 1),
@@ -4619,9 +5772,9 @@ INSERT INTO public.attendance VALUES
 	(40, '2026-12-21', 'P', 1),
 	(41, '2026-12-21', 'P', 1),
 	(42, '2026-12-21', 'P', 1),
-	(43, '2026-12-21', 'P', 1);
+	(43, '2026-12-21', 'P', 1),
+	(44, '2026-12-21', 'A', 1);
 INSERT INTO public.attendance VALUES
-	(44, '2026-12-21', 'A', 1),
 	(45, '2026-12-21', 'P', 1),
 	(46, '2026-12-21', 'P', 1),
 	(47, '2026-12-21', 'P', 1),
@@ -4670,9 +5823,9 @@ INSERT INTO public.attendance VALUES
 	(90, '2026-12-21', 'P', 1),
 	(1, '2026-12-19', 'P', 1),
 	(2, '2026-12-19', 'P', 1),
-	(3, '2026-12-19', 'P', 1);
+	(3, '2026-12-19', 'P', 1),
+	(4, '2026-12-19', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(4, '2026-12-19', 'P', 1),
 	(5, '2026-12-19', 'P', 1),
 	(6, '2026-12-19', 'P', 1),
 	(7, '2026-12-19', 'P', 1),
@@ -4721,9 +5874,9 @@ INSERT INTO public.attendance VALUES
 	(50, '2026-12-19', 'A', 1),
 	(51, '2026-12-19', 'P', 1),
 	(52, '2026-12-19', 'P', 1),
-	(53, '2026-12-19', 'P', 1);
+	(53, '2026-12-19', 'P', 1),
+	(54, '2026-12-19', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(54, '2026-12-19', 'P', 1),
 	(55, '2026-12-19', 'A', 1),
 	(56, '2026-12-19', 'P', 1),
 	(57, '2026-12-19', 'P', 1),
@@ -4772,9 +5925,9 @@ INSERT INTO public.attendance VALUES
 	(10, '2026-12-18', 'P', 1),
 	(11, '2026-12-18', 'P', 1),
 	(12, '2026-12-18', 'P', 1),
-	(13, '2026-12-18', 'P', 1);
+	(13, '2026-12-18', 'P', 1),
+	(14, '2026-12-18', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(14, '2026-12-18', 'P', 1),
 	(15, '2026-12-18', 'P', 1),
 	(16, '2026-12-18', 'P', 1),
 	(17, '2026-12-18', 'P', 1),
@@ -4823,9 +5976,9 @@ INSERT INTO public.attendance VALUES
 	(60, '2026-12-18', 'P', 1),
 	(61, '2026-12-18', 'P', 1),
 	(62, '2026-12-18', 'P', 1),
-	(63, '2026-12-18', 'A', 1);
+	(63, '2026-12-18', 'A', 1),
+	(64, '2026-12-18', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(64, '2026-12-18', 'P', 1),
 	(65, '2026-12-18', 'P', 1),
 	(66, '2026-12-18', 'A', 1),
 	(67, '2026-12-18', 'A', 1),
@@ -4874,9 +6027,9 @@ INSERT INTO public.attendance VALUES
 	(20, '2026-12-17', 'P', 1),
 	(21, '2026-12-17', 'P', 1),
 	(22, '2026-12-17', 'P', 1),
-	(23, '2026-12-17', 'P', 1);
+	(23, '2026-12-17', 'P', 1),
+	(24, '2026-12-17', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(24, '2026-12-17', 'P', 1),
 	(25, '2026-12-17', 'P', 1),
 	(26, '2026-12-17', 'P', 1),
 	(27, '2026-12-17', 'P', 1),
@@ -4925,9 +6078,9 @@ INSERT INTO public.attendance VALUES
 	(70, '2026-12-17', 'P', 1),
 	(71, '2026-12-17', 'P', 1),
 	(72, '2026-12-17', 'P', 1),
-	(73, '2026-12-17', 'P', 1);
+	(73, '2026-12-17', 'P', 1),
+	(74, '2026-12-17', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(74, '2026-12-17', 'P', 1),
 	(75, '2026-12-17', 'P', 1),
 	(76, '2026-12-17', 'P', 1),
 	(77, '2026-12-17', 'A', 1),
@@ -4976,9 +6129,9 @@ INSERT INTO public.attendance VALUES
 	(30, '2026-12-16', 'P', 1),
 	(31, '2026-12-16', 'P', 1),
 	(32, '2026-12-16', 'P', 1),
-	(33, '2026-12-16', 'A', 1);
+	(33, '2026-12-16', 'A', 1),
+	(34, '2026-12-16', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(34, '2026-12-16', 'P', 1),
 	(35, '2026-12-16', 'P', 1),
 	(36, '2026-12-16', 'P', 1),
 	(37, '2026-12-16', 'P', 1),
@@ -5027,9 +6180,9 @@ INSERT INTO public.attendance VALUES
 	(80, '2026-12-16', 'P', 1),
 	(81, '2026-12-16', 'P', 1),
 	(82, '2026-12-16', 'P', 1),
-	(83, '2026-12-16', 'P', 1);
+	(83, '2026-12-16', 'P', 1),
+	(84, '2026-12-16', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(84, '2026-12-16', 'P', 1),
 	(85, '2026-12-16', 'P', 1),
 	(86, '2026-12-16', 'P', 1),
 	(87, '2026-12-16', 'P', 1),
@@ -5078,9 +6231,9 @@ INSERT INTO public.attendance VALUES
 	(40, '2026-12-15', 'P', 1),
 	(41, '2026-12-15', 'P', 1),
 	(42, '2026-12-15', 'P', 1),
-	(43, '2026-12-15', 'P', 1);
+	(43, '2026-12-15', 'P', 1),
+	(44, '2026-12-15', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(44, '2026-12-15', 'P', 1),
 	(45, '2026-12-15', 'A', 1),
 	(46, '2026-12-15', 'P', 1),
 	(47, '2026-12-15', 'P', 1),
@@ -5129,9 +6282,9 @@ INSERT INTO public.attendance VALUES
 	(90, '2026-12-15', 'P', 1),
 	(1, '2026-12-14', 'P', 1),
 	(2, '2026-12-14', 'P', 1),
-	(3, '2026-12-14', 'P', 1);
+	(3, '2026-12-14', 'P', 1),
+	(4, '2026-12-14', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(4, '2026-12-14', 'P', 1),
 	(5, '2026-12-14', 'P', 1),
 	(6, '2026-12-14', 'P', 1),
 	(7, '2026-12-14', 'P', 1),
@@ -5180,9 +6333,9 @@ INSERT INTO public.attendance VALUES
 	(50, '2026-12-14', 'P', 1),
 	(51, '2026-12-14', 'P', 1),
 	(52, '2026-12-14', 'P', 1),
-	(53, '2026-12-14', 'P', 1);
+	(53, '2026-12-14', 'P', 1),
+	(54, '2026-12-14', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(54, '2026-12-14', 'P', 1),
 	(55, '2026-12-14', 'P', 1),
 	(56, '2026-12-14', 'P', 1),
 	(57, '2026-12-14', 'P', 1),
@@ -5231,9 +6384,9 @@ INSERT INTO public.attendance VALUES
 	(10, '2026-12-12', 'P', 1),
 	(11, '2026-12-12', 'A', 1),
 	(12, '2026-12-12', 'P', 1),
-	(13, '2026-12-12', 'P', 1);
+	(13, '2026-12-12', 'P', 1),
+	(14, '2026-12-12', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(14, '2026-12-12', 'P', 1),
 	(15, '2026-12-12', 'P', 1),
 	(16, '2026-12-12', 'P', 1),
 	(17, '2026-12-12', 'A', 1),
@@ -5282,9 +6435,9 @@ INSERT INTO public.attendance VALUES
 	(60, '2026-12-12', 'P', 1),
 	(61, '2026-12-12', 'P', 1),
 	(62, '2026-12-12', 'P', 1),
-	(63, '2026-12-12', 'P', 1);
+	(63, '2026-12-12', 'P', 1),
+	(64, '2026-12-12', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(64, '2026-12-12', 'P', 1),
 	(65, '2026-12-12', 'P', 1),
 	(66, '2026-12-12', 'A', 1),
 	(67, '2026-12-12', 'P', 1),
@@ -5333,9 +6486,9 @@ INSERT INTO public.attendance VALUES
 	(20, '2026-12-11', 'P', 1),
 	(21, '2026-12-11', 'P', 1),
 	(22, '2026-12-11', 'A', 1),
-	(23, '2026-12-11', 'P', 1);
+	(23, '2026-12-11', 'P', 1),
+	(24, '2026-12-11', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(24, '2026-12-11', 'P', 1),
 	(25, '2026-12-11', 'P', 1),
 	(26, '2026-12-11', 'P', 1),
 	(27, '2026-12-11', 'A', 1),
@@ -5384,9 +6537,9 @@ INSERT INTO public.attendance VALUES
 	(70, '2026-12-11', 'P', 1),
 	(71, '2026-12-11', 'P', 1),
 	(72, '2026-12-11', 'P', 1),
-	(73, '2026-12-11', 'P', 1);
+	(73, '2026-12-11', 'P', 1),
+	(74, '2026-12-11', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(74, '2026-12-11', 'P', 1),
 	(75, '2026-12-11', 'P', 1),
 	(76, '2026-12-11', 'A', 1),
 	(77, '2026-12-11', 'P', 1),
@@ -5435,9 +6588,9 @@ INSERT INTO public.attendance VALUES
 	(30, '2026-12-10', 'P', 1),
 	(31, '2026-12-10', 'A', 1),
 	(32, '2026-12-10', 'P', 1),
-	(33, '2026-12-10', 'A', 1);
+	(33, '2026-12-10', 'A', 1),
+	(34, '2026-12-10', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(34, '2026-12-10', 'P', 1),
 	(35, '2026-12-10', 'P', 1),
 	(36, '2026-12-10', 'P', 1),
 	(37, '2026-12-10', 'P', 1),
@@ -5486,9 +6639,9 @@ INSERT INTO public.attendance VALUES
 	(80, '2026-12-10', 'P', 1),
 	(81, '2026-12-10', 'P', 1),
 	(82, '2026-12-10', 'P', 1),
-	(83, '2026-12-10', 'P', 1);
+	(83, '2026-12-10', 'P', 1),
+	(84, '2026-12-10', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(84, '2026-12-10', 'P', 1),
 	(85, '2026-12-10', 'P', 1),
 	(86, '2026-12-10', 'P', 1),
 	(87, '2026-12-10', 'P', 1),
@@ -5537,9 +6690,9 @@ INSERT INTO public.attendance VALUES
 	(40, '2026-12-09', 'P', 1),
 	(41, '2026-12-09', 'P', 1),
 	(42, '2026-12-09', 'P', 1),
-	(43, '2026-12-09', 'P', 1);
+	(43, '2026-12-09', 'P', 1),
+	(44, '2026-12-09', 'A', 1);
 INSERT INTO public.attendance VALUES
-	(44, '2026-12-09', 'A', 1),
 	(45, '2026-12-09', 'P', 1),
 	(46, '2026-12-09', 'P', 1),
 	(47, '2026-12-09', 'P', 1),
@@ -5588,9 +6741,9 @@ INSERT INTO public.attendance VALUES
 	(90, '2026-12-09', 'P', 1),
 	(1, '2026-12-08', 'P', 1),
 	(2, '2026-12-08', 'P', 1),
-	(3, '2026-12-08', 'P', 1);
+	(3, '2026-12-08', 'P', 1),
+	(4, '2026-12-08', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(4, '2026-12-08', 'P', 1),
 	(5, '2026-12-08', 'P', 1),
 	(6, '2026-12-08', 'P', 1),
 	(7, '2026-12-08', 'P', 1),
@@ -5639,9 +6792,9 @@ INSERT INTO public.attendance VALUES
 	(50, '2026-12-08', 'P', 1),
 	(51, '2026-12-08', 'P', 1),
 	(52, '2026-12-08', 'P', 1),
-	(53, '2026-12-08', 'P', 1);
+	(53, '2026-12-08', 'P', 1),
+	(54, '2026-12-08', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(54, '2026-12-08', 'P', 1),
 	(55, '2026-12-08', 'P', 1),
 	(56, '2026-12-08', 'P', 1),
 	(57, '2026-12-08', 'P', 1),
@@ -5690,9 +6843,9 @@ INSERT INTO public.attendance VALUES
 	(10, '2026-12-07', 'P', 1),
 	(11, '2026-12-07', 'P', 1),
 	(12, '2026-12-07', 'P', 1),
-	(13, '2026-12-07', 'P', 1);
+	(13, '2026-12-07', 'P', 1),
+	(14, '2026-12-07', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(14, '2026-12-07', 'P', 1),
 	(15, '2026-12-07', 'P', 1),
 	(16, '2026-12-07', 'A', 1),
 	(17, '2026-12-07', 'P', 1),
@@ -5741,9 +6894,9 @@ INSERT INTO public.attendance VALUES
 	(60, '2026-12-07', 'P', 1),
 	(61, '2026-12-07', 'P', 1),
 	(62, '2026-12-07', 'P', 1),
-	(63, '2026-12-07', 'P', 1);
+	(63, '2026-12-07', 'P', 1),
+	(64, '2026-12-07', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(64, '2026-12-07', 'P', 1),
 	(65, '2026-12-07', 'P', 1),
 	(66, '2026-12-07', 'A', 1),
 	(67, '2026-12-07', 'P', 1),
@@ -5792,9 +6945,9 @@ INSERT INTO public.attendance VALUES
 	(20, '2026-12-05', 'P', 1),
 	(21, '2026-12-05', 'P', 1),
 	(22, '2026-12-05', 'P', 1),
-	(23, '2026-12-05', 'P', 1);
+	(23, '2026-12-05', 'P', 1),
+	(24, '2026-12-05', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(24, '2026-12-05', 'P', 1),
 	(25, '2026-12-05', 'P', 1),
 	(26, '2026-12-05', 'P', 1),
 	(27, '2026-12-05', 'P', 1),
@@ -5843,9 +6996,9 @@ INSERT INTO public.attendance VALUES
 	(70, '2026-12-05', 'P', 1),
 	(71, '2026-12-05', 'P', 1),
 	(72, '2026-12-05', 'A', 1),
-	(73, '2026-12-05', 'P', 1);
+	(73, '2026-12-05', 'P', 1),
+	(74, '2026-12-05', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(74, '2026-12-05', 'P', 1),
 	(75, '2026-12-05', 'P', 1),
 	(76, '2026-12-05', 'P', 1),
 	(77, '2026-12-05', 'P', 1),
@@ -5894,9 +7047,9 @@ INSERT INTO public.attendance VALUES
 	(30, '2026-12-04', 'P', 1),
 	(31, '2026-12-04', 'P', 1),
 	(32, '2026-12-04', 'P', 1),
-	(33, '2026-12-04', 'P', 1);
+	(33, '2026-12-04', 'P', 1),
+	(34, '2026-12-04', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(34, '2026-12-04', 'P', 1),
 	(35, '2026-12-04', 'P', 1),
 	(36, '2026-12-04', 'P', 1),
 	(37, '2026-12-04', 'P', 1),
@@ -5945,9 +7098,9 @@ INSERT INTO public.attendance VALUES
 	(80, '2026-12-04', 'P', 1),
 	(81, '2026-12-04', 'P', 1),
 	(82, '2026-12-04', 'P', 1),
-	(83, '2026-12-04', 'P', 1);
+	(83, '2026-12-04', 'P', 1),
+	(84, '2026-12-04', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(84, '2026-12-04', 'P', 1),
 	(85, '2026-12-04', 'P', 1),
 	(86, '2026-12-04', 'A', 1),
 	(87, '2026-12-04', 'A', 1),
@@ -5996,9 +7149,9 @@ INSERT INTO public.attendance VALUES
 	(40, '2026-12-03', 'P', 1),
 	(41, '2026-12-03', 'P', 1),
 	(42, '2026-12-03', 'P', 1),
-	(43, '2026-12-03', 'P', 1);
+	(43, '2026-12-03', 'P', 1),
+	(44, '2026-12-03', 'A', 1);
 INSERT INTO public.attendance VALUES
-	(44, '2026-12-03', 'A', 1),
 	(45, '2026-12-03', 'A', 1),
 	(46, '2026-12-03', 'A', 1),
 	(47, '2026-12-03', 'P', 1),
@@ -6047,9 +7200,9 @@ INSERT INTO public.attendance VALUES
 	(90, '2026-12-03', 'P', 1),
 	(1, '2026-12-02', 'P', 1),
 	(2, '2026-12-02', 'P', 1),
-	(3, '2026-12-02', 'P', 1);
+	(3, '2026-12-02', 'P', 1),
+	(4, '2026-12-02', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(4, '2026-12-02', 'P', 1),
 	(5, '2026-12-02', 'P', 1),
 	(6, '2026-12-02', 'P', 1),
 	(7, '2026-12-02', 'A', 1),
@@ -6098,9 +7251,9 @@ INSERT INTO public.attendance VALUES
 	(50, '2026-12-02', 'P', 1),
 	(51, '2026-12-02', 'P', 1),
 	(52, '2026-12-02', 'P', 1),
-	(53, '2026-12-02', 'P', 1);
+	(53, '2026-12-02', 'P', 1),
+	(54, '2026-12-02', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(54, '2026-12-02', 'P', 1),
 	(55, '2026-12-02', 'A', 1),
 	(56, '2026-12-02', 'P', 1),
 	(57, '2026-12-02', 'P', 1),
@@ -6149,9 +7302,9 @@ INSERT INTO public.attendance VALUES
 	(10, '2026-12-01', 'P', 1),
 	(11, '2026-12-01', 'A', 1),
 	(12, '2026-12-01', 'P', 1),
-	(13, '2026-12-01', 'P', 1);
+	(13, '2026-12-01', 'P', 1),
+	(14, '2026-12-01', 'A', 1);
 INSERT INTO public.attendance VALUES
-	(14, '2026-12-01', 'A', 1),
 	(15, '2026-12-01', 'P', 1),
 	(16, '2026-12-01', 'P', 1),
 	(17, '2026-12-01', 'P', 1),
@@ -6200,9 +7353,9 @@ INSERT INTO public.attendance VALUES
 	(60, '2026-12-01', 'P', 1),
 	(61, '2026-12-01', 'P', 1),
 	(62, '2026-12-01', 'P', 1),
-	(63, '2026-12-01', 'P', 1);
+	(63, '2026-12-01', 'P', 1),
+	(64, '2026-12-01', 'P', 1);
 INSERT INTO public.attendance VALUES
-	(64, '2026-12-01', 'P', 1),
 	(65, '2026-12-01', 'P', 1),
 	(66, '2026-12-01', 'P', 1),
 	(67, '2026-12-01', 'P', 1),
@@ -6251,9 +7404,9 @@ INSERT INTO public.attendance VALUES
 	(124, '2026-12-30', 'P', 3),
 	(125, '2026-12-30', 'P', 3),
 	(126, '2026-12-30', 'P', 3),
-	(127, '2026-12-30', 'P', 3);
+	(127, '2026-12-30', 'P', 3),
+	(128, '2026-12-30', 'P', 3);
 INSERT INTO public.attendance VALUES
-	(128, '2026-12-30', 'P', 3),
 	(129, '2026-12-30', 'P', 3),
 	(130, '2026-12-30', 'A', 3),
 	(131, '2026-12-30', 'P', 3),
@@ -6302,9 +7455,9 @@ INSERT INTO public.attendance VALUES
 	(138, '2026-12-29', 'P', 3),
 	(139, '2026-12-29', 'P', 3),
 	(140, '2026-12-29', 'P', 3),
-	(105, '2026-12-28', 'P', 3);
+	(105, '2026-12-28', 'P', 3),
+	(106, '2026-12-28', 'P', 3);
 INSERT INTO public.attendance VALUES
-	(106, '2026-12-28', 'P', 3),
 	(107, '2026-12-28', 'P', 3),
 	(108, '2026-12-28', 'P', 3),
 	(109, '2026-12-28', 'P', 3),
@@ -6353,9 +7506,9 @@ INSERT INTO public.attendance VALUES
 	(116, '2026-12-26', 'P', 3),
 	(117, '2026-12-26', 'P', 3),
 	(118, '2026-12-26', 'P', 3),
-	(119, '2026-12-26', 'P', 3);
+	(119, '2026-12-26', 'P', 3),
+	(120, '2026-12-26', 'P', 3);
 INSERT INTO public.attendance VALUES
-	(120, '2026-12-26', 'P', 3),
 	(121, '2026-12-26', 'P', 3),
 	(122, '2026-12-26', 'P', 3),
 	(123, '2026-12-26', 'P', 3),
@@ -6404,9 +7557,9 @@ INSERT INTO public.attendance VALUES
 	(130, '2026-12-25', 'P', 3),
 	(131, '2026-12-25', 'A', 3),
 	(132, '2026-12-25', 'A', 3),
-	(133, '2026-12-25', 'P', 3);
+	(133, '2026-12-25', 'P', 3),
+	(134, '2026-12-25', 'P', 3);
 INSERT INTO public.attendance VALUES
-	(134, '2026-12-25', 'P', 3),
 	(135, '2026-12-25', 'A', 3),
 	(136, '2026-12-25', 'P', 3),
 	(137, '2026-12-25', 'P', 3),
@@ -6455,9 +7608,9 @@ INSERT INTO public.attendance VALUES
 	(108, '2026-12-23', 'P', 3),
 	(109, '2026-12-23', 'P', 3),
 	(110, '2026-12-23', 'A', 3),
-	(111, '2026-12-23', 'P', 3);
+	(111, '2026-12-23', 'P', 3),
+	(112, '2026-12-23', 'P', 3);
 INSERT INTO public.attendance VALUES
-	(112, '2026-12-23', 'P', 3),
 	(113, '2026-12-23', 'P', 3),
 	(114, '2026-12-23', 'P', 3),
 	(115, '2026-12-23', 'P', 3),
@@ -6506,9 +7659,9 @@ INSERT INTO public.attendance VALUES
 	(122, '2026-12-22', 'P', 3),
 	(123, '2026-12-22', 'P', 3),
 	(124, '2026-12-22', 'P', 3),
-	(125, '2026-12-22', 'A', 3);
+	(125, '2026-12-22', 'A', 3),
+	(126, '2026-12-22', 'P', 3);
 INSERT INTO public.attendance VALUES
-	(126, '2026-12-22', 'P', 3),
 	(127, '2026-12-22', 'P', 3),
 	(128, '2026-12-22', 'P', 3),
 	(129, '2026-12-22', 'P', 3),
@@ -6557,9 +7710,9 @@ INSERT INTO public.attendance VALUES
 	(136, '2026-12-21', 'P', 3),
 	(137, '2026-12-21', 'P', 3),
 	(138, '2026-12-21', 'A', 3),
-	(139, '2026-12-21', 'P', 3);
+	(139, '2026-12-21', 'P', 3),
+	(140, '2026-12-21', 'P', 3);
 INSERT INTO public.attendance VALUES
-	(140, '2026-12-21', 'P', 3),
 	(105, '2026-12-19', 'P', 3),
 	(106, '2026-12-19', 'P', 3),
 	(107, '2026-12-19', 'P', 3),
@@ -6608,9 +7761,9 @@ INSERT INTO public.attendance VALUES
 	(114, '2026-12-18', 'P', 3),
 	(115, '2026-12-18', 'P', 3),
 	(116, '2026-12-18', 'P', 3),
-	(117, '2026-12-18', 'P', 3);
+	(117, '2026-12-18', 'P', 3),
+	(118, '2026-12-18', 'P', 3);
 INSERT INTO public.attendance VALUES
-	(118, '2026-12-18', 'P', 3),
 	(119, '2026-12-18', 'P', 3),
 	(120, '2026-12-18', 'P', 3),
 	(121, '2026-12-18', 'P', 3),
@@ -6659,9 +7812,9 @@ INSERT INTO public.attendance VALUES
 	(128, '2026-12-17', 'P', 3),
 	(129, '2026-12-17', 'A', 3),
 	(130, '2026-12-17', 'P', 3),
-	(131, '2026-12-17', 'P', 3);
+	(131, '2026-12-17', 'P', 3),
+	(132, '2026-12-17', 'P', 3);
 INSERT INTO public.attendance VALUES
-	(132, '2026-12-17', 'P', 3),
 	(133, '2026-12-17', 'P', 3),
 	(134, '2026-12-17', 'P', 3),
 	(135, '2026-12-17', 'P', 3),
@@ -6710,9 +7863,9 @@ INSERT INTO public.attendance VALUES
 	(106, '2026-12-15', 'P', 3),
 	(107, '2026-12-15', 'P', 3),
 	(108, '2026-12-15', 'P', 3),
-	(109, '2026-12-15', 'P', 3);
+	(109, '2026-12-15', 'P', 3),
+	(110, '2026-12-15', 'P', 3);
 INSERT INTO public.attendance VALUES
-	(110, '2026-12-15', 'P', 3),
 	(111, '2026-12-15', 'P', 3),
 	(112, '2026-12-15', 'P', 3),
 	(113, '2026-12-15', 'P', 3),
@@ -6761,9 +7914,9 @@ INSERT INTO public.attendance VALUES
 	(120, '2026-12-14', 'P', 3),
 	(121, '2026-12-14', 'P', 3),
 	(122, '2026-12-14', 'P', 3),
-	(123, '2026-12-14', 'P', 3);
+	(123, '2026-12-14', 'P', 3),
+	(124, '2026-12-14', 'P', 3);
 INSERT INTO public.attendance VALUES
-	(124, '2026-12-14', 'P', 3),
 	(125, '2026-12-14', 'P', 3),
 	(126, '2026-12-14', 'P', 3),
 	(127, '2026-12-14', 'P', 3),
@@ -6812,9 +7965,9 @@ INSERT INTO public.attendance VALUES
 	(134, '2026-12-12', 'P', 3),
 	(135, '2026-12-12', 'P', 3),
 	(136, '2026-12-12', 'P', 3),
-	(137, '2026-12-12', 'P', 3);
+	(137, '2026-12-12', 'P', 3),
+	(138, '2026-12-12', 'P', 3);
 INSERT INTO public.attendance VALUES
-	(138, '2026-12-12', 'P', 3),
 	(139, '2026-12-12', 'P', 3),
 	(140, '2026-12-12', 'P', 3),
 	(105, '2026-12-11', 'P', 3),
@@ -6863,9 +8016,9 @@ INSERT INTO public.attendance VALUES
 	(112, '2026-12-10', 'P', 3),
 	(113, '2026-12-10', 'P', 3),
 	(114, '2026-12-10', 'P', 3),
-	(115, '2026-12-10', 'P', 3);
+	(115, '2026-12-10', 'P', 3),
+	(116, '2026-12-10', 'P', 3);
 INSERT INTO public.attendance VALUES
-	(116, '2026-12-10', 'P', 3),
 	(117, '2026-12-10', 'P', 3),
 	(118, '2026-12-10', 'P', 3),
 	(119, '2026-12-10', 'P', 3),
@@ -6914,9 +8067,9 @@ INSERT INTO public.attendance VALUES
 	(126, '2026-12-09', 'P', 3),
 	(127, '2026-12-09', 'P', 3),
 	(128, '2026-12-09', 'P', 3),
-	(129, '2026-12-09', 'P', 3);
+	(129, '2026-12-09', 'P', 3),
+	(130, '2026-12-09', 'P', 3);
 INSERT INTO public.attendance VALUES
-	(130, '2026-12-09', 'P', 3),
 	(131, '2026-12-09', 'P', 3),
 	(132, '2026-12-09', 'A', 3),
 	(133, '2026-12-09', 'P', 3),
@@ -6965,9 +8118,9 @@ INSERT INTO public.attendance VALUES
 	(140, '2026-12-08', 'P', 3),
 	(105, '2026-12-07', 'P', 3),
 	(106, '2026-12-07', 'P', 3),
-	(107, '2026-12-07', 'P', 3);
+	(107, '2026-12-07', 'P', 3),
+	(108, '2026-12-07', 'P', 3);
 INSERT INTO public.attendance VALUES
-	(108, '2026-12-07', 'P', 3),
 	(109, '2026-12-07', 'P', 3),
 	(110, '2026-12-07', 'A', 3),
 	(111, '2026-12-07', 'P', 3),
@@ -7016,9 +8169,9 @@ INSERT INTO public.attendance VALUES
 	(118, '2026-12-05', 'P', 3),
 	(119, '2026-12-05', 'A', 3),
 	(120, '2026-12-05', 'P', 3),
-	(121, '2026-12-05', 'A', 3);
+	(121, '2026-12-05', 'A', 3),
+	(122, '2026-12-05', 'P', 3);
 INSERT INTO public.attendance VALUES
-	(122, '2026-12-05', 'P', 3),
 	(123, '2026-12-05', 'A', 3),
 	(124, '2026-12-05', 'P', 3),
 	(125, '2026-12-05', 'P', 3),
@@ -7067,9 +8220,9 @@ INSERT INTO public.attendance VALUES
 	(132, '2026-12-04', 'A', 3),
 	(133, '2026-12-04', 'P', 3),
 	(134, '2026-12-04', 'P', 3),
-	(135, '2026-12-04', 'P', 3);
+	(135, '2026-12-04', 'P', 3),
+	(136, '2026-12-04', 'P', 3);
 INSERT INTO public.attendance VALUES
-	(136, '2026-12-04', 'P', 3),
 	(137, '2026-12-04', 'P', 3),
 	(138, '2026-12-04', 'P', 3),
 	(139, '2026-12-04', 'P', 3),
@@ -7118,9 +8271,9 @@ INSERT INTO public.attendance VALUES
 	(110, '2026-12-02', 'A', 3),
 	(111, '2026-12-02', 'P', 3),
 	(112, '2026-12-02', 'P', 3),
-	(113, '2026-12-02', 'P', 3);
+	(113, '2026-12-02', 'P', 3),
+	(114, '2026-12-02', 'P', 3);
 INSERT INTO public.attendance VALUES
-	(114, '2026-12-02', 'P', 3),
 	(115, '2026-12-02', 'P', 3),
 	(116, '2026-12-02', 'P', 3),
 	(117, '2026-12-02', 'P', 3),
@@ -7169,9 +8322,9 @@ INSERT INTO public.attendance VALUES
 	(124, '2026-12-01', 'P', 3),
 	(125, '2026-12-01', 'P', 3),
 	(126, '2026-12-01', 'P', 3),
-	(127, '2026-12-01', 'P', 3);
+	(127, '2026-12-01', 'P', 3),
+	(128, '2026-12-01', 'P', 3);
 INSERT INTO public.attendance VALUES
-	(128, '2026-12-01', 'P', 3),
 	(129, '2026-12-01', 'P', 3),
 	(130, '2026-12-01', 'P', 3),
 	(131, '2026-12-01', 'P', 3),
@@ -7183,7 +8336,8 @@ INSERT INTO public.attendance VALUES
 	(137, '2026-12-01', 'P', 3),
 	(138, '2026-12-01', 'P', 3),
 	(139, '2026-12-01', 'P', 3),
-	(140, '2026-12-01', 'P', 3);
+	(140, '2026-12-01', 'P', 3),
+	(1, '2026-12-31', 'P', 1);
 
 
 --
@@ -7252,7 +8406,94 @@ INSERT INTO public.audit_log VALUES
 	(58, 1, 1, 'School Admin', 'admin', 'POST', '/api/rollover/apply', 409, '2026-12-31 13:14:01.309683-08'),
 	(59, 1, 1, 'School Admin', 'admin', 'POST', '/api/rollover/undo', 409, '2026-12-31 13:14:01.324954-08'),
 	(60, 1, 1, 'School Admin', 'admin', 'POST', '/api/rollover/undo', 200, '2026-12-31 13:14:01.341544-08'),
-	(61, 1, 1, 'School Admin', 'admin', 'POST', '/api/rollover/undo', 404, '2026-12-31 13:14:01.438273-08');
+	(61, 1, 1, 'School Admin', 'admin', 'POST', '/api/rollover/undo', 404, '2026-12-31 13:14:01.438273-08'),
+	(62, 1, 1, 'School Admin', 'admin', 'POST', '/api/alerts/preview', 200, '2026-12-31 13:18:24.096007-08'),
+	(63, 1, 1, 'School Admin', 'admin', 'POST', '/api/alerts/preview', 200, '2026-12-31 13:18:24.117421-08'),
+	(64, 1, 1, 'School Admin', 'admin', 'POST', '/api/alerts/preview', 400, '2026-12-31 13:18:24.127001-08'),
+	(65, 1, 1, 'School Admin', 'admin', 'POST', '/api/alerts/preview', 400, '2026-12-31 13:18:24.137534-08'),
+	(66, 1, 1, 'School Admin', 'admin', 'POST', '/api/alerts/preview', 400, '2026-12-31 13:18:24.147377-08'),
+	(67, 1, 1, 'School Admin', 'admin', 'PUT', '/api/alerts/templates/fee', 400, '2026-12-31 13:18:24.156285-08'),
+	(68, 1, 1, 'School Admin', 'admin', 'PUT', '/api/alerts/templates/zz', 404, '2026-12-31 13:18:24.166921-08'),
+	(69, 3, 9, 'Greenfield Admin', 'admin', 'POST', '/api/alerts/preview', 400, '2026-12-31 13:18:24.178054-08'),
+	(70, 1, 1, 'School Admin', 'admin', 'POST', '/api/alerts/send', 200, '2026-12-31 13:18:24.202094-08'),
+	(71, 1, 1, 'School Admin', 'admin', 'POST', '/api/alerts/absent-today', 200, '2026-12-31 13:18:24.214021-08'),
+	(72, 1, 1, 'School Admin', 'admin', 'POST', '/api/alerts/absent-today', 200, '2026-12-31 13:18:24.222877-08'),
+	(73, 1, 1, 'School Admin', 'admin', 'POST', '/api/alerts/preview', 200, '2026-12-31 13:18:35.317102-08'),
+	(74, 1, 1, 'School Admin', 'admin', 'POST', '/api/alerts/preview', 200, '2026-12-31 13:18:35.338231-08'),
+	(75, 1, 1, 'School Admin', 'admin', 'POST', '/api/alerts/preview', 400, '2026-12-31 13:18:35.347367-08'),
+	(76, 1, 1, 'School Admin', 'admin', 'POST', '/api/alerts/preview', 400, '2026-12-31 13:18:35.356694-08'),
+	(77, 1, 1, 'School Admin', 'admin', 'POST', '/api/alerts/preview', 400, '2026-12-31 13:18:35.365852-08'),
+	(78, 1, 1, 'School Admin', 'admin', 'PUT', '/api/alerts/templates/fee', 400, '2026-12-31 13:18:35.375049-08'),
+	(79, 1, 1, 'School Admin', 'admin', 'PUT', '/api/alerts/templates/zz', 404, '2026-12-31 13:18:35.384582-08'),
+	(80, 3, 9, 'Greenfield Admin', 'admin', 'POST', '/api/alerts/preview', 400, '2026-12-31 13:18:35.394066-08'),
+	(81, 1, 1, 'School Admin', 'admin', 'POST', '/api/alerts/send', 200, '2026-12-31 13:18:35.422407-08'),
+	(82, 1, 1, 'School Admin', 'admin', 'POST', '/api/alerts/absent-today', 200, '2026-12-31 13:18:35.432575-08'),
+	(83, 1, 1, 'School Admin', 'admin', 'POST', '/api/alerts/absent-today', 200, '2026-12-31 13:18:35.442065-08'),
+	(84, 1, 1, 'School Admin', 'admin', 'POST', '/api/alerts/preview', 200, '2026-12-31 13:18:44.493633-08'),
+	(85, 1, 1, 'School Admin', 'admin', 'POST', '/api/alerts/absent-today', 200, '2026-12-31 13:18:44.508356-08'),
+	(86, 1, 1, 'School Admin', 'admin', 'POST', '/api/alerts/absent-today', 200, '2026-12-31 13:18:44.518302-08'),
+	(87, 1, 1, 'School Admin', 'admin', 'POST', '/api/alerts/send', 200, '2026-12-31 13:18:44.528537-08'),
+	(88, 1, 1, 'School Admin', 'admin', 'POST', '/api/quiz', 200, '2026-12-31 13:18:55.12087-08'),
+	(89, 1, 1, 'School Admin', 'admin', 'POST', '/api/quiz', 200, '2026-12-31 13:18:55.138105-08'),
+	(90, 1, 1, 'School Admin', 'admin', 'POST', '/api/quiz', 200, '2026-12-31 13:18:55.153846-08'),
+	(91, 1, 1, 'School Admin', 'admin', 'POST', '/api/quiz', 400, '2026-12-31 13:18:55.166567-08'),
+	(92, 1, 1, 'School Admin', 'admin', 'POST', '/api/quiz', 400, '2026-12-31 13:18:55.177633-08'),
+	(93, 3, 9, 'Greenfield Admin', 'admin', 'POST', '/api/quiz', 400, '2026-12-31 13:18:55.188795-08'),
+	(94, 1, 3, 'Demo Parent', 'parent', 'POST', '/api/parent/children/1/quizzes/11/attempt', 403, '2026-12-31 13:19:00.94437-08'),
+	(95, 1, 3, 'Demo Parent', 'parent', 'POST', '/api/parent/children/1/quizzes/10/attempt', 403, '2026-12-31 13:19:00.957412-08'),
+	(96, 3, 12, 'Meena Verma', 'parent', 'POST', '/api/parent/children/1/quizzes/9/attempt', 404, '2026-12-31 13:19:00.979076-08'),
+	(97, 1, 3, 'Demo Parent', 'parent', 'POST', '/api/parent/children/1/quizzes/9/attempt', 400, '2026-12-31 13:19:00.99001-08'),
+	(98, 1, 3, 'Demo Parent', 'parent', 'POST', '/api/parent/children/1/quizzes/9/attempt', 400, '2026-12-31 13:19:01.000493-08'),
+	(99, 1, 3, 'Demo Parent', 'parent', 'POST', '/api/parent/children/1/quizzes/9/attempt', 200, '2026-12-31 13:19:01.013842-08'),
+	(100, 1, 3, 'Demo Parent', 'parent', 'POST', '/api/parent/children/1/quizzes/9/attempt', 409, '2026-12-31 13:19:01.024894-08');
+INSERT INTO public.audit_log VALUES
+	(101, 1, 3, 'Demo Parent', 'parent', 'POST', '/api/quiz', 403, '2026-12-31 13:19:01.064463-08'),
+	(102, 3, 9, 'Greenfield Admin', 'admin', 'DELETE', '/api/quiz/9', 404, '2026-12-31 13:19:01.095805-08'),
+	(103, 3, 9, 'Greenfield Admin', 'admin', 'PUT', '/api/staffhr/attendance', 400, '2026-12-31 13:19:04.484126-08'),
+	(104, 1, 1, 'School Admin', 'admin', 'PUT', '/api/staffhr/attendance', 400, '2026-12-31 13:19:04.493985-08'),
+	(105, 1, 1, 'School Admin', 'admin', 'PUT', '/api/staffhr/attendance', 400, '2026-12-31 13:19:04.504097-08'),
+	(106, 1, 1, 'School Admin', 'admin', 'PUT', '/api/staffhr/attendance', 400, '2026-12-31 13:19:04.51368-08'),
+	(107, 1, 1, 'School Admin', 'admin', 'PUT', '/api/staffhr/profile/1', 400, '2026-12-31 13:19:04.52263-08'),
+	(108, 1, 1, 'School Admin', 'admin', 'PUT', '/api/staffhr/appraisal/1', 400, '2026-12-31 13:19:04.53222-08'),
+	(109, 1, 1, 'School Admin', 'admin', 'POST', '/api/staffhr/increment/1', 400, '2026-12-31 13:19:04.541723-08'),
+	(110, 1, 1, 'School Admin', 'admin', 'POST', '/api/inventory/stock-out', 400, '2026-12-31 13:19:07.829662-08'),
+	(111, 3, 9, 'Greenfield Admin', 'admin', 'POST', '/api/inventory/stock-in', 404, '2026-12-31 13:19:07.839133-08'),
+	(112, 1, 1, 'School Admin', 'admin', 'POST', '/api/inventory/stock-in', 400, '2026-12-31 13:19:07.8509-08'),
+	(113, 1, 1, 'School Admin', 'admin', 'POST', '/api/inventory/stock-in', 400, '2026-12-31 13:19:07.862296-08'),
+	(114, 1, 1, 'School Admin', 'admin', 'POST', '/api/inventory/items', 400, '2026-12-31 13:19:07.874543-08'),
+	(115, 1, 1, 'School Admin', 'admin', 'POST', '/api/inventory/stock-in', 400, '2026-12-31 13:19:07.887275-08'),
+	(116, 1, 1, 'School Admin', 'admin', 'POST', '/api/inventory/stock-in', 200, '2026-12-31 13:19:07.899579-08'),
+	(117, 1, 1, 'School Admin', 'admin', 'POST', '/api/inventory/stock-out', 404, '2026-12-31 13:19:07.910784-08'),
+	(118, 1, 1, 'School Admin', 'admin', 'POST', '/api/inventory/stock-out', 200, '2026-12-31 13:19:07.922724-08'),
+	(119, 1, 1, 'School Admin', 'admin', 'POST', '/api/inventory/sales', 400, '2026-12-31 13:19:07.99017-08'),
+	(120, 1, 1, 'School Admin', 'admin', 'POST', '/api/inventory/sales', 404, '2026-12-31 13:19:08.003186-08'),
+	(121, 1, 1, 'School Admin', 'admin', 'POST', '/api/inventory/sales', 200, '2026-12-31 13:19:08.01665-08'),
+	(122, 3, 9, 'Greenfield Admin', 'admin', 'POST', '/api/inventory/sales', 404, '2026-12-31 13:19:08.028475-08'),
+	(123, 1, 1, 'School Admin', 'admin', 'POST', '/api/inventory/assets', 400, '2026-12-31 13:19:08.043369-08'),
+	(124, 1, 2, 'Class Teacher', 'teacher', 'POST', '/api/quiz', 200, '2026-12-31 13:19:08.105596-08'),
+	(125, 1, 2, 'Class Teacher', 'teacher', 'POST', '/api/quiz', 403, '2026-12-31 13:19:08.122128-08'),
+	(126, 1, 7, 'Maths Subject Teacher', 'teacher', 'POST', '/api/quiz', 200, '2026-12-31 13:19:08.133253-08'),
+	(127, 1, 7, 'Maths Subject Teacher', 'teacher', 'POST', '/api/quiz', 403, '2026-12-31 13:19:08.142748-08'),
+	(128, 3, 11, 'Imran Ali (subject teacher)', 'teacher', 'POST', '/api/quiz', 400, '2026-12-31 13:19:08.197844-08'),
+	(129, 1, 2, 'Class Teacher', 'teacher', 'DELETE', '/api/quiz/9', 403, '2026-12-31 13:19:08.299062-08'),
+	(130, 1, 1, 'School Admin', 'admin', 'PUT', '/api/staffhr/attendance', 200, '2026-12-31 13:19:17.042189-08'),
+	(131, 1, 1, 'School Admin', 'admin', 'POST', '/api/staffhr/increment/1', 200, '2026-12-31 13:19:17.080575-08'),
+	(132, 1, 1, 'School Admin', 'admin', 'PUT', '/api/staffhr/appraisal/1', 200, '2026-12-31 13:19:17.091329-08'),
+	(133, 1, 1, 'School Admin', 'admin', 'POST', '/api/gallery/albums', 200, '2026-12-31 13:19:29.55045-08'),
+	(134, 1, 1, 'School Admin', 'admin', 'PUT', '/api/gallery/albums/5/photos', 400, '2026-12-31 13:19:29.561939-08'),
+	(135, 1, 1, 'School Admin', 'admin', 'PUT', '/api/gallery/albums/5/photos', 413, '2026-12-31 13:19:29.574091-08'),
+	(136, 1, 1, 'School Admin', 'admin', 'PUT', '/api/gallery/albums/5/photos', 200, '2026-12-31 13:19:29.670915-08'),
+	(137, 1, 2, 'Class Teacher', 'teacher', 'DELETE', '/api/gallery/albums/5', 403, '2026-12-31 13:19:29.697491-08'),
+	(138, 1, 3, 'Demo Parent', 'parent', 'PUT', '/api/gallery/albums/5/photos', 403, '2026-12-31 13:19:29.722736-08'),
+	(139, 1, 1, 'School Admin', 'admin', 'DELETE', '/api/gallery/albums/5', 200, '2026-12-31 13:19:29.734991-08'),
+	(140, 1, 1, 'School Admin', 'admin', 'POST', '/api/circulars', 200, '2026-12-31 13:19:29.821438-08'),
+	(141, 1, 3, 'Demo Parent', 'parent', 'POST', '/api/parent/circulars/5/read', 200, '2026-12-31 13:19:29.835045-08'),
+	(142, 1, 3, 'Demo Parent', 'parent', 'POST', '/api/parent/circulars/5/read', 200, '2026-12-31 13:19:29.845658-08'),
+	(143, 1, 2, 'Class Teacher', 'teacher', 'POST', '/api/circulars', 403, '2026-12-31 13:19:29.910428-08'),
+	(144, 1, 1, 'School Admin', 'admin', 'DELETE', '/api/circulars/5', 200, '2026-12-31 13:19:29.921825-08'),
+	(145, 1, 1, 'School Admin', 'admin', 'POST', '/api/gallery/albums', 200, '2026-12-31 13:19:46.607213-08'),
+	(146, 1, 1, 'School Admin', 'admin', 'PUT', '/api/gallery/albums/6/photos', 200, '2026-12-31 13:19:46.625749-08'),
+	(147, 1, 1, 'School Admin', 'admin', 'DELETE', '/api/gallery/albums/6', 200, '2026-12-31 13:19:46.755895-08');
 
 
 --
@@ -7897,9 +9138,97 @@ INSERT INTO public.cards_rooms VALUES
 
 
 --
+-- Data for Name: cert_counters; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.cert_counters VALUES
+	(1, 'bonafide', 2),
+	(1, 'character', 1),
+	(1, 'feepaid', 1),
+	(1, 'merit', 1),
+	(1, 'birthdate', 1),
+	(3, 'bonafide', 2),
+	(3, 'character', 1),
+	(3, 'feepaid', 1),
+	(3, 'merit', 1),
+	(3, 'birthdate', 1);
+
+
+--
+-- Data for Name: cert_register; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.cert_register VALUES
+	(1, 1, 'bonafide', 1, 'BON/2026/0001', 1, 'Ritika Kulkarni', 'Pre-KG', 'Bonafide Certificate', 'This is to certify that Ritika Kulkarni, son/daughter of Madhu Kulkarni, bearing admission number S1001, is a bonafide student of this school studying in Pre-KG during the session 2026-27. This certificate is issued on request for whatever purpose it may serve.', 'For passport', '2026-12-22', 'Admin', 0),
+	(2, 1, 'bonafide', 2, 'BON/2026/0002', 2, 'Nitin Pandey', 'Pre-KG', 'Bonafide Certificate', 'This is to certify that Nitin Pandey, son/daughter of Gaurav Pandey, bearing admission number S1002, is a bonafide student of this school studying in Pre-KG during the session 2026-27. This certificate is issued on request for whatever purpose it may serve.', 'For bank account', '2026-12-13', 'Office clerk', 1),
+	(3, 1, 'character', 1, 'CHR/2026/0001', 3, 'Ahana Saxena', 'Pre-KG', 'Character Certificate', 'This is to certify that Ahana Saxena, son/daughter of Harish Saxena, admission number S1003, a student of Pre-KG in this school, bears a good moral character. His/her conduct during the session 2026-27 has been satisfactory.', 'For scholarship form', '2026-12-04', 'Admin', 0),
+	(4, 1, 'feepaid', 1, 'FEE/2026/0001', 4, 'Mahi Bhatt', 'Pre-KG', 'Fee Paid Certificate', 'This is to certify that all school fees of Mahi Bhatt, son/daughter of Naveen Bhatt, admission number S1004, studying in Pre-KG, have been paid up to date for the session 2026-27.', '', '2026-11-25', 'Office clerk', 0),
+	(5, 1, 'merit', 1, 'MRT/2026/0001', 5, 'Daksh Rao', 'Pre-KG', 'Sports and Merit Certificate', 'This certificate is awarded to Daksh Rao, son/daughter of Ramesh Rao, of Pre-KG, admission number S1005, in recognition of outstanding achievement and sincere effort during the session 2026-27.', 'Annual sports day', '2026-11-16', 'Admin', 0),
+	(6, 1, 'birthdate', 1, 'DOB/2026/0001', 6, 'Nitin Rao', 'Pre-KG', 'Date of Birth Certificate', 'This is to certify that, according to the school admission register, the date of birth of Nitin Rao, son/daughter of Gaurav Rao, admission number S1006, studying in Pre-KG, is 26-09-2012.', 'For board form', '2026-11-07', 'Office clerk', 0),
+	(7, 3, 'bonafide', 1, 'BON/2026/0001', 105, 'Myra Pillai', 'Nursery', 'Bonafide Certificate', 'This is to certify that Myra Pillai, son/daughter of Anil Pillai, bearing admission number G1001, is a bonafide student of this school studying in Nursery during the session 2026-27. This certificate is issued on request for whatever purpose it may serve.', 'For passport', '2026-12-22', 'Admin', 0),
+	(8, 3, 'bonafide', 2, 'BON/2026/0002', 106, 'Diya Singh', 'Nursery', 'Bonafide Certificate', 'This is to certify that Diya Singh, son/daughter of Sunil Singh, bearing admission number G1002, is a bonafide student of this school studying in Nursery during the session 2026-27. This certificate is issued on request for whatever purpose it may serve.', 'For bank account', '2026-12-13', 'Office clerk', 1),
+	(9, 3, 'character', 1, 'CHR/2026/0001', 107, 'Tara Bose', 'Nursery', 'Character Certificate', 'This is to certify that Tara Bose, son/daughter of Meena Bose, admission number G1003, a student of Nursery in this school, bears a good moral character. His/her conduct during the session 2026-27 has been satisfactory.', 'For scholarship form', '2026-12-04', 'Admin', 0),
+	(10, 3, 'feepaid', 1, 'FEE/2026/0001', 108, 'Tara Pillai', 'Nursery', 'Fee Paid Certificate', 'This is to certify that all school fees of Tara Pillai, son/daughter of Rita Pillai, admission number G1004, studying in Nursery, have been paid up to date for the session 2026-27.', '', '2026-11-25', 'Office clerk', 0),
+	(11, 3, 'merit', 1, 'MRT/2026/0001', 109, 'Yash Naidu', 'Nursery', 'Sports and Merit Certificate', 'This certificate is awarded to Yash Naidu, son/daughter of Rita Naidu, of Nursery, admission number G1005, in recognition of outstanding achievement and sincere effort during the session 2026-27.', 'Annual sports day', '2026-11-16', 'Admin', 0),
+	(12, 3, 'birthdate', 1, 'DOB/2026/0001', 110, 'Pari Pillai', 'Nursery', 'Date of Birth Certificate', 'This is to certify that, according to the school admission register, the date of birth of Pari Pillai, son/daughter of Vijay Pillai, admission number G1006, studying in Nursery, is 15-02-2023.', 'For board form', '2026-11-07', 'Office clerk', 0);
+
+
+--
+-- Data for Name: cert_templates; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.cert_templates VALUES
+	(1, 1, 'bonafide', 'Bonafide Certificate', 'This is to certify that {name}, son/daughter of {father}, bearing admission number {admno}, is a bonafide student of this school studying in {class} during the session {year}. This certificate is issued on request for whatever purpose it may serve.'),
+	(2, 1, 'character', 'Character Certificate', 'This is to certify that {name}, son/daughter of {father}, admission number {admno}, a student of {class} in this school, bears a good moral character. His/her conduct during the session {year} has been satisfactory.'),
+	(3, 1, 'transfer', 'Transfer Certificate', 'This is to certify that {name}, son/daughter of {father}, admission number {admno}, date of birth {dob}, last studied in {class} in this school during the session {year}. All dues have been cleared and he/she is permitted to take admission elsewhere.'),
+	(4, 1, 'feepaid', 'Fee Paid Certificate', 'This is to certify that all school fees of {name}, son/daughter of {father}, admission number {admno}, studying in {class}, have been paid up to date for the session {year}.'),
+	(5, 1, 'birthdate', 'Date of Birth Certificate', 'This is to certify that, according to the school admission register, the date of birth of {name}, son/daughter of {father}, admission number {admno}, studying in {class}, is {dob}.'),
+	(6, 1, 'merit', 'Sports and Merit Certificate', 'This certificate is awarded to {name}, son/daughter of {father}, of {class}, admission number {admno}, in recognition of outstanding achievement and sincere effort during the session {year}.'),
+	(7, 3, 'bonafide', 'Bonafide Certificate', 'This is to certify that {name}, son/daughter of {father}, bearing admission number {admno}, is a bonafide student of this school studying in {class} during the session {year}. This certificate is issued on request for whatever purpose it may serve.'),
+	(8, 3, 'character', 'Character Certificate', 'This is to certify that {name}, son/daughter of {father}, admission number {admno}, a student of {class} in this school, bears a good moral character. His/her conduct during the session {year} has been satisfactory.'),
+	(9, 3, 'transfer', 'Transfer Certificate', 'This is to certify that {name}, son/daughter of {father}, admission number {admno}, date of birth {dob}, last studied in {class} in this school during the session {year}. All dues have been cleared and he/she is permitted to take admission elsewhere.'),
+	(10, 3, 'feepaid', 'Fee Paid Certificate', 'This is to certify that all school fees of {name}, son/daughter of {father}, admission number {admno}, studying in {class}, have been paid up to date for the session {year}.'),
+	(11, 3, 'birthdate', 'Date of Birth Certificate', 'This is to certify that, according to the school admission register, the date of birth of {name}, son/daughter of {father}, admission number {admno}, studying in {class}, is {dob}.'),
+	(12, 3, 'merit', 'Sports and Merit Certificate', 'This certificate is awarded to {name}, son/daughter of {father}, of {class}, admission number {admno}, in recognition of outstanding achievement and sincere effort during the session {year}.');
+
+
+--
 -- Data for Name: certificates; Type: TABLE DATA; Schema: public; Owner: -
 --
 
+
+
+--
+-- Data for Name: circular_reads; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: circulars; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.circulars VALUES
+	(1, 1, 'Winter break and school timings', 'Dear Parents,
+
+The school will remain closed from 28 December to 3 January for the winter break. Classes resume on Monday, 4 January at the usual time.
+
+Principal', '2026-12-31', NULL, NULL, '2026-12-31 13:18:59.367023-08'),
+	(2, 1, 'Annual Day rehearsal', 'Dear Parents,
+
+Children taking part in the Annual Day programme must stay back until 3:30 pm for rehearsals this week. Please arrange pick-up accordingly.
+
+Principal', '2026-12-31', 1, NULL, '2026-12-31 13:18:59.367556-08'),
+	(3, 3, 'Winter break and school timings', 'Dear Parents,
+
+The school will remain closed from 28 December to 3 January for the winter break. Classes resume on Monday, 4 January at the usual time.
+
+Principal', '2026-12-31', NULL, NULL, '2026-12-31 13:18:59.370896-08'),
+	(4, 3, 'Annual Day rehearsal', 'Dear Parents,
+
+Children taking part in the Annual Day programme must stay back until 3:30 pm for rehearsals this week. Please arrange pick-up accordingly.
+
+Principal', '2026-12-31', 21, NULL, '2026-12-31 13:18:59.371057-08');
 
 
 --
@@ -8839,6 +10168,33 @@ INSERT INTO public.drivers VALUES
 
 
 --
+-- Data for Name: enquiries; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.enquiries VALUES
+	(1, 1, 'Aarav Sharma', 'Rajesh Sharma', '00000 21001', NULL, NULL, 'Nursery', 'Website', 'new', '2027-01-02', 'Asked about fee structure.', NULL, '2026-12-22 13:18:22.185442-08', '2026-12-31 13:18:22.185442-08'),
+	(2, 1, 'Diya Patel', 'Hetal Patel', '00000 21002', NULL, NULL, 'Class 1', 'Walk-in', 'contacted', '2026-12-28', 'Called once, will visit next week.', NULL, '2026-12-23 13:18:22.186122-08', '2026-12-31 13:18:22.186122-08'),
+	(3, 1, 'Vihaan Reddy', 'Srinivas Reddy', '00000 21003', NULL, NULL, 'Class 3', 'Referral', 'visit', '2027-01-01', 'Campus visit booked Saturday.', NULL, '2026-12-24 13:18:22.186439-08', '2026-12-31 13:18:22.186439-08'),
+	(4, 1, 'Ananya Iyer', 'Lakshmi Iyer', '00000 21004', NULL, NULL, 'Class 2', 'Phone', 'applied', '2027-01-05', 'Form submitted, documents pending.', NULL, '2026-12-25 13:18:22.186696-08', '2026-12-31 13:18:22.186696-08'),
+	(5, 1, 'Kabir Singh', 'Gurpreet Singh', '00000 21005', NULL, NULL, 'Class 5', 'Walk-in', 'admitted', NULL, 'Admitted. Fees paid.', NULL, '2026-12-26 13:18:22.186931-08', '2026-12-31 13:18:22.186931-08'),
+	(6, 1, 'Ishita Banerjee', 'Soumya Banerjee', '00000 21006', NULL, NULL, 'Class 4', 'Social media', 'lost', NULL, 'Chose a school nearer home.', NULL, '2026-12-27 13:18:22.187139-08', '2026-12-31 13:18:22.187139-08'),
+	(7, 1, 'Reyansh Gupta', 'Neeta Gupta', '00000 21007', NULL, NULL, 'Class 1', 'Newspaper', 'contacted', '2026-12-24', 'Wants sibling concession.', NULL, '2026-12-28 13:18:22.187542-08', '2026-12-31 13:18:22.187542-08'),
+	(8, 1, 'Saanvi Nair', 'Anil Nair', '00000 21008', NULL, NULL, 'Nursery', 'Website', 'new', '2026-12-30', 'Enquiry from website form.', NULL, '2026-12-29 13:18:22.187874-08', '2026-12-31 13:18:22.187874-08'),
+	(9, 1, 'Arjun Mishra', 'Pradeep Mishra', '00000 21009', NULL, NULL, 'Class 6', 'Referral', 'visit', '2026-12-29', 'Parents travelling, reschedule visit.', NULL, '2026-12-30 13:18:22.18811-08', '2026-12-31 13:18:22.18811-08'),
+	(10, 1, 'Myra Kulkarni', 'Sneha Kulkarni', '00000 21010', NULL, NULL, 'LKG', 'Phone', 'new', '2026-12-31', 'Asked about transport.', NULL, '2026-12-31 13:18:22.188285-08', '2026-12-31 13:18:22.188285-08'),
+	(11, 3, 'Aarav Sharma', 'Rajesh Sharma', '00000 21001', NULL, NULL, 'Nursery', 'Website', 'new', '2027-01-02', 'Asked about fee structure.', NULL, '2026-12-22 13:18:22.18875-08', '2026-12-31 13:18:22.18875-08'),
+	(12, 3, 'Diya Patel', 'Hetal Patel', '00000 21002', NULL, NULL, 'Class 1', 'Walk-in', 'contacted', '2026-12-28', 'Called once, will visit next week.', NULL, '2026-12-23 13:18:22.188912-08', '2026-12-31 13:18:22.188912-08'),
+	(13, 3, 'Vihaan Reddy', 'Srinivas Reddy', '00000 21003', NULL, NULL, 'Class 3', 'Referral', 'visit', '2027-01-01', 'Campus visit booked Saturday.', NULL, '2026-12-24 13:18:22.189049-08', '2026-12-31 13:18:22.189049-08'),
+	(14, 3, 'Ananya Iyer', 'Lakshmi Iyer', '00000 21004', NULL, NULL, 'Class 2', 'Phone', 'applied', '2027-01-05', 'Form submitted, documents pending.', NULL, '2026-12-25 13:18:22.189274-08', '2026-12-31 13:18:22.189274-08'),
+	(15, 3, 'Kabir Singh', 'Gurpreet Singh', '00000 21005', NULL, NULL, 'Class 5', 'Walk-in', 'admitted', NULL, 'Admitted. Fees paid.', NULL, '2026-12-26 13:18:22.189445-08', '2026-12-31 13:18:22.189445-08'),
+	(16, 3, 'Ishita Banerjee', 'Soumya Banerjee', '00000 21006', NULL, NULL, 'Class 4', 'Social media', 'lost', NULL, 'Chose a school nearer home.', NULL, '2026-12-27 13:18:22.189595-08', '2026-12-31 13:18:22.189595-08'),
+	(17, 3, 'Reyansh Gupta', 'Neeta Gupta', '00000 21007', NULL, NULL, 'Class 1', 'Newspaper', 'contacted', '2026-12-24', 'Wants sibling concession.', NULL, '2026-12-28 13:18:22.189744-08', '2026-12-31 13:18:22.189744-08'),
+	(18, 3, 'Saanvi Nair', 'Anil Nair', '00000 21008', NULL, NULL, 'Nursery', 'Website', 'new', '2026-12-30', 'Enquiry from website form.', NULL, '2026-12-29 13:18:22.189951-08', '2026-12-31 13:18:22.189951-08'),
+	(19, 3, 'Arjun Mishra', 'Pradeep Mishra', '00000 21009', NULL, NULL, 'Class 6', 'Referral', 'visit', '2026-12-29', 'Parents travelling, reschedule visit.', NULL, '2026-12-30 13:18:22.190124-08', '2026-12-31 13:18:22.190124-08'),
+	(20, 3, 'Myra Kulkarni', 'Sneha Kulkarni', '00000 21010', NULL, NULL, 'LKG', 'Phone', 'new', '2026-12-31', 'Asked about transport.', NULL, '2026-12-31 13:18:22.190252-08', '2026-12-31 13:18:22.190252-08');
+
+
+--
 -- Data for Name: events; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -8969,6 +10325,34 @@ INSERT INTO public.fee_heads VALUES
 INSERT INTO public.fine_rules VALUES
 	(1, true, 5, 'per_day', 5, 100),
 	(3, true, 5, 'per_day', 5, 100);
+
+
+--
+-- Data for Name: gallery_albums; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.gallery_albums VALUES
+	(1, 1, 'Annual Sports Day', '2026-12-05', NULL, NULL, '2026-12-31 13:18:59.361288-08'),
+	(2, 1, 'Class Art Exhibition', '2026-12-12', 1, NULL, '2026-12-31 13:18:59.365095-08'),
+	(3, 3, 'Annual Sports Day', '2026-12-05', NULL, NULL, '2026-12-31 13:18:59.368132-08'),
+	(4, 3, 'Class Art Exhibition', '2026-12-12', 21, NULL, '2026-12-31 13:18:59.369832-08');
+
+
+--
+-- Data for Name: gallery_photos; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.gallery_photos VALUES
+	(1, 1, 1, 'Race start', 'image/png', 6442, '\x89504e470d0a1a0a0000000d49484452000000400000003008020000002e29eb48000018f149444154789c0dce816642010040d14c6692cc64263393994966662673cdcc24c93c2b4f2522222222222222222222222222222222222222222295cc6492249999c976bee048c602538199c0bbc087c05ce0536021b0145809ac0536025b812f816f811f815f819d8044604f402ab02f70202013900b28040e058e049402c70227022a81538133817301b5c085c0a5c0958046402b702d7023702b7027702fa013781040e051e049e059e045402f6010300a98045e05048137018b80286015b0ff4fc666a6666666decd7c98999bf934b330b334b332b336b331b335f365e6dbcc8f995f333b3312337b66a466f6cd1c989199919b5198393473644669e6d8cc8919959953336766cecda8cd5c98b93473654663466be6dacc8d995b337766eecde8cc3c98c1cca3992733cf665ecce8cd18cc18cd98ccbc9a11ccbc99b19811cd58cdd8ff276391a9c84ce45de443642ef229b210598aac44d6221b91adc897c8b7c88fc8afc84e4422b2272215d91739109189c8451422872247224a916391131195c8a9c899c8b9885ae442e452e44a4423a215b916b911b915b913b917d1893c8820f228f224f22cf222a217318818454c22af2282c89b88454414b18ad8ff27631b531b331bef363e6ccc6d7cda58d858da58d958dbd8d8d8daf8b2f16de3c7c6af8d9d0d898d3d1b521bfb360e6cc86cc86d286c1cda38b2a1b4716ce3c486cac6a98d331be736d4362e6c5cdab8b2a1b1a1b5716de3c6c6ad8d3b1bf73674361e6c60e3d1c6938d671b2f36f4360c368c364c365e6d0836de6c586c8836ac36ecff93b183a983998377071f0ee60e3e1d2c1c2c1dac1cac1d6c1c6c1d7c39f876f0e3e0d7c1ce81c4c19e03a9837d07070e640ee40e140e0e1d1c39503a387670e240e5e0d4c1998373076a07170e2e1d5c39d038d03ab87670e3e0d6c19d837b073a070f0e70f0e8e0c9c1b38317077a07060746072607af0e04076f0e2c0e44075607f6ffc9d8c9d4c9ccc9bb930f2773279f4e164e964e564ed64e364eb64ebe9c7c3bf971f2eb64e744e264cf89d4c9be930327322772270a27874e8e9c289d1c3b3971a27272eae4ccc9b913b5930b27974eae9c689c689d5c3bb97172ebe4cec9bd139d930727387974f2e4e4d9c98b13bd138313a31393935727829337271627a213ab13fbff64ec62ea62e6e2ddc5878bb98b4f170b174b172b176b171b175b175f2ebe5dfcb8f875b1732171b1e742ea62dfc5810b990bb90b858b4317472e942e8e5d9cb850b9387571e6e2dc85dac5858b4b17572e342eb42eae5ddcb8b87571e7e2de85cec5830b5c3cba7872f1ece2c585de85c185d185c9c5ab0bc1c59b0b8b0bd185d585fd7f327633753373f3eee6c3cddccda79b859ba59b959bb59b8d9bad9b2f37df6e7edcfcbad9b991b8d9732375b3efe6c08dcc8ddc8dc2cda19b23374a37c76e4edca8dc9cba397373ee46ede6c2cda59b2b371a375a37d76e6edcdcbab97373ef46e7e6c10d6e1edd3cb97976f3e246efc6e0c6e8c6e4e6d58de0e6cd8dc58de8c6eac6fe3f197b987a987978f7f0e161eee1d3c3c2c3d2c3cac3dac3c6c3d6c397876f0f3f1e7e3dec3c483cec79907ad8f770e041e641ee41e1e1d0c39107a587630f271e541e4e3d9c7938f7a0f670e1e1d2c395078d07ad876b0f371e6e3ddc79b8f7a0f3f0e0010f8f1e9e3c3c7b78f1a0f760f060f460f2f0ea41f0f0e6c1e241f460f560ff9f8cbd4cbdccbcbc7bf9f032f7f2e965e165e965e565ed65e365ebe5cbcbb7971f2fbf5e765e245ef6bc48bdec7b39f022f322f7a2f072e8e5c88bd2cbb197132f2a2fa75ecebc9c7b517bb9f072e9e5ca8bc68bd6cbb5971b2fb75eeebcdc7bd17979f08297472f4f5e9ebdbc78d17b3178317a317979f5227879f362f1227ab17ab1ff4fc63ea63e663ede7d7cf898fbf8f4b1f0b1f4b1f2b1f6b1f1b1f5f1e5e3dbc78f8f5f1f3b1f121f7b3ea43ef67d1cf890f990fb50f838f471e443e9e3d8c7890f958f531f673ece7da87d5cf8b8f471e543e343ebe3dac78d8f5b1f773eee7de87c3cf8c0c7a38f271fcf3e5e7ce87d187c187d987cbcfa107cbcf9b0f8107d587dd8ff27633f533f333fef7e3efcccfd7cfa59f859fa59f959fbd9f8d9faf9f2f3ede7c7cfaf9f9d1f899f3d3f523ffb7e0efcc8fcc8fd28fc1cfa39f2a3f473ece7c48fcacfa99f333fe77ed47e2efc5cfab9f2a3f1a3f573ede7c6cfad9f3b3ff77e747e1efce0e7d1cf939f673f2f7ef47e0c7e8c7e4c7e5efd087edefc58fc887eac7eecff93718069805980f7001f01e6013e032c022c03ac02ac036c026c037c05f80ef013e037c02e8024c05e006980fd0007016401e40114010e031c055006380e70124015e034c05980f300ea0017012e035c05d004d006b80e7013e036c05d80fb00ba000f0108f018e029c073809700fa008600c600a600af0184006f012c01c400d600f6ffc938c834c82cc87b908f20f3209f41164196415641d6413641b641be827c07f909f21b64174412642f8834c87e908320b220f2208a2087418e8228831c073909a20a721ae42cc8791075908b209741ae82688268835c07b909721be42ec87d105d90872004790cf214e439c84b107d10431063105390d7204290b720962062106b10fbff641c621a6216e23dc447887988cf108b10cb10ab10eb109b10db105f21be43fc84f80db10b2109b117421a623fc44108590879084588c310472194218e439c845085380d7116e23c843ac44588cb1057213421b421ae43dc84b80d7117e23e842ec44308423c86780af11ce225843e842184318429c46b0821c45b084b0831843584fd7f320e330d330bf31ee623cc3ccc679845986598559875984d986d98af30df617ec2fc86d9859184d90b230db31fe6208c2c8c3c8c22cc6198a330ca30c7614ec2a8c29c86390b731e461de622cc6598ab309a30da30d7616ec2dc86b90b731f4617e6210c611ec33c85790ef312461fc610c618c614e6358c10e62d8c258c18c61ac6fe3f194798469845788ff011611ee133c222c232c22ac23ac226c236c25784ef083f117e23ec224822ec459046d88f70104116411e4111e130c251046584e308271154114e239c45388fa08e7011e132c255044d046d84eb0837116e23dc45b88fa08bf01081088f119e223c477889a08f6088608c608af01a4188f016c112418c608d60ff9f8ca34ca3cca2bc47f988328ff219651165196515651d6513651be52bca77949f28bf5176512451f6a248a3ec473988228b228fa2887218e5288a32ca71949328aa28a751cea29c475147b9887219e52a8a268a36ca75949b28b751eea2dc47d14579884294c7284f519ea3bc44d147314431463145798d2244798b62892246b146b1ff4fc631a6316631de637cc498c7f88cb188b18cb18ab18eb189b18df115e33bc64f8cdf18bb1892187b31a431f6631cc490c590c750c4388c71144319e338c6490c558cd3186731ce63a8635cc4b88c71154313431be33ac64d8cdb187731ee63e8623cc420c6638ca718cf315e62e863186218639862bcc61062bcc5b0c410635863d8ff27e338d338b338ef713ee2cce37cc659c459c659c559c7d9c4d9c6f98af31de727ce6f9c5d1c499cbd38d238fb710ee2c8e2c8e328e21cc6398aa38c731ce7248e2ace699cb338e771d4712ee25cc6b98aa389a38d731de726ce6d9cbb38f77174711ee210e731ce539ce7382f71f4710c718c714c715ee30871dee258e28871ac71ecff93718269825982f7041f09e6093e132c122c13ac12ac136c126c137c25f84ef093e037c12e8124c15e026982fd0407096409e40914090e131c255026384e70924095e034c15982f304ea0417092e135c25d024d026b84e7093e036c15d82fb04ba040f0948f098e029c173829704fa048604c604a604af0984046f092c09c404d604f6ffc938c934c92cc97b928f24f3249f49164996495649d6493649b649be927c27f949f29b64974492642f8934c97e928324b224f2248a2487498e9228931c273949a24a729ae42cc9791275928b249749ae92689268935c27b949729be42ec97d125d92872424794cf294e439c94b127d12431263125392d7244292b724962462126b12fbff649c629a6296e23dc5478a798acf148b14cb14ab14eb149b14db145f29be53fca4f84db14b2149b197429a623fc5410a590a790a458ac314472994298e539ca450a5384d7196e23c853ac5458acb1457293429b429ae53dca4b84d7197e23e852ec5430a523ca6784af19ce225853e852185318529c56b0a21c55b0a4b0a31853585fd7f324e334d334bf39ee623cd3ccd679a459a659a559a759a4d9a6d9aaf34df697ed2fca6d9a591a4d94b234db39fe6208d2c8d3c8d22cd619aa334ca34c7694ed2a8d29ca6394b739e469de622cd659aab349a34da34d7696ed2dca6b94b739f4697e6210d691ed33ca5794ef392469fc690c698c694e6358d90e62d8d258d98c69ac6fe3f19679866986578cff091619ee133c322c332c32ac33ac326c336c35786ef0c3f197e33ec324832ec659066d8cf70904196419e4191e130c351066586e30c271954194e339c6538cfa0ce7091e132c355064d066d86eb0c37196e33dc65b8cfa0cbf090810c8f199e323c6778c9a0cf60c860cc60caf09a41c8f096c19241cc60cd60ff9f8cb34cb3ccb2bc67f9c832cff299659165996595659d6593659be52bcb77969f2cbf5976592459f6b248b3ec6739c822cb22cfa2c87298e5288b32cb7196932caa2ca759ceb29c675167b9c87299e52a8b268b36cb75969b2cb759eeb2dc67d16579c84296c72c4f599eb3bc64d16731643166316579cd226479cb62c92266b166b1ff4fc639a6396639de737ce498e7f8ccb1c8b1ccb1cab1ceb1c9b1cdf195e33bc74f8edf1cbb1c921c7b39a439f6731ce490e590e750e438cc71944399e338c7490e558ed31c6739ce73a8735ce4b8cc71954393439be33ac74d8edb1c7739ee73e8723ce420c7638ea71ccf395e72e873187218739872bce61072bce5b0e410735873d8ff27e33cd33cb33cef793ef2ccf37ce659e459e659e559e7d9e4d9e6f9caf39de727cf6f9e5d1e499ebd3cd23cfb790ef2c8f2c8f328f21ce639caa3cc739ce7248f2acf699eb33ce779d4792ef25ce6b9caa3c9a3cd739de726cf6d9ebb3cf77974791ef290e731cf539ee73c2f79f4790c798c794c795ef30879def258f28879ac79ecff93718169815981f7021f05e6053e0b2c0a2c0bac0aac0b6c0a6c0b7c15f82ef053e0b7c0ae80a4c05e016981fd0207056405e40514050e0b1c155016382e70524055e0b4c05981f302ea0217052e0b5c15d014d016b82e7053e0b6c05d81fb02ba020f0528f058e0a9c073819702fa028602c602a602af0584026f052c05c402d602f6ffc9b8c8b4c8acc87b918f22f3229f45164596455645d6453645b645be8a7c17f929f25b6457445264af88b4c87e918322b222f2228a2287458e8a288b1c173929a22a725ae4acc8791175918b229745ae8a688a688b5c17b929725be4aec87d115d91872214792cf254e4b9c84b117d11431163115391d7224291b722962262116b11fbff645c625a6256e2bdc447897989cf128b12cb12ab12eb129b12db125f25be4bfc94f82db12b2129b157425a62bfc44109590979094589c312472594258e4b9c945095382d7156e2bc84bac44589cb1257253425b425ae4bdc94b82d7157e2be84aec443094a3c96782af15ce2a584be84a184b184a9c46b09a1c45b094b09b184b584fd7f322e332d332bf35ee6a3ccbccc679945996599559975994d996d99af32df657ecafc96d9959194d92b232db35fe6a08cac8cbc8ca2cc6199a332ca32c7654ecaa8ca9c96392b735e465de6a2cc6599ab329a32da32d7656ecadc96b92b735f4657e6a10c651ecb3c95792ef352465fc650c658c654e6b58c50e6ad8ca58c58c65ac6fe3f19579856985578aff051615ee1b3c2a2c2b2c2aac2bac2a6c2b6c25785ef0a3f157e2bec2a482aec559056d8af70504156415e4151e1b0c251056585e30a271554154e2b9c5538afa0ae7051e1b2c255054d056d85eb0a37156e2bdc55b8afa0abf050810a8f159e2a3c5778a9a0af60a860ac60aaf05a41a8f056c15241ac60ad60ff9f8cab4cabccaabc57f9a832aff259655165596555655d6553655be5abca77959f2abf5576552455f6aa48abec5739a822ab22afa2a87258e5a88ab2ca7195932aaa2aa755ceaa9c575157b9a87259e5aa8aa68ab6ca75959b2ab755eeaadc57d15579a84295c72a4f559eabbc54d15731543156315579ad225479ab62a92256b156b1ff4fc635a6356635de6b7cd498d7f8acb1a8b1acb1aab1aeb1a9b1adf155e3bbc64f8ddf1abb1a921a7b35a435f66b1cd490d590d750d438ac71544359e3b8c6490d558dd31a6735ce6ba86b5cd4b8ac71554353435be3bac64d8ddb1a7735ee6be86a3cd4a0c6638da71acf355e6ae86b186a186b986abcd6106abcd5b0d4106b586bd8ff27e33ad33ab33aef753eeacceb7cd659d459d659d559d7d9d4d9d6f9aaf35de7a7ce6f9d5d1d499dbd3ad23afb750eeac8eac8eb28ea1cd639aaa3ac735ce7a48eaace699db33ae775d4752eea5cd6b9aaa3a9a3ad735de7a6ce6d9dbb3af77574751eea50e7b1ce539de73a2f75f4750c758c754c755eeb0875deea58ea8875ac75ecff93718369835983f7061f0de60d3e1b2c1a2c1bac1aac1b6c1a6c1b7c35f86ef0d3e0b7c1ae81a4c15e036983fd06070d640de40d140d0e1b1c355036386e70d240d5e0b4c15983f306ea06170d2e1b5c35d034d036b86e70d3e0b6c15d83fb06ba060f0d68f0d8e0a9c173839706fa068606c606a606af0d84066f0d2c0dc406d606f6ffc9b8c9b4c9acc97b938f26f3269f4d164d964d564dd64d364db64dbe9a7c37f969f2db64d744d264af89b4c97e938326b226f2268a26874d8e9a289b1c373969a26a72dae4acc9791375938b26974dae9a689a689b5c37b96972dbe4aec97d135d93872634796cf2d4e4b9c94b137d13431363135393d7264293b726962662136b13fbff64dc62da62d6e2bdc5478b798bcf168b16cb16ab16eb169b16db165f2dbe5bfcb4f86db16b2169b1d742da62bfc5410b590b790b458bc316472d942d8e5b9cb450b5386d71d6e2bc85bac5458bcb16572d342db42dae5bdcb4b86d71d7e2be85aec5430b5a3cb6786af1dce2a585be85a185b185a9c56b0ba1c55b0b4b0bb185b585fd7f326e336d336bf3dee6a3cdbccd679b459b659b559b759b4d9b6d9baf36df6d7edafcb6d9b591b4d96b236db3dfe6a08dac8dbc8da2cd619ba336ca36c76d4edaa8da9cb6396b73de46dde6a2cd659bab369a36da36d76d6edadcb6b96b73df46d7e6a10d6d1edb3cb5796ef3d246dfc6d0c6d8c6d4e6b58dd0e6ad8da58dd8c6dac6fe3f19779876987578eff0d161dee1b3c3a2c3b2c3aac3bac3a6c3b6c35787ef0e3f1d7e3bec3a483aec759076d8ef70d041d641de41d1e1b0c351076587e30e271d541d4e3b9c7538efa0ee70d1e1b2c355074d076d87eb0e371d6e3bdc75b8efa0ebf0d0810e8f1d9e3a3c7778e9a0ef60e860ec60eaf0da41e8f0d6c1d241ec60ed60ff9f8cbb4cbbccbabc77f9e832eff2d965d165d965d565dd65d365dbe5abcb77979f2ebf5d765d245df6ba48bbec7739e822eb22efa2e872d8e5a88bb2cb7197932eaa2ea75dceba9c775177b9e872d9e5aa8ba68bb6cb75979b2eb75deebadc77d17579e84297c72e4f5d9ebbbc74d17731743176317579ed227479eb62e92276b176b1ff4fc63da63d663dde7b7cf498f7f8ecb1e8b1ecb1eab1eeb1e9b1edf1d5e3bbc74f8fdf1ebb1e921e7b3da43df67b1cf490f590f750f438ec71d443d9e3b8c7490f558fd31e673dce7ba87b5cf4b8ec71d543d343dbe3bac74d8fdb1e773dee7be87a3cf4a0c7638fa71ecf3d5e7ae87b187a187b987abcf6107abcf5b0f4107b587bd8ff27e33ed33eb33eef7d3efaccfb7cf659f459f659f559f7d9f4d9f6f9eaf3dde7a7cf6f9f5d1f499fbd3ed23efb7d0efac8fac8fb28fa1cf639eaa3ec73dce7a48faacf699fb33ee77dd47d2efa5cf6b9eaa3e9a3ed73dde7a6cf6d9fbb3ef77d747d1efad0e7b1cf539fe73e2f7df47d0c7d8c7d4c7d5efb087ddefa58fa887dac7decff93f180e980d980f7011f03e6033e072c062c07ac06ac076c066c077c0df81ef033e077c06e8064c0de00e980fd0107036403e40314030e071c0d500e381e70324035e074c0d980f301ea0117032e075c0dd00cd00eb81e7033e076c0dd80fb01ba010f0318f038e069c0f3809701fa018601c601a601af0384016f032c03c401d601f6ffc978c874c86cc8fb908f21f3219f43164396435643d6433643b643be867c0ff919f23b64374432646f8874c8fe908321b221f2218a2187438e8628871c0f3919a21a723ae46cc8f910f5908b219743ae86688668875c0fb919723be46ec8fd10dd9087210c791cf234e479c8cb10fd10c310e310d390d721c290b7219621e210eb10fbff643c623a6236e27dc4c788f988cf118b11cb11ab11eb119b11db115f23be47fc8cf81db11b2119b137423a627fc4c108d908f908c588c311472394238e479c8c508d381d7136e27c847ac4c588cb1157233423b423ae47dc8cb81d7137e27e846ec4c308463c8e781af13ce265847e846184718469c4eb0861c4db08cb0871847584fd7f329e309d309bf03ee163c27cc2e784c584e584d584f584cd84ed84af09df137e26fc4ed84d904cd89b209db03fe160826c827c8262c2e184a309ca09c7134e26a8269c4e389b703e413de162c2e584ab099a09da09d7136e26dc4eb89b703f4137e16102131e273c4d789ef032413fc130c138c134e1758230e16d82658238c13ac13ee10f8a7082d3a178c53b0000000049454e44ae426082', '2026-12-31 13:18:59.36257-08'),
+	(2, 1, 1, 'Winners', 'image/png', 6390, '\x89504e470d0a1a0a0000000d49484452000000400000003008020000002e29eb48000018bd49444154789c0dcf016732010080e188888888888888e81f7c922499999999bc924c2693642699994966666666269939955373564ecd292222222222222222222222be3dffe051fd137009b8053c025e019f805fe040e050e048e058e044e054e04c202080405020241016381788085c0844052e056202718184c095c0b5405220257023702b7027702f9016c8083c083c0a3c093c0bbc08bc0abc09bc0b7c08640572029f025f0282405ea028200a9404be0524811f81aa802c5013f81550041a02aa7f055c05dc053c05bc057c05fc050e0a1c16382a705ce0a4c06981b302810214081608150817382f10297051205ae0b240ac40bc40a2c05581eb02c902a90237056e0bdc15b82f902e9029f050e0b1c05381e7022f055e0bbc15782ff051205b2057e0b3c05701a140be40b18058a054e0bb8054e0a740b5805ca056e0b78052a051f80b88b844dc221e11af884fc42f722072287224722c7222722a722612104124281212098b9c8b44442e44a22297223191b84842e44ae45a24299212b911b915b913b917498b64441e441e459e449e455e445e45de44de453e44b22239914f912f1141242f521411454a22df2292c88f48554416a989fc8a28220df12f50c655c65dc653c65bc657c65fe6a0cc6199a332c7654eca9c96392b13284399609950997099f33291321765a2652ecbc4cac4cb24ca5c95b92e932c932a7353e6b6cc5d99fb32e93299320f651ecb3c95792ef352e6b5cc5b99f7321f65b26572653ecb7c9511cae4cb14cb88654a65becb48657eca54cbc8656a657ecb28651ae5bf80844bc22de191f04af824fc12071287124712c7122712a712671201092482122189b0c4b94444e242222a71291193884b2424ae24ae25921229891b895b893b897b89b44446e241e251e249e259e245e255e24de25de243222b9193f894f8921024f212450951a224f12d2149fc48542564899ac4af8422d190fe02155c15dc153c15bc157c15fc150e2a1c5638aa705ce1a4c26985b30a810a5408560855085738af10a97051215ae1b242ac42bc42a2c25585eb0ac90aa90a37156e2bdc55b8af90ae90a9f050e1b1c25385e70a2f155e2bbc5578aff051215b2157e1b3c25705a142be42b18258a154e1bb8254e1a742b5825ca156e1b78252a151f90bc8b864dc321e19af8c4fc62f732073287324732c7322732a73261390412628139209cb9ccb44642e64a23297323199b84c42e64ae65a26299392b991b995b993b99749cb64641e641e659e649e655e645e65de64de653e64b23239994f992f1941262f539411654a32df3292cc8f4c554696a9c9fcca28320df92f50c755c75dc753c75bc757c75fe7a0ce619da33ac7754eea9cd639ab13a8439d609d509d709df33a913a1775a2752eebc4eac4eb24ea5cd5b9ae93ac93aa7353e7b6ce5d9dfb3ae93a993a0f751eeb3cd579aef352e7b5ce5b9df73a1f75b27572753eeb7cd511eae4eb14eb88754a75beeb48757eea54ebc8756a757eeb28751af5bf80824bc1ade051f02af814fc0a070a870a470ac70a270aa70a670a010514820a2185b0c2b94244e14221aa70a91053882b2414ae14ae15920a29851b855b853b857b85b44246e141e151e149e159e145e155e14de15de14321ab9053f854f8521014f20a450551a1a4f0ad2029fc28541564859ac2af82a2d050fe024d5c4ddc4d3c4dbc4d7c4dfc4d0e9a1c36396a72dce4a4c96993b326812634093609350937396f126972d124dae4b249ac49bc49a2c95593eb26c926a926374d6e9bdc35b96f926e9269f2d0e4b1c95393e7262f4d5e9bbc35796ff2d124db24d7e4b3c95713a149be49b189d8a4d4e4bb89d4e4a749b589dca4d6e4b789d2a4d1fc0bb470b570b7f0b4f0b6f0b5f0b7386871d8e2a8c5718b9316a72dce5a045ad022d822d422dce2bc45a4c5458b688bcb16b116f1168916572dae5b245ba45adcb4b86d71d7e2be45ba45a6c5438bc7164f2d9e5bbcb4786df1d6e2bdc5478b6c8b5c8bcf165f2d8416f916c516628b528bef16528b9f16d516728b5a8bdf164a8b46eb2fd0c6d5c6ddc6d3c6dbc6d7c6dfe6a0cd619ba336c76d4eda9cb6396b1368439b609b509b709bf3369136176da26d2edbc4dac4db24da5cb5b96e936c936a73d3e6b6cd5d9bfb36e93699360f6d1edb3cb5796ef3d2e6b5cd5b9bf7361f6db26d726d3edb7cb511dae4db14db886d4a6dbedb486d7eda54dbc86d6a6d7edb286d1aedbf4007570777074f076f075f077f87830e871d8e3a1c7738e970dae1ac43a0031d821d421dc21dce3b443a5c748876b8ec10eb10ef90e870d5e1ba43b243aac34d87db0e771dee3ba43b643a3c7478ecf0d4e1b9c34b87d70e6f1dde3b7c74c876c875f8ecf0d541e890ef50ec20762875f8ee2075f8e950ed2077a875f8eda0746874fe025d5c5ddc5d3c5dbc5d7c5dfc5d0eba1c7639ea72dce5a4cb6997b32e812e7409760975097739ef12e972d125dae5b24bac4bbc4ba2cb5597eb2ec92ea92e375d6ebbdc75b9ef92ee92e9f2d0e5b1cb5397e72e2f5d5ebbbc7579eff2d125db25d7e5b3cb5717a14bbe4bb18bd8a5d4e5bb8bd4e5a74bb58bdca5d6e5b78bd2a5d1fd0bf470f570f7f0f4f0f6f0f5f0f738e871d8e3a8c7718f931ea73dce7a047ad023d823d423dce3bc47a4c7458f688fcb1eb11ef11e891e573dae7b247ba47adcf4b8ed71d7e3be47ba47a6c7438fc71e4f3d9e7bbcf478edf1d6e3bdc7478f6c8f5c8fcf1e5f3d841ef91ec51e628f528fef1e528f9f1ed51e728f5a8fdf1e4a8f46ef2fd0c7d5c7ddc7d3c7dbc7d7c7dfe7a0cf619fa33ec77d4efa9cf639eb13e8439f609f509f709ff33e913e177da27d2efbc4fac4fb24fa5cf5b9ee93ec93ea73d3e7b6cf5d9ffb3ee93e993e0f7d1efb3cf579eef3d2e7b5cf5b9ff73e1f7db27d727d3efb7cf511fae4fb14fb887d4a7dbefb487d7efa54fbc87d6a7d7efb287d1afdbfc000d700f700cf00ef00df00ff80830187038e061c0f3819703ae06c4060000382034203c203ce0744065c0c880eb81c101b101f90187035e07a4072406ac0cd80db017703ee07a40764063c0c781cf034e079c0cb80d7016f03de077c0cc80ec80df81cf0354018901f501c200e280df81e200df819501d200fa80df81da00c680cfe02435c43dc433c43bc437c43fc430e861c0e391a723ce464c8e990b32181210c090e090d090f391f12197231243ae472486c487c4862c8d590eb21c921a92137436e87dc0db91f921e9219f230e471c8d390e7212f435e87bc0d791ff231243b2437e473c8d71061487e48718838a434e47b8834e4674875883ca436e4778832a431fc0b8c708d708ff08cf08ef08df08f38187138e268c4f1889311a723ce4604463022382234223ce27c4464c4c588e888cb11b111f11189115723ae472447a446dc8cb81d7137e27e447a4466c4c388c7114f239e47bc8c781df136e27dc4c788ec88dc88cf115f238411f911c511e288d288ef11d2889f11d511f288da88df11ca88c6e82f30c635c63dc633c63bc637c63fe660cce198a331c7634ec69c8e391b1318c398e098d098f098f33191311763a2632ec7c4c6c4c724c65c8db91e931c931a7333e676ccdd98fb31e93199310f631ec73c8d791ef332e675ccdb98f7311f63b26372633ec77c8d11c6e4c714c788634a63bec748637ec654c7c8636a637ec728631ae3bfc004d704f704cf04ef04df04ff84830987138e261c4f3899703ae16c4260021382134213c213ce2744265c4c884eb89c109b109f90987035e17a4272426ac2cd84db097713ee27a42764263c4c789cf034e179c2cb84d7096f13de277c4cc84ec84df89cf0354198909f509c204e284df89e204df899509d204fa84df89da04c684cfe02535c53dc533c53bc537c53fc530ea61c4e399a723ce564cae994b32981294c094e094d094f399f12997231253ae5724a6c4a7c4a62cad594eb29c929a92937536ea7dc4db99f929e9299f230e571cad394e7292f535ea7bc4d799ff231253b2537e573cad714614a7e4a718a38a534e57b8a34e5674a758a3ca536e5778a32a531fd0bcc70cd70cff0ccf0cef0cdf0cf38987138e368c6f18c9319a733ce6604663023382334233ce37c4664c6c58ce88ccb19b119f11989195733ae672467a466dcccb89d7137e37e467a4666c6c38cc7194f339e67bccc789df136e37dc6c78cec8cdc8ccf195f338419f919c519e28cd28cef19d28c9f19d519f28cda8cdf19ca8cc6ec2f30c735c73dc733c73bc737c73fe760cee19ca339c7734ee69cce399b1398c39ce09cd09cf09cf33991391773a2732ee7c4e6c4e724e65ccdb99e939c939a7333e776cedd9cfb39e93999390f731ee73ccd799ef332e775cedb9cf7391f73b27372733ee77ccd11e6e4e714e788734a73bee748737ee654e7c8736a737ee728731af3bfc002d702f702cf02ef02df02ff828305870b8e161c2f385970bae06c4160010b820b420bc20bce1744165c2c882eb85c105b105f905870b5e07a4172416ac1cd82db05770bee17a41764163c2c785cf0b4e079c1cb82d7056f0bde177c2cc82ec82df85cf0b54058905f505c202e282df85e202df859505d202fa82df85da02c682cfe024b5c4bdc4b3c4bbc4b7c4bfc4b0e961c2e395a72bce464c9e992b32581252c092e092d092f395f125972b124bae472496c497c4962c9d592eb25c925a925374b6e97dc2db95f925e9259f2b0e471c9d392e7252f4b5e97bc2d795ff2b124bb24b7e473c9d71261497e497189b8a4b4e47b89b4e467497589bca4b6e47789b2a4b1fc0bac70ad70aff0acf0aef0adf0af385871b8e268c5f18a9315a72bce560456b022b822b422bce27c4564c5c58ae88acb15b115f1158915572bae572457a456dcacb85d71b7e27e457a4566c5c38ac7154f2b9e57bcac785df1b6e27dc5c78aec8adc8acf155f2b8415f915c515e28ad28aef15d28a9f15d515f28ada8adf15ca8ac6ea2fb0c6b5c6bdc6b3c6bbc6b7c6bfe660cde19aa335c76b4ed69cae395b1358c39ae09ad09af09af3359135176ba26b2ed7c4d6c4d724d65cadb95e935c935a73b3e676cddd9afb35e93599350f6b1ed73cad795ef3b2e675cddb9af7351f6bb26b726b3ed77cad11d6e4d714d7886b4a6bbed7486b7ed654d7c86b6a6b7ed7286b1aebbfc006d706f706cf06ef06df06ff86830d871b8e361c6f38d970bae16c4360031b821b421bc21bce3744365c6c886eb8dc10db10df90d870b5e17a4372436ac3cd86db0d771bee37a43764363c6c78dcf0b4e179c3cb86d70d6f1bde377c6cc86ec86df8dcf0b541d890df50dc206e286df8de206df8d950dd206fa86df8dda06c686cfe025b5c5bdc5b3c5bbc5b7c5bfc5b0eb61c6e39da72bce564cbe996b32d812d6c096e096d096f39df12d972b125bae5724b6c4b7c4b62cbd596eb2dc92da92d375b6eb7dc6db9df92de92d9f2b0e571cbd396e72d2f5b5eb7bc6d79dff2b125bb25b7e573cbd716614b7e4b718bb8a5b4e57b8bb4e5674b758bbca5b6e5778bb2a5b1fd0bec70ed70eff0ecf0eef0edf0ef38d871b8e368c7f18e931da73bce760476b023b823b423bce37c4764c7c58ee88ecb1db11df11d891d573bae772477a476dcecb8dd71b7e37e477a4766c7c38ec71d4f3b9e77bcec78ddf1b6e37dc7c78eec8edc8ecf1d5f3b841df91dc51de28ed28eef1dd28e9f1dd51df28eda8edf1dca8ec6ee2fb0c7b5c7bdc7b3c7bbc7b7c7bfe760cfe19ea33dc77b4ef69cee39db13d8c39ee09ed09ef09ef33d913d177ba27b2ef7c4f6c4f724f65cedb9de93dc93da73b3e776cfdd9efb3de93d993d0f7b1ef73ced79def3b2e775cfdb9ef73d1f7bb27b727b3ef77ced11f6e4f714f7887b4a7bbef7487b7ef654f7c87b6a7b7ef7287b1afbbf800a970ab70a8f0aaf0a9f0abf8a0315872a8e541cab385171aae24c4540052a822a422ac22ace5544545ca888aab85411531157915071a5e25a4552454ac58d8a5b15772aee55a45564543ca87854f1a4e259c58b8a57156f2ade557ca8c8aac8a9f854f1a542509157515421aa28a9f85621a9f851515521aba8a9f855a1a868a8fe026a5c6adc6a3c6abc6a7c6afc6a0ed41caa395273ace644cda99a33350135a809aa09a909ab3957135173a126aae6524d4c4d5c4d42cd959a6b3549352935376a6ed5dca9b95793569351f3a0e651cd939a67352f6a5ed5bca97957f3a126ab26a7e653cd971a414d5e4d518da8a6a4e65b8da4e6474d558daca6a6e6578da2a6a1fe0b687069706bf068f06af069f06b38d070a8e148c3b186130da71ace340434a021a821a421ace15c4344c38586a8864b0d310d710d090d571aae352435a434dc68b8d570a7e15e435a4346c38386470d4f1a9e35bc6878d5f0a6e15dc38786ac869c864f0d5f1a040d790d450da28692866f0d92861f0d550db2869a865f0d8a8686e62fa0c5a5c5adc5a3c5abc5a7c5afe540cba196232dc75a4eb49c6a39d312d08296a0969096b096732d112d175aa25a2eb5c4b4c4b524b45c69b9d692d492d272a3e556cb9d967b2d692d192d0f5a1eb53c6979d6f2a2e555cb9b96772d1f5ab25a725a3eb57c6911b4e4b514b5885a4a5abeb5485a7eb454b5c85a6a5a7eb5285a1adabf800e970eb70e8f0eaf0e9f0ebf8e031d873a8e741ceb38d171aae34c4740073a823a423ac23ace7544745ce888eab8d411d311d791d071a5e35a4752474ac78d8e5b1d773aee75a47564743ce878d4f1a4e359c78b8e571d6f3ade757ce8c8eac8e9f8d4f1a543d091d751d421ea28e9f8d621e9f8d151d521eba8e9f8d5a1e868e8fe027a5c7adc7a3c7abc7a7c7afc7a0ef41cea39d273ace744cfa99e333d013de809ea09e909eb39d713d173a127aae7524f4c4f5c4f42cf959e6b3d493d293d377a6ef5dce9b9d793d693d1f3a0e751cf939e673d2f7a5ef5bce979d7f3a127ab27a7e753cf971e414f5e4f518fa8a7a4e75b8fa4e7474f558faca7a6e7578fa2a7a1ff0b187019701bf018f01af019f01b38307068e0c8c0b1811303a706ce0c040c6020682064206ce0dc40c4c08581a8814b033103710309035706ae0d240da40cdc18b8357067e0de40da40c6c0838147034f069e0dbc187835f066e0ddc08781ac819c814f035f06040379034503a28192816f0392811f035503b2819a815f038a8186e12f60c465c46dc463c46bc467c46fe4c0c8a1912323c7464e8c9c1a393312308291a0919091b091732311231746a2462e8dc48cc48d248c5c19b936923492327263e4d6c89d917b23692319230f461e8d3c197936f262e4d5c89b9177231f46b24672463e8d7c19118ce48d148d88464a46be8d48467e8c548dc8466a467e8d28461ac6bf80099709b7098f09af099f09bf89031387268e4c1c9b3831716ae2cc44c0042682264226c226ce4d444c5c98889ab8341133113791307165e2da44d244cac48d895b137726ee4da44d644c3c987834f164e2d9c48b8957136f26de4d7c98c89ac899f834f165423091375134219a2899f8362199f8315135219ba899f835a1986898fe02665c66dc663c66bc667c66fc660ecc1c9a3932736ce6c4cca9993333013398099a0999099b393713317361266ae6d24ccc4cdc4cc2cc95996b334933293337666ecddc99b93793369331f360e6d1cc939967332f665ecdbc997937f361266b2667e6d3cc9719c14cde4cd18c68a664e6db8c64e6c74cd58c6ca666e6d78c62a661fe0b587059705bf058f05af059f05b38b07068e1c8c2b185130ba716ce2c042c6021682164216ce1dc42c4c28585a8854b0b310b710b090b5716ae2d242da42cdc58b8b57067e1de42da42c6c28385470b4f169e2dbc5878b5f066e1ddc28785ac859c854f0b5f16040b790b450ba28592856f0b92851f0b550bb2859a855f0b8a8586e52f60c565c56dc563c56bc567c56fe5c0caa195232bc7564eac9c5a39b312b08295a0959095b095732b112b1756a2562eadc4acc4ad24ac5c59b9b692b492b27263e5d6ca9d957b2b692b192b0f561ead3c5979b6f262e5d5ca9b95772b1f56b25672563ead7c5911ace4ad14ad88564a56bead48567eac54adc8566a567ead28561ad6bf800d970db70d8f0daf0d9f0dbf8d031b87368e6c1cdb38b1716ae3cc46c0063682364236c236ce6d446c5cd888dab8b411b311b791b07165e3da46d246cac68d8d5b1b7736ee6da46d646c3cd878b4f164e3d9c68b8d571b6f36de6d7cd8c8dac8d9f8b4f16543b091b751b421da28d9f8b621d9f8b151b521dba8d9f8b5a1d868d8fe02765c76dc763c76bc767c76fc760eec1cda39b2736ce7c4cea99d333b013bd809da09d909db39b713b17361276ae7d24ecc4edc4ec2ce959d6b3b493b293b37766eeddcd9b9b793b693b1f360e7d1ce939d673b2f765eedbcd979b7f361276b2767e7d3ce971dc14ede4ed18e68a764e7db8e64e7c74ed58e6ca766e7d78e62a761ff0b387039703bf038f03af039f03b387070e8e0c8c1b1831307a70ece1c041ce020e820e420ece0dc41c4c18583a8834b07310771070907570eae1d241da41cdc38b87570e7e0de41da41c6c1838347074f0e9e1dbc387875f0e6e0ddc18783ac839c834f075f0e040779074507a28392836f0792831f075507b2839a835f078a8386e32fe0c4e5c4edc4e3c4ebc4e7c4efe4c0c9a1932327c74e4e9c9c3a397312708293a0939093b09373271127174ea24e2e9dc49cc49d249c5c39b9769274927272e3e4d6c99d937b27692719270f4e1e9d3c397976f2e2e4d5c99b9377271f4eb24e724e3e9d7c39119ce49d149d884e4a4ebe9d484e7e9c549dc84e6a4e7e9d284e1a4efe0353fdcaf1b91763f80000000049454e44ae426082', '2026-12-31 13:18:59.363619-08'),
+	(3, 1, 1, 'Tug of war', 'image/png', 6260, '\x89504e470d0a1a0a0000000d49484452000000400000003008020000002e29eb480000183b49444154789c0dcf01673a0d00c0e1f783fdcdcc64323349e654ce9ab3e6ac392b67e5ac396bce9a537356ce9ab3e6ac9c9a537344447e11111111117d8d77cf3778fefb27b027b02f7020702810123812080b1c0b9c089c0a4404a2023181330141202e90141005ce052e0424814b812b0159e05ae0464011b815c809a802770205014de05ee04140177814781230049e055e044c818ac0ab8025f0265017b005de053e041c814f812f0157e05ba02de00974047e047c819ec0af4020f0dfbf047b09f6131c24384c104a7094209ce038c14982d3049104d104b10467098404f104c9046282f3041709a4049709ae12c809ae13dc245012dc26c8255013dc252824d012dc277848a027784cf094c048f09ce0258199a092e0358195e02d413d819de03dc1470227c16782af046e82ef04ed045e824e829f047e825e82df0441e22f20b227b22f7220722812123912098b1c8b9c889c8a4444a2223191331141242e92141145ce452e4424914b912b1159e45ae4464411b915c989a822772205114de45ee44144177914791231449e455e444c918ac8ab8825f2265217b145de453e441c914f912f1157e45ba42de28974447e447c919ec8af4820fe0552eca5d84f7190e2304528c5518a708ae31427294e5344524453c4529ca51052c45324538829ce535ca490525ca6b84a21a7b84e71934249719b2297424d7197a290424b719fe221859ee231c5530a23c5738a9714668a4a8ad714568ab714f514768af7141f299c149f29be52b829be53b45378293a297e52f8297a297e5304a9bf80c49ec4bec481c4a14448e248222c712c7122712a1191884ac424ce240489b8445242943897b89090242e25ae2464896b891b0945e2562227a14adc49142434897b8907095de251e249c2907896789130252a12af1296c49b445dc2967897f89070243e25be245c896f89b68427d191f891f0257a12bf1281f41748b397663fcd419ac334a1344769c2698ed39ca4394d1349134d134b73964648134f934c23a6394f7391464a7399e62a8d9ce63acd4d1a25cd6d9a5c1a35cd5d9a421a2dcd7d9a87347a9ac7344f698c34cf695ed298692a695ed35869ded2d4d3d869ded37ca471d27ca6f94ae3a6f94ed34ee3a5e9a4f949e3a7e9a5f94d13a4ff02327b32fb320732873221992399b0ccb1cc89cca94c44262a139339931164e232491951e65ce6424692b994b9929165ae656e6414995b999c8c2a73275390d164ee651e6474994799271943e659e645c694a9c8bcca58326f3275195be65de643c691f994f9927165be65da329e4c47e647c697e9c9fcca04f25f20c35e86fd0c07190e3384321c65086738ce7092e13443244334432cc3590621433c43328398e13cc3450629c36586ab0c7286eb0c3719940cb7197219d40c77190a19b40cf7191e32e8191e333c6530323c6778c96066a86478cd606578cb50cf606778cff091c1c9f099e12b839be13b433b8397a193e127839fa197e1374390f90b28ec29ec2b1c281c2a84148e14c20ac70a270aa70a1185a8424ce14c4150882b2415448573850b0549e152e14a4156b856b85150146e15720aaac29d42414153b8577850d0151e159e140c856785170553a1a2f0aa6029bc29d4156c8577850f0547e153e14bc155f856682b780a1d851f055fa1a7f0ab10287f812c7b59f6b31c6439cc12ca7294259ce538cb4996d32c912cd12cb12c6759842cf12cc92c6296f32c1759a42c9759aeb2c859aeb3dc6451b2dc66c96551b3dc652964d1b2dc6779c8a26779ccf294c5c8f29ce5258b99a592e5358b95e52d4b3d8b9de53dcb471627cb6796af2c6e96ef2ced2c5e964e969f2c7e965e96df2c41f62fa0b2a7b2af72a072a81252395209ab1cab9ca89caa4454a22a319533154125ae92541155ce552e5424954b952b1559e55ae5464551b955c9a9a82a772a05154de55ee54145577954795231549e555e544c958acaab8aa5f2a65257b155de553e541c954f952f1557e55ba5ade2a974547e547c959ecaaf4aa0fe05f2ece5d9cf7390e7304f28cf519e709ee33c27794ef344f244f3c4f29ce511f2c4f324f38879cef35ce491f25ce6b9ca23e7b9ce739347c9739b279747cd7397a79047cb739fe7218f9ee731cf531e23cf739e973c669e4a9ed73c569eb73cf53c769ef73c1f799c3c9f79bef2b879bef3b4f378793a797ef2f8797a797ef304f9bf80c69ec6bec681c6a14648e34823ac71ac71a271aa11d1886ac434ce34048db8465243d438d7b8d090342e35ae34648d6b8d1b0d45e35623a7a16adc691434348d7b8d070d5de351e349c3d078d678d130352a1aaf1a96c69b465dc3d678d7f8d070343e35be345c8d6f8db686a7d1d1f8d1f0357a1abf1a81f61728b25764bfc84191c322a1224745c2458e8b9c14392d1229122d122b72564428122f922c2216392f7251442a7259e4aa885ce4bac84d11a5c86d915c11b5c85d914211adc87d9187227a91c7224f458c22cf455e8a98452a455e8b5845de8ad48bd845de8b7c14718a7c16f92ae216f92ed22ee215e914f929e217e915f92d1214ff023a7b3afb3a073a873a219d239db0ceb1ce89cea94e4427aa13d339d31174e23a491d51e75ce74247d2b9d4b9d29175ae756e74149d5b9d9c8eaa73a753d0d174ee751e74749d479d271d43e759e745c7d4a9e8bcea583a6f3a751d5be75de743c7d1f9d4f9d27175be75da3a9e4e47e747c7d7e9e9fcea04fa5fa0c45e89fd1207250e4b844a1c950897382e7152e2b444a444b444acc45909a144bc44b28458e2bcc44509a9c46589ab127289eb1237259412b7257225d41277250a25b412f7251e4ae8251e4b3c95304a3c9778296196a894782d6195782b512f6197782ff151c229f159e2ab845be2bb44bb8457a253e2a7845fa257e2b74450fa0b18ec19ec1b1c181c1a840c8e0cc206c7062706a7061183a841cce0cc4030881b240d448373830b03c9e0d2e0ca4036b836b831500c6e0d7206aac19d41c14033b8377830d00d1e0d9e0c0c8367831703d3a062f06a6019bc19d40d6c8377830f03c7e0d3e0cbc035f836681b78061d831f03dfa067f06b10187f81327b65f6cb1c94392c132a7354265ce6b8cc4999d3329132d132b13267658432f132c9326299f3321765a4329765aecac865aecbdc9451cadc96c99551cbdc952994d1cadc977928a397792cf354c628f35ce6a58c59a652e6b58c55e6ad4cbd8c5de6bdcc4719a7cc6799af326e99ef32ed325e994e999f327e995e99df3241f92f60b267b26f7260726812323932099b1c9b9c989c9a444ca22631933313c1246e9234114dce4d2e4c24934b932b13d9e4dae4c64431b935c999a82677260513cde4dee4c1443779347932314c9e4d5e4c4c938ac9ab8965f2665237b14dde4d3e4c1c934f932f13d7e4dba46de299744c7e4c7c939ec9af4960fe05aaec55d9af7250e5b04aa8ca51957095e32a27554eab44aa44abc4aa9c5511aac4ab24ab8855ceab5c5491aa5c56b9aa2257b9ae725345a9725b255745ad7257a55045ab725fe5a18a5ee5b1ca5315a3ca7395972a66954a95d72a5695b72af52a7695f72a1f559c2a9f55beaab855beabb4ab78553a557eaaf8557a557eab04d5bf80c59ec5bec581c5a145c8e2c8226c716c7162716a11b1885ac42cce2c048bb845d242b438b7b8b0902c2e2dae2c648b6b8b1b0bc5e2d62267a15adc59142c348b7b8b070bdde2d1e2c9c2b078b678b1302d2a16af1696c59b45ddc2b678b7f8b0702c3e2dbe2c5c8b6f8bb68567d1b1f8b1f02d7a16bf1681f517a8b15763bfc6418dc31aa11a4735c2358e6b9cd438ad11a911ad11ab715643a811af91ac21d638af715143aa7159e3aa865ce3bac64d0da5c66d8d5c0db5c65d8d420dadc67d8d871a7a8dc71a4f358c1acf355e6a98352a355e6b5835de6ad46bd835de6b7cd4706a7cd6f8aae1d6f8aed1aee1d5e8d4f8a9e1d7e8d5f8ad11d4fe02367b36fb3607368736219b239bb0cdb1cd89cda94dc4266a13b339b3116ce236491bd1e6dce6c246b2b9b4b9b2916dae6d6e6c149b5b9b9c8d6a736753b0d16cee6d1e6c749b479b271bc3e6d9e6c5c6b4a9d8bcda58366f36751bdbe6dde6c3c6b1f9b4f9b2716dbe6dda369e4dc7e6c7c6b7e9d9fcda04f65fa0c15e83fd06070d0e1b841a1c350837386e70d2e0b441a441b441acc15903a141bc41b281d8e0bcc14503a9c16583ab067283eb06370d9406b70d720dd406770d0a0db406f70d1e1ae80d1e1b3c35301a3c3778696036a834786d6035786b506f6037786ff0d1c069f0d9e0ab81dbe0bb41bb81d7a0d3e0a781dfa0d7e0b741d0f80b38ec39ec3b1c381c3a841c8e1cc20ec70e270ea70e1187a843cce1cc4170883b241d448773870b07c9e1d2e1ca4176b876b871501c6e1d720eaac39d43c14173b8777870d01d1e1d9e1c0c8767871707d3a1e2f0ea6039bc39d41d6c8777870f07c7e1d3e1cbc175f876683b780e1d871f07dfa1e7f0eb10387f81267b4df69b1c34396c126a72d424dce4b8c94993d3269126d126b126674d8426f126c9266293f326174da426974dae9ac84dae9bdc34519adc36c935519bdc352934d19adc377968a237796cf2d4c468f2dce4a589d9a4d2e4b589d5e4ad49bd89dde4bdc94713a7c96793af266e93ef26ed265e934e939f267e935e93df2641f32fe0b2e7b2ef72e072e81272397209bb1cbb9cb89cba445ca22e31973317c125ee9274115dce5d2e5c24974b972b17d9e5dae5c64571b975c9b9a82e772e0517cde5dee5c1457779747972315c9e5d5e5c4c978acbab8be5f2e65277b15dde5d3e5c1c974f972f17d7e5dba5ede2b9745c7e5c7c979ecbaf4be0fe055aecb5d86f71d0e2b045a8c5518b708be316272d4e5b445a445bc45a9cb5105ac45b245b882dce5b5cb4905a5cb6b86a21b7b86e71d3426971db22d7426d71d7a2d0426b71dfe2a185dee2b1c5530ba3c5738b9716668b4a8bd716568bb716f516768bf7161f2d9c169f2dbe5ab82dbe5bb45b782d3a2d7e5af82d7a2d7e5b04adbf80c79ec7bec781c7a147c8e3c823ec71ec71e271ea11f1887ac43cce3c048fb847d243f438f7b8f0903c2e3dae3c648f6b8f1b0fc5e3d623e7a17adc79143c348f7b8f070fdde3d1e3c9c3f078f678f1303d2a1eaf1e96c79b47ddc3f678f7f8f0703c3e3dbe3c5c8f6f8fb687e7d1f1f8f1f03d7a1ebf1e81f717e8b2d765bfcb4197c32ea12e475dc25d8ebb9c7439ed12e912ed12eb72d645e812ef92ec227639ef72d145ea72d9e5aa8bdce5bacb4d17a5cb6d975c17b5cb5d974217adcb7d97872e7a97c72e4f5d8c2ecf5d5eba985d2a5d5ebb585ddebad4bbd85ddebb7c7471ba7c76f9eae276f9eed2eee275e974f9e9e277e975f9ed1274ff023e7b3efb3e073e873e219f239fb0cfb1cf89cfa94fc427ea13f339f3117ce23e491fd1e7dce7c247f2b9f4b9f2917dae7d6e7c149f5b9f9c8fea73e753f0d17cee7d1e7c749f479f271fc3e7d9e7c5c7f4a9f8bcfa583e6f3e751fdbe7dde7c3c7f1f9f4f9f2717dbe7dda3e9e4fc7e7c7c7f7e9f9fcfa04fe5fa0cf5e9ffd3e077d0efb84fa1cf509f739ee73d2e7b44fa44fb44faccf591fa14fbc4fb28fd8e7bccf451fa9cf659fab3e729feb3e377d943eb77d727dd43e777d0a7db43ef77d1efae87d1efb3cf531fa3cf779e963f6a9f479ed63f579eb53ef63f779eff3d1c7e9f3d9e7ab8fdbe7bb4fbb8fd7a7d3e7a78fdfa7d7e7b74fd0ff0b04ec05ec071c041c0684028e02c201c7012701a701918068402ce02c400888072403c480f3808b0029e032e02a400eb80eb80950026e0372016ac05d4021400bb80f7808d0031e039e028c80e780970033a012f01a6005bc05d403ec80f7808f0027e033e02bc00df80e680778019d809f003fa017f01b10047f81017b03f6071c0c381c101a7034203ce078c0c980d3019101d101b10167038401f101c901e280f3011703a4019703ae06c803ae07dc0c5006dc0ec80d5007dc0d280cd006dc0f7818a00f781cf034c018f03ce0658039a032e0758035e06d407d803de07dc0c70067c0e780af01ee80ef01ed01de80ce809f01fe80de80df01c1e02f30646fc8fe908321874342438e8684871c0f3919723a2432243a2436e46c8830243e2439441c723ee4628834e472c8d51079c8f5909b21ca90db21b921ea90bb218521da90fb210f43f4218f439e8618439e87bc0c31875486bc0eb186bc0da90fb187bc0ff918e20cf91cf235c41df23da43dc41bd219f233c41fd21bf23b2418fe0546ec8dd81f7130e2704468c4d188f088e31127234e4744464447c4469c8d1046c44724478823ce475c8c90465c8eb81a218fb81e71334219713b2237421d7137a230421b713fe261843ee271c4d30863c4f3889711e688ca88d711d688b711f511f688f7111f239c119f23be46b823be47b44778233a237e46f8237a237e4704a3bfc098bd31fb630ec61c8e098d391a131e733ce664cce998c898e898d898b331c298f898e41871ccf9988b31d298cb315763e431d7636ec628636ec7e4c6a863eec614c66863eec73c8cd1c73c8e791a638c791ef332c61c5319f33ac61af336a63ec61ef33ee6638c33e673ccd71877ccf798f6186f4c67cccf187f4c6fccef9860fc1798b037617fc2c184c309a1094713c2138e279c4c389d1099109d109b70364198109f909c204e389f7031419a7039e16a823ce17ac2cd0465c2ed84dc0475c2dd84c2046dc2fd848709fa84c7094f138c09cf135e2698132a135e275813de26d427d813de277c4c70267c4ef89ae04ef89ed09ee04de84cf899e04fe84df89d104cfe0253f6a6ec4f399872382534e5684a78caf1949329a7532253a2536253cea60853e2539253c429e7532ea648532ea75c4d91a75c4fb999a24cb99d929ba24eb99b5298a24db99ff230459ff238e5698a31e579cacb14734a65caeb146bcadb94fa147bcafb948f29ce94cf295f53dc29df53da53bc299d293f53fc29bd29bf5382e95f60c6de8cfd1907330e6784661ccd08cf389e7132e37446644674466cc6d90c61467c46728638e37cc6c50c69c6e58cab19f28ceb1937339419b7337233d41977330a33b419f7331e66e8331e673ccd30663ccf789961cea8cc789d61cd789b519f61cf789ff131c399f139e36b863be37b467b8637a333e367863fa337e3774630fb0bccd99bb33fe760cee19cd09ca339e139c7734ee69cce89cc89ce89cd399b23cc89cf49ce11e79ccfb99823cdb99c7335479e733de7668e32e7764e6e8e3ae76e4e618e36e77ecec31c7dcee39ca739c69ce7392f73cc399539af73ac396f73ea73ec39ef733ee638733ee77ccd71e77ccf69cff1e674e6fcccf1e7f4e6fcce09e67f81057b0bf6171c2c385c105a70b420bce078c1c982d3059105d105b105670b8405f105c905e282f305170ba405970bae16c80bae17dc2c5016dc2ec82d5017dc2d282cd016dc2f7858a02f785cf0b4c058f0bce06581b9a0b2e07581b5e06d417d81bde07dc1c70267c1e782af05ee82ef05ed05de82ce829f05fe82de82df05c1e22fb0646fc9fe928325874b424b8e9684971c2f395972ba24b224ba24b6e46c89b024be24b9445c72bee46289b4e472c9d51279c9f5929b25ca92db25b925ea92bb258525da92fb250f4bf4258f4b9e96184b9e97bc2c31975496bc2eb196bc2da92fb197bc2ff958e22cf95cf2b5c45df2bda4bdc45bd259f2b3c45fd25bf2bb2458fe0556ecadd85f71b0e2704568c5d18af08ae315272b4e5744564457c4569cad1056c4572457882bce575cac90565caeb85a21afb85e71b3425971bb22b7425d71b7a2b0425b71bfe26185bee271c5d30a63c5f38a9715e68aca8ad715d68ab715f515f68af7151f2b9c159f2bbe56b82bbe57b457782b3a2b7e56f82b7a2b7e5704abbfc09abd35fb6b0ed61cae09ad395a135e73bce664cde99ac89ae89ad89ab335c29af89ae41a71cdf99a8b35d29acb35576be435d76b6ed6286b6ed7e4d6a86beed614d6686beed73cacd1d73cae795a63ac795ef3b2c65c5359f3bac65af3b6a6bec65ef3bee6638db3e673cdd71a77cdf79af61a6f4d67cdcf1a7f4d6fcdef9a60fd17d8b0b7617fc3c186c30da10d471bc21b8e379c6c38dd10d910dd10db70b641d810df90dc206e38df70b141da70b9e16a83bce17ac3cd0665c3ed86dc0675c3dd86c2066dc3fd86870dfa86c70d4f1b8c0dcf1b5e36981b2a1b5e37581bde36d437d81bde377c6c70367c6ef8dae06ef8ded0dee06de86cf8d9e06fe86df8dd106cfe025bf6b6ec6f39d872b825b4e5684b78cbf196932da75b225ba25b625bceb6085be25b925bc42de75b2eb6485b2eb75c6d91b75c6fb9d9a26cb9dd92dba26eb9db52d8a26db9dff2b045dff2b8e5698bb1e579cbcb16734b65cbeb166bcbdb96fa167bcbfb968f2dce96cf2d5f5bdc2ddf5bda5bbc2d9d2d3f5bfc2dbd2dbf5b82ed5f60c7de8efd1d073b0e7784761ced08ef38de71b2e37447644774476cc7d90e61477c477287b8e37cc7c50e69c7e58eab1df28eeb1d373b941db73b723bd41d773b0a3bb41df73b1e76e83b1e773ced30763cef78d961eea8ec78dd61ed78db51df61ef78dff1b1c3d9f1b9e36b87bbe37b477b87b7a3b3e36787bfa3b7e37747b0e37f92a2ab4bb2d9e31b0000000049454e44ae426082', '2026-12-31 13:18:59.364369-08'),
+	(4, 1, 2, 'Paintings', 'image/png', 6249, '\x89504e470d0a1a0a0000000d49484452000000400000003008020000002e29eb480000183049444154789c0dcd016702010080d19c3567e5d49c9553736ae63333c94c666666fa891111111111111111593995b3e6ac396bce9a5373d69cca59dbfb03cff798639043cb31cc31cea1e778caf19cc3c8f192e3358799e32dc77b0e2bc7478ecf1c768e458eaf1c4e8eef1c3f39dc1ceb1cdb1c5e8edf1cbe1c428ebd1cfb39c41c07398239a41ca11c8739e41c4739a239941cb11cc739d41c891c27394e7390e32cc7798e8b1ca91ce91c9739ae7264725ce7b8c9719be32ec77d8e871cd9ffeb31cf208f966798679c47cff394e7398f91e725cf6b1e33cf5b9ef73c569e8f3c9f79ec3c8b3c5f799c3cdf797ef2b879d679b679bc3cbf797c79843c7b79f6f388790ef204f3487942790ef3c8798ef244f3287962798ef3a87912794ef29ce621cf599ef33c17795279d2792ef35ce5c9e4b9ce7393e736cf5d9efb3c0f79b2ffd763814101adc0b0c0b8805ee0a9c07301a3c04b81d7026681b702ef05ac021f053e0bd8051605be0a3805be0bfc14700bac0b6c0b78057e0bf80a0805f60aec17100b1c140816900a840a1c16900b1c158816500ac40a1c17500b240a9c14382d4081b302e7052e0aa40aa40b5c16b82a9029705de0a6c06d81bb02f7051e0a64ffafc72283225a9161917111bdc85391e72246919722af45cc226f45de8b58453e8a7c16b18b2c8a7c15718a7c17f929e2165917d916f18afc16f115118aec15d92f22163928122c22150915392c2217392a122da2148915392ea21649143929725a84226745ce8b5c1449154917b92c72552453e4bac84d91db227745ee8b3c14c9fe5f8f250625b412c312e3127a89a712cf258c122f255e4b9825de4abc97b04a7c94f82c61975894f82ae194f82ef153c22db12eb12de195f82de12b2194d82bb15f422c71502258422a112a7158422e7154225a4229112b715c422d91287152e2b40425ce4a9c97b828912a912e7159e2aa44a6c475899b12b725ee4adc97782891fdbf1ecb0cca68658665c665f4324f659ecb18655ecabc9631cbbc95792f6395f928f359c62eb328f355c629f35de6a78c5b665d665bc62bf35bc6574628b35766bf8c58e6a04cb08c542654e6b08c5ce6a84cb48c522656e6b88c5a2651e6a4cc6919ca9c95392f73512655265de6b2cc55994c99eb3237656ecbdc95b92ff35026fb7f3d561854d02a0c2b8c2be8159e2a3c57302abc5478ad605678abf05ec1aaf051e1b3825d6151e1ab8253e1bbc24f05b7c2bac2b68257e1b782af825061afc27e05b1c241856005a942a8c26105b9c251856805a542acc27105b542a2c24985d30a5438ab705ee1a242aa42bac26585ab0a990ad7156e2adc56b8ab705fe1a142f6ff7aac32a8a25519561957d1ab3c5579ae625479a9f25ac5acf256e5bd8a55e5a3ca6715bbcaa2ca5715a7ca77959f2a6e9575956d15afca6f155f15a1ca5e95fd2a6295832ac12a52955095c32a7295a32ad12a4a955895e32a6a954495932aa755a87256e5bcca459554957495cb2a57553255aeabdc54b9ad7257e5beca4395ecfff558635043ab31ac31aea1d778aaf15cc3a8f152e3b58659e3adc67b0dabc6478dcf1a768d458daf1a4e8def1a3f35dc1aeb1adb1a5e8ddf1abe1a428dbd1afb35c41a07358235a41aa11a8735e41a4735a235941ab11ac735d41a891a27354e6b50e3acc6798d8b1aa91ae91a9735ae6a646a5cd7b8a9715be3aec67d8d871ad9ffebb1cea08e566758675c47aff354e7b98e51e7a5ce6b1db3ce5b9df73a569d8f3a9f75ec3a8b3a5f759c3adf757eeab875d675b675bc3abf757c75843a7b75f6eb88750eea04eb487542750eebc8758eea44eb287562758eeba87512754eea9cd6a1ce599df33a17755275d2752eeb5cd5c9d4b9ae7353e7b6ce5d9dfb3a0f75b2ffd763834103adc1b0c1b881dee0a9c17303a3c14b83d7066683b706ef0dac061f0d3e1bd80d160dbe1a380dbe1bfc34701bac1b6c1b780d7e1bf81a080df61aec37101b1c340836901a841a1c36901b1c358836501ac41a1c37501b241a9c34386d4083b306e70d2e1aa41aa41b5c36b86a906970dde0a6c16d83bb06f70d1e1a64ffafc72683265a9361937113bdc95393e72646939726af4dcc266f4dde9b584d3e9a7c36b19b2c9a7c35719a7c37f969e2365937d936f19afc36f135119aec35d96f22363968126c22350935396c2237396a126da2348935396ea2364934396972da8426674dce9b5c3449354937b96c72d524d3e4bac94d93db26774dee9b3c34c9fe5f8f2d062db416c316e3167a8ba716cf2d8c162f2d5e5b982dde5abcb7b05a7cb4f86c61b758b4f86ae1b4f86ef1d3c26db16eb16de1b5f86de16b21b4d86bb1df426c71d022d8426a116a71d8426e71d422da4269116b71dc426d916871d2e2b4052dce5a9cb7b868916a916e71d9e2aa45a6c5758b9b16b72dee5adcb7786891fdbf1edb0cda686d866dc66df4364f6d9edb186d5edabcb631dbbcb5796f63b5f968f3d9c66eb368f3d5c669f3dde6a78ddb66dd66dbc66bf3dbc6d74668b3d766bf8dd8e6a04db08dd426d4e6b08ddce6a84db48dd226d6e6b88dda26d1e6a4cd691bda9cb5396f73d126d526dde6b2cd559b4c9beb36376d6edbdcb5b96ff3d026fb7f3d761874d03a0c3b8c3be81d9e3a3c77303abc7478ed607678ebf0dec1eaf0d1e1b383dd61d1e1ab83d3e1bbc34f07b7c3bac3b683d7e1b783af83d061afc37e07b1c341876007a943a8c36107b9c351876807a543acc37107b543a2c34987d30e7438eb70dee1a243aa43bac36587ab0e990ed71d6e3adc76b8eb70dfe1a143f6ff7aec32e8a27519761977d1bb3c7579ee627479e9f2dac5ecf2d6e5bd8bd5e5a3cb6717bbcba2cb5717a7cb77979f2e6e9775976d17afcb6f175f17a1cb5e97fd2e6297832ec12e52975097c32e7297a32ed12e4a975897e32e6a974497932ea75de872d6e5bccb459754977497cb2e575d325daebbdc74b9ed72d7e5becb4397ecfff5d863d043eb31ec31eea1f778eaf1dcc3e8f1d2e3b587d9e3adc77b0fabc7478fcf1e768f458faf1e4e8fef1e3f3ddc1eeb1edb1e5e8fdf1ebe1e428fbd1efb3dc41e073d823da41ea11e873de41e473da23d941eb11ec73dd41e891e273d4e7bd0e3acc7798f8b1ea91ee91e973dae7a647a5cf7b8e971dbe3aec77d8f871ed9ffebb1cfa08fd667d867dc47eff3d4e7b98fd1e7a5cf6b1fb3cf5b9ff73e569f8f3e9f7dec3e8b3e5f7d9c3edf7d7efab87dd67db67dbc3ebf7d7c7d843e7b7df6fb887d0efa04fb487d427d0efbc87d8efa44fb287d627d8efba87d127d4efa9cf6a1cf599ff33e177d527dd27d2efb5cf5c9f4b9ee73d3e7b6cf5d9ffb3e0f7db2ffd7a3c64043d3186a8c35748d278d670d43e345e355c3d478d378d7b0343e343e356c8d85c69786a3f1adf1a3e16aac35b61a9ec6af864f43d0d8d3d8d710350e34821a924648e35043d638d2886a281a318d630d5523a171a271aa81c699c6b9c685464a23ad71a971a591d1b8d6b8d1b8d5b8d3b8d778d0c8fe5f8f230623b411c311e311fa88a711cf238c112f235e479823de46bc8fb0467c8cf81c618f588cf81ae18cf81ef133c21db11eb11de18df81de11b218cd81bb13f421c71302238421a111a7138421e7134223a4219111b713c421d91187132e2740423ce469c8fb818911a911e7139e26a4466c4f5889b11b723ee46dc8f781891fdbf1e75063a9ace5067aca3eb3ce93ceb183a2f3aaf3aa6ce9bcebb8ea5f3a1f3a963eb2c74be741c9d6f9d1f1d5767adb3d5f1747e757c3a82ce9ecebe8ea873a013d49174423a873ab2ce914e5447d189e91ceba83a099d139d531d74ce74ce752e74523a699d4b9d2b9d8cceb5ce8dceadce9dcebdce834ef6ff7a9c3098a04d184e184fd0273c4d789e604c7899f03ac19cf036e17d8235e163c2e7047bc262c2d70467c2f7849f09ee84f584ed046fc2ef04df0461c2de84fd09e2848309c109d284d084c309f284a309d109ca84d884e309ea84c4849309a713987036e17cc2c584d484f484cb0957133213ae27dc4cb89d7037e17ec2c384ecfff5683030d00c86066303dde0c9e0d9c03078317835300dde0cde0d2c830f834f03db6061f065e0187c1bfc18b8066b83ad8167f06be033100cf60cf60d44830383a0816410323834900d8e0ca2068a41cce0d8403548189c189c1a607066706e70619032481b5c1a5c19640cae0d6e0c6e0dee0cee0d1e0cb2ffd7e394c1146dca70ca788a3ee569caf31463cacb94d729e694b729ef53ac291f533ea7d8531653bea63853bea7fc4c71a7aca76ca778537ea7f8a60853f6a6ec4f11a71c4c094e91a684a61c4e91a71c4d894e51a6c4a61c4f51a724a69c4c399dc294b329e7532ea6a4a6a4a75c4eb99a9299723de566caed94bb29f7531ea664ffaf47938189663234199be8264f26cf2686c98bc9ab8969f266f26e62997c987c9ad8260b932f13c7e4dbe4c7c435599b6c4d3c935f139f8960b267b26f229a1c98044d249390c9a1896c72641235514c6226c726aa49c2e4c4e4d40493339373930b939449dae4d2e4ca2463726d7263726b7267726ff26092fdbf1e670c6668338633c633f4194f339e6718335e66bcce3067bccd789f61cdf898f139c39eb198f135c399f13de367863b633d633bc39bf13bc3374398b137637f8638e360467086342334e370863ce368467486322336e378863a2331e364c6e90c669ccd389f71312335233de372c6d58ccc8ceb1937336e67dccdb89ff13023fb7f3d5a0c2c348ba1c5d842b778b278b6302c5e2c5e2d4c8b378b770bcbe2c3e2d3c2b658587c593816df163f16aec5da626be159fc5af82c048b3d8b7d0bd1e2c022682159842c0e2d648b238ba8856211b338b6502d12162716a716589c599c5b5c58a42cd21697165716198b6b8b1b8b5b8b3b8b7b8b078becfff5386730479b339c339ea3cf799af33cc798f332e7758e39e76dcefb1c6bcec79ccf39f69cc59caf39ce9cef393f73dc39eb39db39de9cdf39be39c29cbd39fb73c43907738273a439a1398773e4394773a2739439b139c773d439893927734ee730e76ccef99c8b39a939e9399773aee664e65ccfb999733be76ecefd9c8739d9ffebd16660a3d90c6dc636bacd93cdb38d61f362f36a63dabcd9bcdb58361f369f36b6cdc2e6cbc6b1f9b6f9b1716dd6365b1bcfe6d7c66723d8ecd9ecdb88360736411bc92664736823db1cd9446d149b98cdb18d6a93b039b139b5c1e6cce6dce6c2266593b6b9b4b9b2c9d85cdbdcd8dcdadcd9dcdb3cd864ffafc7258325da92e192f1127dc9d392e725c6929725af4bcc256f4bde97584b3e967c2eb1972c967c2d71967c2ff959e22e592fd92ef196fc2ef12d1196ec2dd95f222e3958125c222d092d395c222f395a125da22c892d395ea22e492c395972ba8425674bce975c2c492d492fb95c72b524b3e47ac9cd92db25774bee973c2cc9fe5f8f0e0307cd61e83076d01d9e1c9e1d0c8717875707d3e1cde1ddc172f870f874b01d160e5f0e8ec3b7c38f83ebb076d83a780ebf0e3e07c161cf61df41743870083a480e21874307d9e1c821eaa038c41c8e1d548784c389c3a9030e670ee70e170e2987b4c3a5c39543c6e1dae1c6e1d6e1cee1dee1c121fb7f3dae18acd0560c578c57e82b9e563caf3056bcac785d61ae785bf1bec25af1b1e27385bd62b1e26b85b3e27bc5cf0a77c57ac57685b7e277856f85b0626fc5fe0a71c5c18ae00a694568c5e10a79c5d18ae80a65456cc5f10a754562c5c98ad315ac385b71bee262456a457ac5e58aab159915d72b6e56dcaeb85b71bfe26145f6ff7a7419b8682e4397b18beef2e4f2ec62b8bcb8bcba982e6f2eef2e96cb87cba78bedb270f972715cbe5d7e5c5c97b5cbd6c573f975f1b9082e7b2efb2ea2cb814bd0457209b91cbac82e472e5117c525e672eca2ba245c4e5c4e5d7039733977b97049b9a45d2e5dae5c322ed72e372eb72e772ef72e0f2ed9ffeb71c36083b661b861bc41dff0b4e17983b1e165c3eb0673c3db86f70dd6868f0d9f1bec0d8b0d5f1b9c0ddf1b7e36b81bd61bb61bbc0dbf1b7c1b840d7b1bf637881b0e360437481b421b0e37c81b8e364437281b621b8e37a81b121b4e369c6e60c3d986f30d171b521bd21b2e375c6dc86cb8de70b3e176c3dd86fb0d0f1bb2ffd7a3c7c043f3187a8c3d748f278f670fc3e3c5e3d5c3f478f378f7b03c3e3c3e3d6c8f85c79787e3f1edf1e3e17aac3db61e9ec7af87cf43f0d8f3d8f7103d0e3c821e9247c8e3d043f638f2887a281e318f630fd523e171e271ea81c799c7b9c78547ca23ed71e971e591f1b8f6b8f1b8f5b8f3b8f778f0c8fe5f8f3b063bb41dc31de31dfa8ea71dcf3b8c1d2f3b5e77983bde76bcefb0767cecf8dc61ef58ecf8dae1ecf8def1b3c3ddb1deb1dde1edf8dde1db21ecd8dbb1bf43dc71b023b843da11da71b843de71b423ba43d911db71bc43dd91d871b2e374073bce769cefb8d891da91de71b9e36a4766c7f58e9b1db73bee76dcef78d891fdbf1e0506029ac050602ca00b3c093c0b18022f02af02a6c09bc0bb8025f021f029600b2c04be041c816f811f0157602db015f0047e057c0282c09ec0be802870201014900442028702b2c0914054401188091c0ba80209811381530104ce04ce052e04520269814b812b818cc0b5c08dc0adc09dc0bdc08340f6ff7af433f0a3f919fa19fbd1fd3cf979f663f879f1f3eac7f4f3e6e7dd8fe5e7c3cfa71fdbcfc2cf971fc7cfb79f1f3fae9fb59fad1fcfcfaf1f9f1fc1cf9e9f7d3fa29f033f413f929f909f433fb29f233f513f8a9f989f633faa9f849f133fa77ef073e6e7dccf859f949fb49f4b3f577e327eaefddcf8b9f573e7e7decf839fecfff5283210d144862263115de449e459c410791179153145de44de452c910f914f115b6421f225e2887c8bfc88b8226b91ad8827f22be2131144f644f64544910391a088241212391491458e44a2228a484ce458441549889c889c8a207226722e72219212498b5c8a5c896444ae456e446e45ee44ee451e44b2ffd7638041002dc030c038801ee029c0730023c04b80d7006680b700ef01ac001f013e03d8011601be023801be03fc047003ac036c0378017e03f8020801f602ec0710031c040806900284021c0690031c0588065002c4021c07500324029c04380d4080b300e7012e02a402a4035c06b80a9009701de026c06d80bb00f7011e0264ffaf47898184263194184be8124f12cf1286c48bc4ab8429f126f12e61497c487c4ad8120b892f0947e25be247c295584b6c253c895f099f8420b127b12f214a1c480425248990c4a1842c7124119550246212c712aa4442e244e2540289338973890b8994445ae252e24a2223712d7123712b7127712ff12091fdbf1ec30cc268618661c661f4304f619ec318615ec2bc8631c3bc85790f6385f908f319c60eb308f315c609f31de6278c1b661d661bc60bf31bc6174608b317663f8c18e6204c308c142614e6308c1ce6284c348c122616e6388c1a2611e624cc6918c29c85390f73112615261de632cc55984c98eb3037616ec3dc85b90ff31026fb7f3dca0c643499a1cc5846977992799631645e645e654c99379977194be643e653c69659c87cc93832df323f32aecc5a662be3c9fccaf86404993d997d1951e640262823c984640e6564992399a88c2213933996516512322732a732c89cc99ccb5cc8a464d2329732573219996b991b995b993b997b990799ecfff5186110418b308c308ea047788af01cc188f012e1358219e12dc27b042bc24784cf0876844584af084e84ef083f11dc08eb08db085e84df08be084284bd08fb11c40807118211a408a1088711e4084711a2119408b108c711d408890827114e2310e12cc279848b08a908e9089711ae2264225c47b889701be12ec27d848708d9ffeb5161a0a0290c15c60abac293c2b382a1f0a2f0aa602abc29bc2b580a1f0a9f0ab6c242e14bc151f856f8517015d60a5b054fe157c1a72028ec29ec2b880a070a41054921a470a8202b1c294415148598c2b182aa90503851385540e14ce15ce14221a59056b854b852c8285c2bdc28dc2adc29dc2b3c2864ffafc73883385a9c619c711c3dce539ce738469c9738af71cc386f71dee358713ee27cc6b1e32ce27cc571e27cc7f989e3c659c7d9c6f1e2fcc6f1c511e2ecc5d98f23c63988138c23c509c5398c23c7398a138da3c489c5398ea3c649c43989731a87386771cee35cc449c549c7b98c73152713e73ace4d9cdb387771eee33cc4c9fe5f8f2a03154d65a83256d1559e549e550c951795571553e54de55dc552f950f954b155162a5f2a8ecab7ca8f8aabb256d9aa782abf2a3e1541654f655f4554395009aa482a2195431559e54825aaa2a8c4548e55549584ca89caa90a2a672ae72a172a2995b4caa5ca954a46e55ae546e556e54ee55ee54125fb7f3d261924d1920c938c93e8499e923c273192bc24794d6226794bf29ec44af291e433899d6491e42b8993e43bc94f1237c93ac9368997e437892f8990642fc97e1231c941926012294928c9611239c95192681225492cc97112354922c94992d32424394b729ee422492a493ac96592ab249924d7496e92dc26b94b729fe4214936c91f7caccad37abcf43e0000000049454e44ae426082', '2026-12-31 13:18:59.366191-08'),
+	(5, 1, 2, 'Clay models', 'image/png', 6254, '\x89504e470d0a1a0a0000000d49484452000000400000003008020000002e29eb480000183549444154789c15cee167320100c0e1c924fd751111111111111111111167cd5973d69c5f7356ce9ab3e6544ecda9396bce9ab372d6cc4c329364329979f77e7d3e3d7b428083008701c40047018e0348014e029c06900310e02c8012e03c4033801ae022c065002dc05580eb007a804e805e0023403fc04d0033c030c06d002bc05d80fb00768087008f019c004f016601dc00cf015e02bc06780bf01e60116019e023c06780558075804d80af00db00df0176017e02fc06d80be009b01fc01bc017c0ff27429083208741c42047418e8348414e829c06918310e42c8812e43c4833881ae422c865102dc85590eb207a904e905e1023483fc84d1033c830c86d102bc85d90fb20769087208f419c204f416641dc20cf415e82bc06790bf21e64116419e423c86790559075904d90af20db20df4176417e82fc06d90be209b21fc41bc417c4ff27428883108721c41047218e4348214e429c86904310e22c8412e23c4433841ae222c465082dc45588eb107a884e885e0823443fc44d0833c430c46d082bc45d88fb10768887108f219c104f216621dc10cf215e42bc86780bf11e62116219e223c46788558875884d88af10db10df2176217e42fc86d80be109b11fc21bc217c2ff27429883308761c43047618ec348614ec29c8691c310e62c8c12e63c4c338c1ae622cc65182dcc5598eb307a984e985e18234c3fcc4d1833cc30cc6d182bcc5d98fb30769887308f619c304f616661dc30cf615ec2bc86790bf31e66116619e623cc6798559875984d98af30db30df6176617ec2fc86d90be309b31fc61bc617c6ff27428483088711c40847118e2348114e229c46902310e12c8212e13c4233821ae122c265042dc25584eb087a844e845e0423423fc24d0433c230c26d042bc25d84fb08768487088f119c084f116611dc08cf115e22bc46788bf01e61116119e123c26784558475844d84af08db08df1176117e22fc46d88be089b01fc11bc117c1ff27429483288751c42847518ea348514ea29c4691a310e52c8a12e53c4a338a1ae522ca65142dca5594eb287a944e945e14234a3fca4d1433ca30ca6d142bca5d94fb28769487288f519c284f516651dc28cf515ea2bc46798bf21e65116519e523ca6794559475944d94af28db28df5176517ea2fc46d98be289b21fc51bc517c5ff27428c83188731c41847318e6348314e629cc6906310e32c8612e33c4633861ae322c6650c2dc6558ceb187a8c4e8c5e0c23463fc64d0c33c630c66d0c2bc65d8cfb18768c87188f319c184f316631dc18cf315e62bcc6788bf11e63116319e323c6678c558c758c4d8caf18db18df3176317e62fcc6d88be189b11fc31bc317c3ff27429c83388771c43847718ee348714ee29cc691e310e72c8e12e73c4e338e1ae722ce651c2dce559ceb387a9c4e9c5e1c234e3fce4d1c33ce30ce6d1c2bce5d9cfb38769c87388f719c384f716671dc38cf715ee2bcc6798bf31e67116719e723ce679c559c759c4d9caf38db38df7176717ee2fcc6d98be389b31fc71bc717c7ff27428283048709c40447098e1348094e129c26901390e02c8192e03c4133819ae022c165022dc15582eb047a824e825e0223413fc14d0233c130c16d022bc15d82fb04768287048f099c044f096609dc04cf095e12bc26784bf09e60916099e023c16782558275824d82af04db04df0976097e12fc26d84be049b09fc09bc097c0ff27429283248749c42447498e9348494e929c26919390e42c8992e43c4933899ae422c965122dc95592eb247a924e925e1223493fc94d1233c930c96d122bc95d92fb24769287248f499c244f496649dc24cf495e92bc26794bf29e64916499e423c96792559275924d92af24db24df4976497e92fc26d94be249b29fc49bc497c4ff27428a83148729c41447298e5348294e529ca6905390e22c8592e23c4533859ae222c5650a2dc5558aeb147a8a4e8a5e0a23453fc54d0a33c530c56d0a2bc55d8afb14768a87148f299c144f296629dc14cf295e52bca6784bf19e62916299e223c5678a558a758a4d8aaf14db14df2976297e52fca6d84be149b19fc29bc297c2ff27429a83348769c43447698ed348694ed29ca691d390e62c8d92e63c4d338d9ae622cd651a2dcd559aeb347a9a4e9a5e1a234d3fcd4d1a33cd30cd6d1a2bcd5d9afb34769a87348f699c344f696669dc34cf695ed2bca6794bf39e66916699e623cd679a559a759a4d9aaf34db34df6976697ed2fca6d94be349b39fc69bc697c6ff274286830c8719c40c47198e3348194e329c66903390e12c8392e13c4333839ae122c365062dc35586eb0c7a864e865e0623433fc34d0633c330c36d062bc35d86fb0c7686870c8f199c0c4f196619dc0ccf195e32bc6678cbf09e61916199e123c36786558675864d86af0cdb0cdf1976197e32fc66d8cbe0c9b09fc19bc197c1ff274296832c8759c42c47598eb348594eb29c6691b390e52c8b92e53c4b338b9ae522cb65162dcb5596eb2c7a964e965e16234b3fcb4d1633cb30cb6d162bcb5d96fb2c7696872c8f599c2c4f596659dc2ccf595eb2bc6679cbf29e65916599e523cb6796559675964d96af2cdb2cdf5976597eb2fc66d9cbe2c9b29fc59bc597c5ff27428e831c8739c41c47398e7348394e729ce6907390e32c8792e33c4733879ae322c7650e2dc7558eeb1c7a8e4e8e5e0e23473fc74d0e33c730c76d0e2bc75d8efb1c768e871c8f399c1c4f396639dc1ccf395e72bce678cbf19e63916399e323c7678e558e758e4d8eaf1cdb1cdf3976397e72fce6d8cbe1c9b19fc39bc397c3ff27429e833c8779c43c47798ef348794ef29ce691f390e72c8f92e73c4f338f9ae722cf651e2dcf559eeb3c7a9e4e9e5e1e234f3fcf4d1e33cf30cf6d1e2bcf5d9efb3c769e873c8f799c3c4f796679dc3ccf795ef2bce679cbf39e67916799e723cf679e559e759e4d9eaf3cdb3cdf7976797ef2fce6d9cbe3c9b39fc79bc797c7ff27428183028705c40247058e0b48054e0a9c16900b50e0ac8052e0bc40b3805ae0a2c06501adc05581eb027a814e815e01a340bfc04d01b3c0b0c06d01abc05d81fb02768187028f059c024f056605dc02cf055e0abc16782bf05e60516059e0a3c06781558175814d81af02db02df0576057e0afc16d82be029b05fc05bc057c0ff27429183228745c42247458e8b48454e8a9c16918b50e4ac8852e4bc48b3885ae4a2c86511adc85591eb227a914e915e11a348bfc84d11b3c8b0c86d11abc85d91fb22769187228f459c224f456645dc22cf455e8abc16792bf25e64516459e4a3c86791559175914d91af22db22df4576457e8afc16d92be229b25fc45bc457c4ff27428983128725c41247258e4b48254e4a9c96904b50e2ac8452e2bc44b3845ae2a2c46509adc45589eb127a894e895e09a344bfc44d09b3c4b0c46d09abc45d89fb12768987128f259c124f256625dc12cf255e4abc96782bf15e62516259e2a3c46789558975894d89af12db12df2576257e4afc96d82be129b15fc25bc257c2ff27429983328765c43247658ecb48654eca9c9691cb50e6ac8c52e6bc4cb38c5ae6a2cc6519adcc5599eb327a994e995e19a34cbfcc4d19b3ccb0cc6d19abcc5d99fb32769987328f659c324f656665dc32cf655ecabc96792bf35e66516659e6a3cc6799559975994d99af32db32df6576657ecafc96d92be329b35fc65bc657c6ff2782c081c0a180287024702c20099c089c0ac802089c092802e7024d0155e042e0524013b812b816d0053a023d0143a02f7023600a0c056e052c813b817b015be041e051c01178129809b802cf022f02af026f02ef020b81a5c087c0a7c04a602db011f812d80a7c0bec047e047e85bf2e1e817d01af804fc0ff5f2a1c5438ac205638aa705c41aa7052e1b4825c810a6715940ae7159a15d40a17152e2b6815ae2a5c57d02b742af42a1815fa156e2a981586156e2b5815ee2adc57b02b3c5478ace05478aa30abe05678aef052e1b5c25b85f70a8b0acb0a1f153e2bac2aac2b6c2a7c55d856f8aeb0abf053e1b7c25e054f85fd0ade0abe0afe3f11440e440e4544912391631149e444e454441641e44c44113917698aa822172297229ac895c8b5882ed211e98918227d911b11536428722b6289dc89dc8bd8220f228f228ec893c84cc4157916791179157913791759882c453e443e4556226b918dc897c856e45b6427f223f22bb227e211d917f18af844fc7f225439a8725845ac7254e5b88a54e5a4ca6915b90a55ceaa2855ceab34aba8552eaa5c56d1aa5c55b9aea257e954e95531aaf4abdc5431ab0cabdc56b1aadc55b9af625779a8f258c5a9f2546556c5adf25ce5a5ca6b95b72aef55165596553eaa7c5659555957d954f9aab2adf25d6557e5a7ca6f95bd2a9e2afb55bc557c55fc7f22481c481c4a88124712c71292c489c4a9842c81c4998422712ed19450252e242e2534892b896b095da223d1933024fa123712a6c450e256c292b893b897b0251e241e251c89278999842bf12cf122f12af126f12eb190584a7c487c4aac24d6121b892f89adc4b7c44ee247e257624fc223b12fe195f049f8ff44a87150e3b08658e3a8c6710da9c6498dd31a720d6a9cd5506a9cd768d6506b5cd4b8aca1d5b8aa715d43afd1a9d1ab61d4e8d7b8a961d618d6b8ad61d5b8ab715fc3aef150e3b18653e3a9c6ac865be3b9c64b8dd71a6f35de6b2c6a2c6b7cd4f8acb1aab1aeb1a9f155635be3bbc6aec64f8ddf1a7b353c35f66b786bf86af8ff44903990399411658e648e65249913995319590699331945e65ca629a3ca5cc85cca68325732d732ba4c47a62763c8f4656e644c99a1ccad8c257327732f63cb3cc83cca38324f32331957e659e645e655e64de65d6621b394f990f99459c9ac6536325f325b996f999dcc8fccafcc9e8c47665fc62be393f1ff8950e7a0ce611db1ce519de33a529d933aa775e43ad439aba3d439afd3aca3d6b9a8735947ab7355e7ba8e5ea753a757c7a8d3af7353c7ac33ac735bc7aa7357e7be8e5de7a1ce631da7ce539d591db7ce739d973aaf75deeabcd759d459d6f9a8f3596755675d6753e7abceb6ce779d5d9d9f3abf75f6ea78eaecd7f1d6f1d5f1ff89a070a070a8202a1c291c2b480a270aa70ab2020a670a8ac2b942534155b850b854d014ae14ae1574858e424fc150e82bdc28980a43855b054be14ee15ec1567850785470149e14660aaec2b3c28bc2abc29bc2bbc24261a9f0a1f0a9b052582b6c14be14b60adf0a3b851f855f853d058fc2be8257c1a7e0ff13a1c14183c3066283a306c70da406270d4e1bc80d6870d6406970dea0d9406d70d1e0b281d6e0aac17503bd41a741af81d1a0dfe0a681d960d8e0b681d5e0aec17d03bbc14383c7064e83a706b3066e83e7062f0d5e1bbc35786fb068b06cf0d1e0b3c1aac1bac1a6c157836d83ef06bb063f0d7e1bec35f034d86fe06de06be0ff1341e540e55045543952395691544e544e55641554ce5414957395a68aaa72a172a9a2a95ca95cabe82a1d959e8aa1d257b9513155862ab72a96ca9dcabd8aadf2a0f2a8e2a83ca9cc545c956795179557953795779585ca52e543e55365a5b256d9a87ca96c55be55762a3f2abf2a7b2a1e957d15af8a4fc5ff27428b8316872dc416472d8e5b482d4e5a9cb6905bd0e2ac85d2e2bc45b385dae2a2c5650badc5558beb167a8b4e8b5e0ba345bfc54d0bb3c5b0c56d0babc55d8bfb16768b87168f2d9c164f2d662ddc16cf2d5e5abcb6786bf1de62d162d9e2a3c5678b558b758b4d8baf16db16df2d762d7e5afcb6d86be169b1dfc2dbc2d7c2ff2782c681c6a186a871a471ac21699c689c6ac81a689c69281ae71a4d0d55e342e35243d3b8d2b8d6d0353a1a3d0d43a3af71a3616a0c356e352c8d3b8d7b0d5be341e351c3d178d29869b81acf1a2f1aaf1a6f1aef1a0b8da5c687c6a7c64a63adb1d1f8d2d86a7c6bec347e347e35f6343c1afb1a5e0d9f86ff4f8436076d0edb886d8eda1cb791da9cb4396d23b7a1cd591ba5cd799b661bb5cd459bcb365a9bab36d76df4369d36bd36469b7e9b9b36669b619bdb36569bbb36f76dec360f6d1edb386d9edaccdab86d9edbbcb4796df3d6e6bdcda2cdb2cd479bcf36ab36eb369b365f6db66dbedbecdafcb4f96db3d7c6d366bf8db78daf8dff4f049d039d431d51e748e75847d239d139d59175d039d35174ce759a3aaace85cea58ea673a573ada3eb74747a3a864e5fe746c7d419eadcea583a773af73ab6ce83cea38ea3f3a433d371759e755e745e75de74de75163a4b9d0f9d4f9d95ce5a67a3f3a5b3d5f9d6d9e9fce8fceaece97874f675bc3a3e1dff9f085d0eba1c7611bb1c7539ee227539e972da45ee4297b32e4a97f32ecd2e6a978b2e975db42e575daebbe85d3a5d7a5d8c2efd2e375dcc2ec32eb75dac2e775deebbd85d1eba3c7671ba3c75997571bb3c7779e9f2dae5adcb7b97459765978f2e9f5d565dd65d365dbeba6cbb7c77d975f9e9f2db65af8ba7cb7e176f175f17ff9f080607068706a2c191c1b181647062706a201b607066a0189c1b340d54830b834b03cde0cae0da4037e818f40c0c83bec18d81693034b835b00cee0cee0d6c8307834703c7e0c96066e01a3c1bbc18bc1abc19bc1b2c0c96061f069f062b83b5c1c6e0cb606bf06db033f831f835d833f018ec1b780d7c06fe3f11061c0c381c200e381a703c401a7032e074803c800167039401e7039a03d40117032e076803ae065c0fd0077406f4061803fa036e06980386036e075803ee06dc0fb0073c0c781ce00c781a301be00e781ef032e075c0db80f7018b01cb011f033e07ac06ac076c067c0dd80ef81eb01bf033e077c0de00cf80fd01de01be01fe3f114c0e4c0e4d449323936313c9e4c4e4d44436c1e4cc44313937699aa826172697269ac995c9b5896ed231e99918267d931b13d36468726b6299dc99dc9bd8260f268f268ec993c9ccc4357936793179357933793759982c4d3e4c3e4d56266b938dc997c9d6e4db6467f263f26bb267e231d937f19af84cfc7f228c38187138421c7134e2788434e264c4e908790423ce462823ce473447a8232e465c8ed0465c8db81ea18fe88ce88d3046f447dc8c30470c47dc8eb046dc8db81f618f7818f138c219f1346236c21df13ce265c4eb88b711ef23162396233e467c8e588d588fd88cf81ab11df13d6237e267c4ef88bd119e11fb23bc237c23fc7f22581c581c5a88164716c71692c589c5a9856c81c5998562716ed1b4502d2e2c2e2d348b2b8b6b0bdda263d1b3302cfa163716a6c5d0e2d6c2b2b8b3b8b7b02d1e2c1e2d1c8b278b99856bf16cf162f16af166f16eb1b0585a7c587c5aac2cd6161b8b2f8badc5b7c5cee2c7e2d762cfc263b16fe1b5f059f8ff44187330e6708c38e668ccf11869ccc998d331f218c69c8d51c69c8f698e51c75c8cb91ca38db91a733d461fd319d31b638ce98fb919638e198eb91d638db91b733fc61ef330e6718c33e669cc6c8c3be679cccb98d7316f63dec72cc62cc77c8cf91cb31ab31eb319f335663be67bcc6ecccf98df317b633c63f6c778c7f8c6f8ff44b039b039b4116d8e6c8e6d249b139b531bd9069b331bc5e6dca669a3da5cd85cda68365736d736ba4dc7a66763d8f46d6e6c4c9ba1cdad8d657367736f63db3cd83cda38364f36331bd7e6d9e6c5e6d5e6cde6dd6661b3b4f9b0f9b459d9ac6d36365f365b9b6f9b9dcd8fcdafcd9e8dc766dfc66be3b3f1ff8930e160c2e10471c2d184e309d2849309a713e4094c389ba04c389fd09ca04eb8987039419b7035e17a823ea133a137c198d09f7033c19c309c703bc19a7037e17e823de161c2e30467c2d384d90477c2f3849709af13de26bc4f584c584ef898f0396135613d6133e16bc276c2f784dd849f09bf13f6267826ec4ff04ef04df0ff89e070e070e8203a1c391c3b480e270ea70eb2030e670e8ac3b943d34175b870b874d01cae1cae1d74878e43cfc170e83bdc38980e43875b07cbe1cee1dec17678707874701c9e1c660eaec3b3c38bc3abc39bc3bbc3c261e9f0e1f0e9b072583b6c1cbe1cb60edf0e3b871f875f873d078fc3be83d7c1e7e0ff1361cac194c329e294a329c753a42927534ea7c8539872364599723ea539459d7231e5728a36e56acaf5147d4a674a6f8a31a53fe5668a396538e5768a35e56ecafd147bcac394c729ce94a729b329ee94e7292f535ea7bc4d799fb298b29cf231e573ca6aca7aca66cad794ed94ef29bb293f537ea7ec4df14cd99fe29de29be2ff13c1e5c0e5d0457439723976915c4e5c4e5d64175cce5c14977397a68bea72e172e9a2b95cb95cbbe82e1d979e8be1d277b971315d862eb72e96cb9dcbbd8bedf2e0f2e8e2b83cb9cc5c5c976797179757973797779785cbd2e5c3e5d365e5b276d9b87cb96c5dbe5d762e3f2ebf2e7b2e1e977d17af8bcfc5ff27c29c83398773c43947738ee748734ee69cce91e730e76c8e32e77c4e738e3ae762cee51c6dced59ceb39fa9cce9cde1c634e7fcecd1c73ce70ceed1c6bcedd9cfb39f69c87398f739c394f736673dc39cf735ee6bcce799bf33e67316739e763cee79cd59cf59ccd9caf39db39df7376737ee6fcced99be399b33fc73bc737c73fe71f0504f34bac58c8160000000049454e44ae426082', '2026-12-31 13:18:59.3667-08'),
+	(6, 3, 3, 'Race start', 'image/png', 6442, '\x89504e470d0a1a0a0000000d49484452000000400000003008020000002e29eb48000018f149444154789c0dce816642010040d14c6692cc64263393994966662673cdcc24c93c2b4f2522222222222222222222222222222222222222222295cc6492249999c976bee048c602538199c0bbc087c05ce0536021b0145809ac0536025b812f816f811f815f819d8044604f402ab02f70202013900b28040e058e049402c70227022a81538133817301b5c085c0a5c0958046402b702d7023702b7027702fa013781040e051e049e059e045402f6010300a98045e05048137018b80286015b0ff4fc666a6666666decd7c98999bf934b330b334b332b336b331b335f365e6dbcc8f995f333b3312337b66a466f6cd1c989199919b5198393473644669e6d8cc8919959953336766cecda8cd5c98b93473654663466be6dacc8d995b337766eecde8cc3c98c1cca3992733cf665ecce8cd18cc18cd98ccbc9a11ccbc99b19811cd58cdd8ff276391a9c84ce45de443642ef229b210598aac44d6221b91adc897c8b7c88fc8afc84e4422b2272215d91739109189c8451422872247224a916391131195c8a9c899c8b9885ae442e452e44a4423a215b916b911b915b913b917d1893c8820f228f224f22cf222a217318818454c22af2282c89b88454414b18ad8ff27631b531b331bef363e6ccc6d7cda58d858da58d958dbd8d8d8daf8b2f16de3c7c6af8d9d0d898d3d1b521bfb360e6cc86cc86d286c1cda38b2a1b4716ce3c486cac6a98d331be736d4362e6c5cdab8b2a1b1a1b5716de3c6c6ad8d3b1bf73674361e6c60e3d1c6938d671b2f36f4360c368c364c365e6d0836de6c586c8836ac36ecff93b183a983998377071f0ee60e3e1d2c1c2c1dac1cac1d6c1c6c1d7c39f876f0e3e0d7c1ce81c4c19e03a9837d07070e640ee40e140e0e1d1c39503a387670e240e5e0d4c1998373076a07170e2e1d5c39d038d03ab87670e3e0d6c19d837b073a070f0e70f0e8e0c9c1b38317077a07060746072607af0e04076f0e2c0e44075607f6ffc9d8c9d4c9ccc9bb930f2773279f4e164e964e564ed64e364eb64ebe9c7c3bf971f2eb64e744e264cf89d4c9be930327322772270a27874e8e9c289d1c3b3971a27272eae4ccc9b913b5930b27974eae9c689c689d5c3bb97172ebe4cec9bd139d930727387974f2e4e4d9c98b13bd138313a31393935727829337271627a213ab13fbff64ec62ea62e6e2ddc5878bb98b4f170b174b172b176b171b175b175f2ebe5dfcb8f875b1732171b1e742ea62dfc5810b990bb90b858b4317472e942e8e5d9cb850b9387571e6e2dc85dac5858b4b17572e342eb42eae5ddcb8b87571e7e2de85cec5830b5c3cba7872f1ece2c585de85c185d185c9c5ab0bc1c59b0b8b0bd185d585fd7f327633753373f3eee6c3cddccda79b859ba59b959bb59b8d9bad9b2f37df6e7edcfcbad9b991b8d9732375b3efe6c08dcc8ddc8dc2cda19b23374a37c76e4edca8dc9cba397373ee46ede6c2cda59b2b371a375a37d76e6edcdcbab97373ef46e7e6c10d6e1edd3cb97976f3e246efc6e0c6e8c6e4e6d58de0e6cd8dc58de8c6eac6fe3f197b987a987978f7f0e161eee1d3c3c2c3d2c3cac3dac3c6c3d6c397876f0f3f1e7e3dec3c483cec79907ad8f770e041e641ee41e1e1d0c39107a587630f271e541e4e3d9c7938f7a0f670e1e1d2c395078d07ad876b0f371e6e3ddc79b8f7a0f3f0e0010f8f1e9e3c3c7b78f1a0f760f060f460f2f0ea41f0f0e6c1e241f460f560ff9f8cbd4cbdccbcbc7bf9f032f7f2e965e165e965e565ed65e365ebe5cbcbb7971f2fbf5e765e245ef6bc48bdec7b39f022f322f7a2f072e8e5c88bd2cbb197132f2a2fa75ecebc9c7b517bb9f072e9e5ca8bc68bd6cbb5971b2fb75eeebcdc7bd17979f08297472f4f5e9ebdbc78d17b3178317a317979f5227879f362f1227ab17ab1ff4fc63ea63e663ede7d7cf898fbf8f4b1f0b1f4b1f2b1f6b1f1b1f5f1e5e3dbc78f8f5f1f3b1f121f7b3ea43ef67d1cf890f990fb50f838f471e443e9e3d8c7890f958f531f673ece7da87d5cf8b8f471e543e343ebe3dac78d8f5b1f773eee7de87c3cf8c0c7a38f271fcf3e5e7ce87d187c187d987cbcfa107cbcf9b0f8107d587dd8ff27633f533f333fef7e3efcccfd7cfa59f859fa59f959fbd9f8d9faf9f2f3ede7c7cfaf9f9d1f899f3d3f523ffb7e0efcc8fcc8fd28fc1cfa39f2a3f473ece7c48fcacfa99f333fe77ed47e2efc5cfab9f2a3f1a3f573ede7c6cfad9f3b3ff77e747e1efce0e7d1cf939f673f2f7ef47e0c7e8c7e4c7e5efd087edefc58fc887eac7eecff93718069805980f7001f01e6013e032c022c03ac02ac036c026c037c05f80ef013e037c02e8024c05e006980fd0007016401e40114010e031c055006380e70124015e034c05980f300ea0017012e035c05d004d006b80e7013e036c05d80fb00ba000f0108f018e029c073809700fa008600c600a600af0184006f012c01c400d600f6ffc938c834c82cc87b908f20f3209f41164196415641d6413641b641be827c07f909f21b64174412642f8834c87e908320b220f2208a2087418e8228831c073909a20a721ae42cc8791075908b209741ae82688268835c07b909721be42ec87d105d90872004790cf214e439c84b107d10431063105390d7204290b720962062106b10fbff641c621a6216e23dc447887988cf108b10cb10ab10eb109b10db105f21be43fc84f80db10b2109b117421a623fc44108590879084588c310472194218e439c845085380d7116e23c843ac44588cb1057213421b421ae43dc84b80d7117e23e842ec44308423c86780af11ce225843e842184318429c46b0821c45b084b0831843584fd7f320e330d330bf31ee623cc3ccc679845986598559875984d986d98af30df617ec2fc86d9859184d90b230db31fe6208c2c8c3c8c22cc6198a330ca30c7614ec2a8c29c86390b731e461de622cc6598ab309a30da30d7616ec2dc86b90b731f4617e6210c611ec33c85790ef312461fc610c618c614e6358c10e62d8c258c18c61ac6fe3f194798469845788ff011611ee133c222c232c22ac23ac226c236c25784ef083f117e23ec224822ec459046d88f70104116411e4111e130c251046584e308271154114e239c45388fa08e7011e132c255044d046d84eb0837116e23dc45b88fa08bf01081088f119e223c477889a08f6088608c608af01a4188f016c112418c608d60ff9f8ca34ca3cca2bc47f988328ff219651165196515651d6513651be52bca77949f28bf5176512451f6a248a3ec473988228b228fa2887218e5288a32ca71949328aa28a751cea29c475147b9887219e52a8a268a36ca75949b28b751eea2dc47d14579884294c7284f519ea3bc44d147314431463145798d2244798b62892246b146b1ff4fc631a6316631de637cc498c7f88cb188b18cb18ab18eb189b18df115e33bc64f8cdf18bb1892187b31a431f6631cc490c590c750c4388c71144319e338c6490c558cd3186731ce63a8635cc4b88c71154313431be33ac64d8cdb187731ee63e8623cc420c6638ca718cf315e62e863186218639862bcc61062bcc5b0c410635863d8ff27e338d338b338ef713ee2cce37cc659c459c659c559c7d9c4d9c6f98af31de727ce6f9c5d1c499cbd38d238fb710ee2c8e2c8e328e21cc6398aa38c731ce7248e2ace699cb338e771d4712ee25cc6b98aa389a38d731de726ce6d9cbb38f77174711ee210e731ce539ce7382f71f4710c718c714c715ee30871dee258e28871ac71ecff93718269825982f7041f09e6093e132c122c13ac12ac136c126c137c25f84ef093e037c12e8124c15e026982fd0407096409e40914090e131c255026384e70924095e034c15982f304ea0417092e135c25d024d026b84e7093e036c15d82fb04ba040f0948f098e029c173829704fa048604c604a604af0984046f092c09c404d604f6ffc938c934c92cc97b928f24f3249f49164996495649d6493649b649be927c27f949f29b64974492642f8934c97e928324b224f2248a2487498e9228931c273949a24a729ae42cc9791275928b249749ae92689268935c27b949729be42ec97d125d92872424794cf294e439c94b127d12431263125392d7244292b724962462126b12fbff649c629a6296e23dc5478a798acf148b14cb14ab14eb149b14db145f29be53fca4f84db14b2149b197429a623fc5410a590a790a458ac314472994298e539ca450a5384d7196e23c853ac5458acb1457293429b429ae53dca4b84d7197e23e852ec5430a523ca6784af19ce225853e852185318529c56b0a21c55b0a4b0a31853585fd7f324e334d334bf39ee623cd3ccd679a459a659a559a759a4d9a6d9aaf34df697ed2fca6d9a591a4d94b234db39fe6208d2c8d3c8d22cd619aa334ca34c7694ed2a8d29ca6394b739e469de622cd659aab349a34da34d7696ed2dca6b94b739f4697e6210d691ed33ca5794ef392469fc690c698c694e6358d90e62d8d258d98c69ac6fe3f19679866986578cff091619ee133c322c332c32ac33ac326c336c35786ef0c3f197e33ec324832ec659066d8cf70904196419e4191e130c351066586e30c271954194e339c6538cfa0ce7091e132c355064d066d86eb0c37196e33dc65b8cfa0cbf090810c8f199e323c6778c9a0cf60c860cc60caf09a41c8f096c19241cc60cd60ff9f8cb34cb3ccb2bc67f9c832cff299659165996595659d6593659be52bcb77969f2cbf5976592459f6b248b3ec6739c822cb22cfa2c87298e5288b32cb7196932caa2ca759ceb29c675167b9c87299e52a8b268b36cb75969b2cb759eeb2dc67d16579c84296c72c4f599eb3bc64d16731643166316579cd226479cb62c92266b166b1ff4fc639a6396639de737ce498e7f8ccb1c8b1ccb1cab1ceb1c9b1cdf195e33bc74f8edf1cbb1c921c7b39a439f6731ce490e590e750e438cc71944399e338c7490e558ed31c6739ce73a8735ce4b8cc71954393439be33ac74d8edb1c7739ee73e8723ce420c7638ea71ccf395e72e873187218739872bce61072bce5b0e410735873d8ff27e33cd33cb33cef793ef2ccf37ce659e459e659e559e7d9e4d9e6f9caf39de727cf6f9e5d1e499ebd3cd23cfb790ef2c8f2c8f328f21ce639caa3cc739ce7248f2acf699eb33ce779d4792ef25ce6b9caa3c9a3cd739de726cf6d9ebb3cf77974791ef290e731cf539ee73c2f79f4790c798c794c795ef30879def258f28879ac79ecff93718169815981f7021f05e6053e0b2c0a2c0bac0aac0b6c0a6c0b7c15f82ef053e0b7c0ae80a4c05e016981fd0207056405e40514050e0b1c155016382e70524055e0b4c05981f302ea0217052e0b5c15d014d016b82e7053e0b6c05d81fb02ba020f0528f058e0a9c073819702fa028602c602a602af0584026f052c05c402d602f6ffc9b8c8b4c8acc87b918f22f3229f45164596455645d6453645b645be8a7c17f929f25b6457445264af88b4c87e918322b222f2228a2287458e8a288b1c173929a22a725ae4acc8791175918b229745ae8a688a688b5c17b929725be4aec87d115d91872214792cf254e4b9c84b117d11431163115391d7224291b722962262116b11fbff645c625a6256e2bdc447897989cf128b12cb12ab12eb129b12db125f25be4bfc94f82db12b2129b157425a62bfc44109590979094589c312472594258e4b9c945095382d7156e2bc84bac44589cb1257253425b425ae4bdc94b82d7157e2be84aec443094a3c96782af15ce2a584be84a184b184a9c46b09a1c45b094b09b184b584fd7f322e332d332bf35ee6a3ccbccc679945996599559975994d996d99af32df657ecafc96d9959194d92b232db35fe6a08cac8cbc8ca2cc6199a332ca32c7654ecaa8ca9c96392b735e465de6a2cc6599ab329a32da32d7656ecadc96b92b735f4657e6a10c651ecb3c95792ef352465fc650c658c654e6b58c50e6ad8ca58c58c65ac6fe3f19579856985578aff051615ee1b3c2a2c2b2c2aac2bac2a6c2b6c25785ef0a3f157e2bec2a482aec559056d8af70504156415e4151e1b0c251056585e30a271554154e2b9c5538afa0ae7051e1b2c255054d056d85eb0a37156e2bdc55b8afa0abf050810a8f159e2a3c5778a9a0af60a860ac60aaf05a41a8f056c15241ac60ad60ff9f8cab4cabccaabc57f9a832aff259655165596555655d6553655be5abca77959f2abf5576552455f6aa48abec5739a822ab22afa2a87258e5a88ab2ca7195932aaa2aa755ceaa9c575157b9a87259e5aa8aa68ab6ca75959b2ab755eeaadc57d15579a84295c72a4f559eabbc54d15731543156315579ad225479ab62a92256b156b1ff4fc635a6356635de6b7cd498d7f8acb1a8b1acb1aab1aeb1a9b1adf155e3bbc64f8ddf1abb1a921a7b35a435f66b1cd490d590d750d438ac71544359e3b8c6490d558dd31a6735ce6ba86b5cd4b8ac71554353435be3bac64d8ddb1a7735ee6be86a3cd4a0c6638da71acf355e6ae86b186a186b986abcd6106abcd5b0d4106b586bd8ff27e33ad33ab33aef753eeacceb7cd659d459d659d559d7d9d4d9d6f9aaf35de7a7ce6f9d5d1d499dbd3ad23afb750eeac8eac8eb28ea1cd639aaa3ac735ce7a48eaace699db33ae775d4752eea5cd6b9aaa3a9a3ad735de7a6ce6d9dbb3af77574751eea50e7b1ce539de73a2f75f4750c758c754c755eeb0875deea58ea8875ac75ecff93718369835983f7061f0de60d3e1b2c1a2c1bac1aac1b6c1a6c1b7c35f86ef0d3e0b7c1ae81a4c15e036983fd06070d640de40d140d0e1b1c355036386e70d240d5e0b4c15983f306ea06170d2e1b5c35d034d036b86e70d3e0b6c15d83fb06ba060f0d68f0d8e0a9c173839706fa068606c606a606af0d84066f0d2c0dc406d606f6ffc9b8c9b4c9acc97b938f26f3269f4d164d964d564dd64d364db64dbe9a7c37f969f2db64d744d264af89b4c97e938326b226f2268a26874d8e9a289b1c373969a26a72dae4acc9791375938b26974dae9a689a689b5c37b96972dbe4aec97d135d93872634796cf2d4e4b9c94b137d13431363135393d7264293b726962662136b13fbff64dc62da62d6e2bdc5478b798bcf168b16cb16ab16eb169b16db165f2dbe5bfcb4f86db16b2169b1d742da62bfc5410b590b790b458bc316472d942d8e5b9cb450b5386d71d6e2bc85bac5458bcb16572d342db42dae5bdcb4b86d71d7e2be85aec5430b5a3cb6786af1dce2a585be85a185b185a9c56b0ba1c55b0b4b0bb185b585fd7f326e336d336bf3dee6a3cdbccd679b459b659b559b759b4d9b6d9baf36df6d7edafcb6d9b591b4d96b236db3dfe6a08dac8dbc8da2cd619ba336ca36c76d4edaa8da9cb6396b73de46dde6a2cd659bab369a36da36d76d6edadcb6b96b73df46d7e6a10d6d1edb3cb5796ef3d246dfc6d0c6d8c6d4e6b58dd0e6ad8da58dd8c6dac6fe3f19779876987578eff0d161dee1b3c3a2c3b2c3aac3bac3a6c3b6c35787ef0e3f1d7e3bec3a483aec759076d8ef70d041d641de41d1e1b0c351076587e30e271d541d4e3b9c7538efa0ee70d1e1b2c355074d076d87eb0e371d6e3bdc75b8efa0ebf0d0810e8f1d9e3a3c7778e9a0ef60e860ec60eaf0da41e8f0d6c1d241ec60ed60ff9f8cbb4cbbccbabc77f9e832eff2d965d165d965d565dd65d365dbe5abcb77979f2ebf5d765d245df6ba48bbec7739e822eb22efa2e872d8e5a88bb2cb7197932eaa2ea75dceba9c775177b9e872d9e5aa8ba68bb6cb75979b2eb75deebadc77d17579e84297c72e4f5d9ebbbc74d17731743176317579ed227479eb62e92276b176b1ff4fc63da63d663dde7b7cf498f7f8ecb1e8b1ecb1eab1eeb1e9b1edf1d5e3bbc74f8fdf1ebb1e921e7b3da43df67b1cf490f590f750f438ec71d443d9e3b8c7490f558fd31e673dce7ba87b5cf4b8ec71d543d343dbe3bac74d8fdb1e773dee7be87a3cf4a0c7638fa71ecf3d5e7ae87b187a187b987abcf6107abcf5b0f4107b587bd8ff27e33ed33eb33eef7d3efaccfb7cf659f459f659f559f7d9f4d9f6f9eaf3dde7a7cf6f9f5d1f499fbd3ed23efb7d0efac8fac8fb28fa1cf639eaa3ec73dce7a48faacf699fb33ee77dd47d2efa5cf6b9eaa3e9a3ed73dde7a6cf6d9fbb3ef77d747d1efad0e7b1cf539fe73e2f7df47d0c7d8c7d4c7d5efb087ddefa58fa887dac7decff93f180e980d980f7011f03e6033e072c062c07ac06ac076c066c077c0df81ef033e077c06e8064c0de00e980fd0107036403e40314030e071c0d500e381e70324035e074c0d980f301ea0117032e075c0dd00cd00eb81e7033e076c0dd80fb01ba010f0318f038e069c0f3809701fa018601c601a601af0384016f032c03c401d601f6ffc978c874c86cc8fb908f21f3219f43164396435643d6433643b643be867c0ff919f23b64374432646f8874c8fe908321b221f2218a2187438e8628871c0f3919a21a723ae46cc8f910f5908b219743ae86688668875c0fb919723be46ec8fd10dd9087210c791cf234e479c8cb10fd10c310e310d390d721c290b7219621e210eb10fbff643c623a6236e27dc4c788f988cf118b11cb11ab11eb119b11db115f23be47fc8cf81db11b2119b137423a627fc4c108d908f908c588c311472394238e479c8c508d381d7136e27c847ac4c588cb1157233423b423ae47dc8cb81d7137e27e846ec4c308463c8e781af13ce265847e846184718469c4eb0861c4db08cb0871847584fd7f329e309d309bf03ee163c27cc2e784c584e584d584f584cd84ed84af09df137e26fc4ed84d904cd89b209db03fe160826c827c8262c2e184a309ca09c7134e26a8269c4e389b703e413de162c2e584ab099a09da09d7136e26dc4eb89b703f4137e16102131e273c4d789ef032413fc130c138c134e1758230e16d82658238c13ac13ee10f8a7082d3a178c53b0000000049454e44ae426082', '2026-12-31 13:18:59.368518-08'),
+	(7, 3, 3, 'Winners', 'image/png', 6390, '\x89504e470d0a1a0a0000000d49484452000000400000003008020000002e29eb48000018bd49444154789c0dcf016732010080e188888888888888e81f7c922499999999bc924c2693642699994966666666269939955373564ecd292222222222222222222222be3dffe051fd137009b8053c025e019f805fe040e050e048e058e044e054e04c202080405020241016381788085c0844052e056202718184c095c0b5405220257023702b7027702f9016c8083c083c0a3c093c0bbc08bc0abc09bc0b7c08640572029f025f0282405ea028200a9404be0524811f81aa802c5013f81550041a02aa7f055c05dc053c05bc057c05fc050e0a1c16382a705ce0a4c06981b302810214081608150817382f10297051205ae0b240ac40bc40a2c05581eb02c902a90237056e0bdc15b82f902e9029f050e0b1c05381e7022f055e0bbc15782ff051205b2057e0b3c05701a140be40b18058a054e0bb8054e0a740b5805ca056e0b78052a051f80b88b844dc221e11af884fc42f722072287224722c7222722a722612104124281212098b9c8b44442e44a22297223191b84842e44ae45a24299212b911b915b913b917498b64441e441e459e449e455e445e45de44de453e44b22239914f912f1141242f521411454a22df2292c88f48554416a989fc8a28220df12f50c655c65dc653c65bc657c65fe6a0cc6199a332c7654eca9c96392b13284399609950997099f33291321765a2652ecbc4cac4cb24ca5c95b92e932c932a7353e6b6cc5d99fb32e93299320f651ecb3c95792ef352e6b5cc5b99f7321f65b26572653ecb7c9511cae4cb14cb88654a65becb48657eca54cbc8656a657ecb28651ae5bf80844bc22de191f04af824fc12071287124712c7122712a712671201092482122189b0c4b94444e242222a71291193884b2424ae24ae25921229891b895b893b897b89b44446e241e251e249e259e245e255e24de25de243222b9193f894f8921024f212450951a224f12d2149fc48542564899ac4af8422d190fe02155c15dc153c15bc157c15fc150e2a1c5638aa705ce1a4c26985b30a810a5408560855085738af10a97051215ae1b242ac42bc42a2c25585eb0ac90aa90a37156e2bdc55b8af90ae90a9f050e1b1c25385e70a2f155e2bbc5578aff051215b2157e1b3c25705a142be42b18258a154e1bb8254e1a742b5825ca156e1b78252a151f90bc8b864dc321e19af8c4fc62f732073287324732c7322732a73261390412628139209cb9ccb44642e64a23297323199b84c42e64ae65a26299392b991b995b993b99749cb64641e641e659e649e655e645e65de64de653e64b23239994f992f1941262f539411654a32df3292cc8f4c554696a9c9fcca28320df92f50c755c75dc753c75bc757c75fe7a0ce619da33ac7754eea9cd639ab13a8439d609d509d709df33a913a1775a2752eebc4eac4eb24ea5cd5b9ae93ac93aa7353e7b6ce5d9dfb3ae93a993a0f751eeb3cd579aef352e7b5ce5b9df73a1f75b27572753eeb7cd511eae4eb14eb88754a75beeb48757eea54ebc8756a757eeb28751af5bf80824bc1ade051f02af814fc0a070a870a470ac70a270aa70a670a010514820a2185b0c2b94244e14221aa70a91053882b2414ae14ae15920a29851b855b853b857b85b44246e141e151e149e159e145e155e14de15de14321ab9053f854f8521014f20a450551a1a4f0ad2029fc28541564859ac2af82a2d050fe024d5c4ddc4d3c4dbc4d7c4dfc4d0e9a1c36396a72dce4a4c96993b326812634093609350937396f126972d124dae4b249ac49bc49a2c95593eb26c926a926374d6e9bdc35b96f926e9269f2d0e4b1c95393e7262f4d5e9bbc35796ff2d124db24d7e4b3c95713a149be49b189d8a4d4e4bb89d4e4a749b589dca4d6e4b789d2a4d1fc0bb470b570b7f0b4f0b6f0b5f0b7386871d8e2a8c5718b9316a72dce5a045ad022d822d422dce2bc45a4c5458b688bcb16b116f1168916572dae5b245ba45adcb4b86d71d7e2be45ba45a6c5438bc7164f2d9e5bbcb4786df1d6e2bdc5478b6c8b5c8bcf165f2d8416f916c516628b528bef16528b9f16d516728b5a8bdf164a8b46eb2fd0c6d5c6ddc6d3c6dbc6d7c6dfe6a0cd619ba336c76d4eda9cb6396b1368439b609b509b709bf3369136176da26d2edbc4dac4db24da5cb5b96e936c936a73d3e6b6cd5d9bfb36e93699360f6d1edb3cb5796ef3d2e6b5cd5b9bf7361f6db26d726d3edb7cb511dae4db14db886d4a6dbedb486d7eda54dbc86d6a6d7edb286d1aedbf4007570777074f076f075f077f87830e871d8e3a1c7738e970dae1ac43a0031d821d421dc21dce3b443a5c748876b8ec10eb10ef90e870d5e1ba43b243aac34d87db0e771dee3ba43b643a3c7478ecf0d4e1b9c34b87d70e6f1dde3b7c74c876c875f8ecf0d541e890ef50ec20762875f8ee2075f8e950ed2077a875f8eda0746874fe025d5c5ddc5d3c5dbc5d7c5dfc5d0eba1c7639ea72dce5a4cb6997b32e812e7409760975097739ef12e972d125dae5b24bac4bbc4ba2cb5597eb2ec92ea92e375d6ebbdc75b9ef92ee92e9f2d0e5b1cb5397e72e2f5d5ebbbc7579eff2d125db25d7e5b3cb5717a14bbe4bb18bd8a5d4e5bb8bd4e5a74bb58bdca5d6e5b78bd2a5d1fd0bf470f570f7f0f4f0f6f0f5f0f738e871d8e3a8c7718f931ea73dce7a047ad023d823d423dce3bc47a4c7458f688fcb1eb11ef11e891e573dae7b247ba47adcf4b8ed71d7e3be47ba47a6c7438fc71e4f3d9e7bbcf478edf1d6e3bdc7478f6c8f5c8fcf1e5f3d841ef91ec51e628f528fef1e528f9f1ed51e728f5a8fdf1e4a8f46ef2fd0c7d5c7ddc7d3c7dbc7d7c7dfe7a0cf619fa33ec77d4efa9cf639eb13e8439f609f509f709ff33e913e177da27d2efbc4fac4fb24fa5cf5b9ee93ec93ea73d3e7b6cf5d9ffb3ee93e993e0f7d1efb3cf579eef3d2e7b5cf5b9ff73e1f7db27d727d3efb7cf511fae4fb14fb887d4a7dbefb487d7efa54fbc87d6a7d7efb287d1afdbfc000d700f700cf00ef00df00ff80830187038e061c0f3819703ae06c4060000382034203c203ce0744065c0c880eb81c101b101f90187035e07a4072406ac0cd80db017703ee07a40764063c0c781cf034e079c0cb80d7016f03de077c0cc80ec80df81cf0354018901f501c200e280df81e200df819501d200fa80df81da00c680cfe02435c43dc433c43bc437c43fc430e861c0e391a723ce464c8e990b32181210c090e090d090f391f12197231243ae472486c487c4862c8d590eb21c921a92137436e87dc0db91f921e9219f230e471c8d390e7212f435e87bc0d791ff231243b2437e473c8d71061487e48718838a434e47b8834e4674875883ca436e4778832a431fc0b8c708d708ff08cf08ef08df08f38187138e268c4f1889311a723ce4604463022382234223ce27c4464c4c588e888cb11b111f11189115723ae472447a446dc8cb81d7137e27e447a4466c4c388c7114f239e47bc8c781df136e27dc4c788ec88dc88cf115f238411f911c511e288d288ef11d2889f11d511f288da88df11ca88c6e82f30c635c63dc633c63bc637c63fe660cce198a331c7634ec69c8e391b1318c398e098d098f098f33191311763a2632ec7c4c6c4c724c65c8db91e931c931a7333e676ccdd98fb31e93199310f631ec73c8d791ef332e675ccdb98f7311f63b26372633ec77c8d11c6e4c714c788634a63bec748637ec654c7c8636a637ec728631ae3bfc004d704f704cf04ef04df04ff84830987138e261c4f3899703ae16c4260021382134213c213ce2744265c4c884eb89c109b109f90987035e17a4272426ac2cd84db097713ee27a42764263c4c789cf034e179c2cb84d7096f13de277c4cc84ec84df89cf0354198909f509c204e284df89e204df899509d204fa84df89da04c684cfe02535c53dc533c53bc537c53fc530ea61c4e399a723ce564cae994b32981294c094e094d094f399f12997231253ae5724a6c4a7c4a62cad594eb29c929a92937536ea7dc4db99f929e9299f230e571cad394e7292f535ea7bc4d799ff231253b2537e573cad714614a7e4a718a38a534e57b8a34e5674a758a3ca536e5778a32a531fd0bcc70cd70cff0ccf0cef0cdf0cf38987138e368c6f18c9319a733ce6604663023382334233ce37c4664c6c58ce88ccb19b119f11989195733ae672467a466dcccb89d7137e37e467a4666c6c38cc7194f339e67bccc789df136e37dc6c78cec8cdc8ccf195f338419f919c519e28cd28cef19d28c9f19d519f28cda8cdf19ca8cc6ec2f30c735c73dc733c73bc737c73fe760cee19ca339c7734ee69cce399b1398c39ce09cd09cf09cf33991391773a2732ee7c4e6c4e724e65ccdb99e939c939a7333e776cedd9cfb39e93999390f731ee73ccd799ef332e775cedb9cf7391f73b27372733ee77ccd11e6e4e714e788734a73bee748737ee654e7c8736a737ee728731af3bfc002d702f702cf02ef02df02ff828305870b8e161c2f385970bae06c4160010b820b420bc20bce1744165c2c882eb85c105b105f905870b5e07a4172416ac1cd82db05770bee17a41764163c2c785cf0b4e079c1cb82d7056f0bde177c2cc82ec82df85cf0b54058905f505c202e282df85e202df859505d202fa82df85da02c682cfe024b5c4bdc4b3c4bbc4b7c4bfc4b0e961c2e395a72bce464c9e992b32581252c092e092d092f395f125972b124bae472496c497c4962c9d592eb25c925a925374b6e97dc2db95f925e9259f2b0e471c9d392e7252f4b5e97bc2d795ff2b124bb24b7e473c9d71261497e497189b8a4b4e47b89b4e467497589bca4b6e47789b2a4b1fc0bac70ad70aff0acf0aef0adf0af385871b8e268c5f18a9315a72bce560456b022b822b422bce27c4564c5c58ae88acb15b115f1158915572bae572457a456dcacb85d71b7e27e457a4566c5c38ac7154f2b9e57bcac785df1b6e27dc5c78aec8adc8acf155f2b8415f915c515e28ad28aef15d28a9f15d515f28ada8adf15ca8ac6ea2fb0c6b5c6bdc6b3c6bbc6b7c6bfe660cde19aa335c76b4ed69cae395b1358c39ae09ad09af09af3359135176ba26b2ed7c4d6c4d724d65cadb95e935c935a73b3e676cddd9afb35e93599350f6b1ed73cad795ef3b2e675cddb9af7351f6bb26b726b3ed77cad11d6e4d714d7886b4a6bbed7486b7ed654d7c86b6a6b7ed7286b1aebbfc006d706f706cf06ef06df06ff86830d871b8e361c6f38d970bae16c4360031b821b421bc21bce3744365c6c886eb8dc10db10df90d870b5e17a4372436ac3cd86db0d771bee37a43764363c6c78dcf0b4e179c3cb86d70d6f1bde377c6cc86ec86df8dcf0b541d890df50dc206e286df8de206df8d950dd206fa86df8dda06c686cfe025b5c5bdc5b3c5bbc5b7c5bfc5b0eb61c6e39da72bce564cbe996b32d812d6c096e096d096f39df12d972b125bae5724b6c4b7c4b62cbd596eb2dc92da92d375b6eb7dc6db9df92de92d9f2b0e571cbd396e72d2f5b5eb7bc6d79dff2b125bb25b7e573cbd716614b7e4b718bb8a5b4e57b8bb4e5674b758bbca5b6e5778bb2a5b1fd0bec70ed70eff0ecf0eef0edf0ef38d871b8e368c7f18e931da73bce760476b023b823b423bce37c4764c7c58ee88ecb1db11df11d891d573bae772477a476dcecb8dd71b7e37e477a4766c7c38ec71d4f3b9e77bcec78ddf1b6e37dc7c78eec8edc8ecf1d5f3b841df91dc51de28ed28eef1dd28e9f1dd51df28eda8edf1dca8ec6ee2fb0c7b5c7bdc7b3c7bbc7b7c7bfe760cfe19ea33dc77b4ef69cee39db13d8c39ee09ed09ef09ef33d913d177ba27b2ef7c4f6c4f724f65cedb9de93dc93da73b3e776cfdd9efb3de93d993d0f7b1ef73ced79def3b2e775cfdb9ef73d1f7bb27b727b3ef77ced11f6e4f714f7887b4a7bbef7487b7ef654f7c87b6a7b7ef7287b1afbbf800a970ab70a8f0aaf0a9f0abf8a0315872a8e541cab385171aae24c4540052a822a422ac22ace5544545ca888aab85411531157915071a5e25a4552454ac58d8a5b15772aee55a45564543ca87854f1a4e259c58b8a57156f2ade557ca8c8aac8a9f854f1a542509157515421aa28a9f85621a9f851515521aba8a9f855a1a868a8fe026a5c6adc6a3c6abc6a7c6afc6a0ed41caa395273ace644cda99a33350135a809aa09a909ab3957135173a126aae6524d4c4d5c4d42cd959a6b3549352935376a6ed5dca9b95793569351f3a0e651cd939a67352f6a5ed5bca97957f3a126ab26a7e653cd971a414d5e4d518da8a6a4e65b8da4e6474d558daca6a6e6578da2a6a1fe0b687069706bf068f06af069f06b38d070a8e148c3b186130da71ace340434a021a821a421ace15c4344c38586a8864b0d310d710d090d571aae352435a434dc68b8d570a7e15e435a4346c38386470d4f1a9e35bc6878d5f0a6e15dc38786ac869c864f0d5f1a040d790d450da28692866f0d92861f0d550db2869a865f0d8a8686e62fa0c5a5c5adc5a3c5abc5a7c5afe540cba196232dc75a4eb49c6a39d312d08296a0969096b096732d112d175aa25a2eb5c4b4c4b524b45c69b9d692d492d272a3e556cb9d967b2d692d192d0f5a1eb53c6979d6f2a2e555cb9b96772d1f5ab25a725a3eb57c6911b4e4b514b5885a4a5abeb5485a7eb454b5c85a6a5a7eb5285a1adabf800e970eb70e8f0eaf0e9f0ebf8e031d873a8e741ceb38d171aae34c4740073a823a423ac23ace7544745ce888eab8d411d311d791d071a5e35a4752474ac78d8e5b1d773aee75a47564743ce878d4f1a4e359c78b8e571d6f3ade757ce8c8eac8e9f8d4f1a543d091d751d421ea28e9f8d621e9f8d151d521eba8e9f8d5a1e868e8fe027a5c7adc7a3c7abc7a7c7afc7a0ef41cea39d273ace744cfa99e333d013de809ea09e909eb39d713d173a127aae7524f4c4f5c4f42cf959e6b3d493d293d377a6ef5dce9b9d793d693d1f3a0e751cf939e673d2f7a5ef5bce979d7f3a127ab27a7e753cf971e414f5e4f518fa8a7a4e75b8fa4e7474f558faca7a6e7578fa2a7a1ff0b187019701bf018f01af019f01b38307068e0c8c0b1811303a706ce0c040c6020682064206ce0dc40c4c08581a8814b033103710309035706ae0d240da40cdc18b8357067e0de40da40c6c0838147034f069e0dbc187835f066e0ddc08781ac819c814f035f06040379034503a28192816f0392811f035503b2819a815f038a8186e12f60c465c46dc463c46bc467c46fe4c0c8a1912323c7464e8c9c1a393312308291a0919091b091732311231746a2462e8dc48cc48d248c5c19b936923492327263e4d6c89d917b23692319230f461e8d3c197936f262e4d5c89b9177231f46b24672463e8d7c19118ce48d148d88464a46be8d48467e8c548dc8466a467e8d28461ac6bf80099709b7098f09af099f09bf89031387268e4c1c9b3831716ae2cc44c0042682264226c226ce4d444c5c98889ab8341133113791307165e2da44d244cac48d895b137726ee4da44d644c3c987834f164e2d9c48b8957136f26de4d7c98c89ac899f834f165423091375134219a2899f8362199f8315135219ba899f835a1986898fe02665c66dc663c66bc667c66fc660ecc1c9a3932736ce6c4cca9993333013398099a0999099b393713317361266ae6d24ccc4cdc4cc2cc95996b334933293337666ecddc99b93793369331f360e6d1cc939967332f665ecdbc997937f361266b2667e6d3cc9719c14cde4cd18c68a664e6db8c64e6c74cd58c6ca666e6d78c62a661fe0b587059705bf058f05af059f05b38b07068e1c8c2b185130ba716ce2c042c6021682164216ce1dc42c4c28585a8854b0b310b710b090b5716ae2d242da42cdc58b8b57067e1de42da42c6c28385470b4f169e2dbc5878b5f066e1ddc28785ac859c854f0b5f16040b790b450ba28592856f0b92851f0b550bb2859a855f0b8a8586e52f60c565c56dc563c56bc567c56fe5c0caa195232bc7564eac9c5a39b312b08295a0959095b095732b112b1756a2562eadc4acc4ad24ac5c59b9b692b492b27263e5d6ca9d957b2b692b192b0f561ead3c5979b6f262e5d5ca9b95772b1f56b25672563ead7c5911ace4ad14ad88564a56bead48567eac54adc8566a567ead28561ad6bf800d970db70d8f0daf0d9f0dbf8d031b87368e6c1cdb38b1716ae3cc46c0063682364236c236ce6d446c5cd888dab8b411b311b791b07165e3da46d246cac68d8d5b1b7736ee6da46d646c3cd878b4f164e3d9c68b8d571b6f36de6d7cd8c8dac8d9f8b4f16543b091b751b421da28d9f8b621d9f8b151b521dba8d9f8b5a1d868d8fe02765c76dc763c76bc767c76fc760eec1cda39b2736ce7c4cea99d333b013bd809da09d909db39b713b17361276ae7d24ecc4edc4ec2ce959d6b3b493b293b37766eeddcd9b9b793b693b1f360e7d1ce939d673b2f765eedbcd979b7f361276b2767e7d3ce971dc14ede4ed18e68a764e7db8e64e7c74ed58e6ca766e7d78e62a761ff0b387039703bf038f03af039f03b387070e8e0c8c1b1831307a70ece1c041ce020e820e420ece0dc41c4c18583a8834b07310771070907570eae1d241da41cdc38b87570e7e0de41da41c6c1838347074f0e9e1dbc387875f0e6e0ddc18783ac839c834f075f0e040779074507a28392836f0792831f075507b2839a835f078a8386e32fe0c4e5c4edc4e3c4ebc4e7c4efe4c0c9a1932327c74e4e9c9c3a397312708293a0939093b09373271127174ea24e2e9dc49cc49d249c5c39b9769274927272e3e4d6c99d937b27692719270f4e1e9d3c397976f2e2e4d5c99b9377271f4eb24e724e3e9d7c39119ce49d149d884e4a4ebe9d484e7e9c549dc84e6a4e7e9d284e1a4efe0353fdcaf1b91763f80000000049454e44ae426082', '2026-12-31 13:18:59.368947-08'),
+	(8, 3, 3, 'Tug of war', 'image/png', 6260, '\x89504e470d0a1a0a0000000d49484452000000400000003008020000002e29eb480000183b49444154789c0dcf01673a0d00c0e1f783fdcdcc64323349e654ce9ab3e6ac392b67e5ac396bce9a537356ce9ab3e6ac9c9a537344447e11111111117d8d77cf3778fefb27b027b02f7020702810123812080b1c0b9c089c0a4404a2023181330141202e90141005ce052e0424814b812b0159e05ae0464011b815c809a802770205014de05ee04140177814781230049e055e044c818ac0ab8025f0265017b005de053e041c814f812f0157e05ba02de00974047e047c819ec0af4020f0dfbf047b09f6131c24384c104a7094209ce038c14982d3049104d104b10467098404f104c9046282f3041709a4049709ae12c809ae13dc245012dc26c8255013dc252824d012dc277848a027784cf094c048f09ce0258199a092e0358195e02d413d819de03dc1470227c16782af046e82ef04ed045e824e829f047e825e82df0441e22f20b227b22f7220722812123912098b1c8b9c889c8a4444a2223191331141242e92141145ce452e4424914b912b1159e45ae4464411b915c989a822772205114de45ee44144177914791231449e455e444c918ac8ab8825f2265217b145de453e441c914f912f1157e45ba42de28974447e447c919ec8af4820fe0552eca5d84f7190e2304528c5518a708ae31427294e5344524453c4529ca51052c45324538829ce535ca490525ca6b84a21a7b84e71934249719b2297424d7197a290424b719fe221859ee231c5530a23c5738a9714668a4a8ad714568ab714f514768af7141f299c149f29be52b829be53b45378293a297e52f8297a297e5304a9bf80c49ec4bec481c4a14448e248222c712c7122712a1191884ac424ce240489b8445242943897b89090242e25ae2464896b891b0945e2562227a14adc49142434897b8907095de251e249c2907896789130252a12af1296c49b445dc2967897f89070243e25be245c896f89b68427d191f891f0257a12bf1281f41748b397663fcd419ac334a1344769c2698ed39ca4394d1349134d134b73964648134f934c23a6394f7391464a7399e62a8d9ce63acd4d1a25cd6d9a5c1a35cd5d9a421a2dcd7d9a87347a9ac7344f698c34cf695ed298692a695ed35869ded2d4d3d869ded37ca471d27ca6f94ae3a6f94ed34ee3a5e9a4f949e3a7e9a5f94d13a4ff02327b32fb320732873221992399b0ccb1cc89cca94c44262a139339931164e232491951e65ce6424692b994b9929165ae656e6414995b999c8c2a73275390d164ee651e6474994799271943e659e645c694a9c8bcca58326f3275195be65de643c691f994f9927165be65da329e4c47e647c697e9c9fcca04f25f20c35e86fd0c07190e3384321c65086738ce7092e13443244334432cc3590621433c43328398e13cc3450629c36586ab0c7286eb0c3719940cb7197219d40c77190a19b40cf7191e32e8191e333c6530323c6778c96066a86478cd606578cb50cf606778cff091c1c9f099e12b839be13b433b8397a193e127839fa197e1374390f90b28ec29ec2b1c281c2a84148e14c20ac70a270aa70a1185a8424ce14c4150882b2415448573850b0549e152e14a4156b856b85150146e15720aaac29d42414153b8577850d0151e159e140c856785170553a1a2f0aa6029bc29d4156c8577850f0547e153e14bc155f856682b780a1d851f055fa1a7f0ab10287f812c7b59f6b31c6439cc12ca7294259ce538cb4996d32c912cd12cb12c6759842cf12cc92c6296f32c1759a42c9759aeb2c859aeb3dc6451b2dc66c96551b3dc652964d1b2dc6779c8a26779ccf294c5c8f29ce5258b99a592e5358b95e52d4b3d8b9de53dcb471627cb6796af2c6e96ef2ced2c5e964e969f2c7e965e96df2c41f62fa0b2a7b2af72a072a81252395209ab1cab9ca89caa4454a22a319533154125ae92541155ce552e5424954b952b1559e55ae5464551b955c9a9a82a772a05154de55ee54145577954795231549e555e544c958acaab8aa5f2a65257b155de553e541c954f952f1557e55ba5ade2a974547e547c959ecaaf4aa0fe05f2ece5d9cf7390e7304f28cf519e709ee33c27794ef344f244f3c4f29ce511f2c4f324f38879cef35ce491f25ce6b9ca23e7b9ce739347c9739b279747cd7397a79047cb739fe7218f9ee731cf531e23cf739e973c669e4a9ed73c569eb73cf53c769ef73c1f799c3c9f79bef2b879bef3b4f378793a797ef2f8797a797ef304f9bf80c69ec6bec681c6a14648e34823ac71ac71a271aa11d1886ac434ce34048db8465243d438d7b8d090342e35ae34648d6b8d1b0d45e35623a7a16adc691434348d7b8d070d5de351e349c3d078d678d130352a1aaf1a96c69b465dc3d678d7f8d070343e35be345c8d6f8db686a7d1d1f8d1f0357a1abf1a81f61728b25764bfc84191c322a1224745c2458e8b9c14392d1229122d122b72564428122f922c2216392f7251442a7259e4aa885ce4bac84d11a5c86d915c11b5c85d914211adc87d9187227a91c7224f458c22cf455e8a98452a455e8b5845de8ad48bd845de8b7c14718a7c16f92ae216f92ed22ee215e914f929e217e915f92d1214ff023a7b3afb3a073a873a219d239db0ceb1ce89cea94e4427aa13d339d31174e23a491d51e75ce74247d2b9d4b9d29175ae756e74149d5b9d9c8eaa73a753d0d174ee751e74749d479d271d43e759e745c7d4a9e8bcea583a6f3a751d5be75de743c7d1f9d4f9d27175be75da3a9e4e47e747c7d7e9e9fcea04fa5fa0c45e89fd1207250e4b844a1c950897382e7152e2b444a444b444acc45909a144bc44b28458e2bcc44509a9c46589ab127289eb1237259412b7257225d41277250a25b412f7251e4ae8251e4b3c95304a3c9778296196a894782d6195782b512f6197782ff151c229f159e2ab845be2bb44bb8457a253e2a7845fa257e2b74450fa0b18ec19ec1b1c181c1a840c8e0cc206c7062706a7061183a841cce0cc4030881b240d448373830b03c9e0d2e0ca4036b836b831500c6e0d7206aac19d41c14033b8377830d00d1e0d9e0c0c8367831703d3a062f06a6019bc19d40d6c8377830f03c7e0d3e0cbc035f836681b78061d831f03dfa067f06b10187f81327b65f6cb1c94392c132a7354265ce6b8cc4999d3329132d132b13267658432f132c9326299f3321765a4329765aecac865aecbdc9451cadc96c99551cbdc952994d1cadc977928a397792cf354c628f35ce6a58c59a652e6b58c55e6ad4cbd8c5de6bdcc4719a7cc6799af326e99ef32ed325e994e999f327e995e99df3241f92f60b267b26f7260726812323932099b1c9b9c989c9a444ca22631933313c1246e9234114dce4d2e4c24934b932b13d9e4dae4c64431b935c999a82677260513cde4dee4c1443779347932314c9e4d5e4c4c938ac9ab8965f2665237b14dde4d3e4c1c934f932f13d7e4dba46de299744c7e4c7c939ec9af4960fe05aaec55d9af7250e5b04aa8ca51957095e32a27554eab44aa44abc4aa9c5511aac4ab24ab8855ceab5c5491aa5c56b9aa2257b9ae725345a9725b255745ad7257a55045ab725fe5a18a5ee5b1ca5315a3ca7395972a66954a95d72a5695b72af52a7695f72a1f559c2a9f55beaab855beabb4ab78553a557eaaf8557a557eab04d5bf80c59ec5bec581c5a145c8e2c8226c716c7162716a11b1885ac42cce2c048bb845d242b438b7b8b0902c2e2dae2c648b6b8b1b0bc5e2d62267a15adc59142c348b7b8b070bdde2d1e2c9c2b078b678b1302d2a16af1696c59b45ddc2b678b7f8b0702c3e2dbe2c5c8b6f8bb68567d1b1f8b1f02d7a16bf1681f517a8b15763bfc6418dc31aa11a4735c2358e6b9cd438ad11a911ad11ab715643a811af91ac21d638af715143aa7159e3aa865ce3bac64d0da5c66d8d5c0db5c65d8d420dadc67d8d871a7a8dc71a4f358c1acf355e6a98352a355e6b5835de6ad46bd835de6b7cd4706a7cd6f8aae1d6f8aed1aee1d5e8d4f8a9e1d7e8d5f8ad11d4fe02367b36fb3607368736219b239bb0cdb1cd89cda94dc4266a13b339b3116ce236491bd1e6dce6c246b2b9b4b9b2916dae6d6e6c149b5b9b9c8d6a736753b0d16cee6d1e6c749b479b271bc3e6d9e6c5c6b4a9d8bcda58366f36751bdbe6dde6c3c6b1f9b4f9b2716dbe6dda369e4dc7e6c7c6b7e9d9fcda04f65fa0c15e83fd06070d0e1b841a1c350837386e70d2e0b441a441b441acc15903a141bc41b281d8e0bcc14503a9c16583ab067283eb06370d9406b70d720dd406770d0a0db406f70d1e1ae80d1e1b3c35301a3c3778696036a834786d6035786b506f6037786ff0d1c069f0d9e0ab81dbe0bb41bb81d7a0d3e0a781dfa0d7e0b741d0f80b38ec39ec3b1c381c3a841c8e1cc20ec70e270ea70e1187a843cce1cc4170883b241d448773870b07c9e1d2e1ca4176b876b871501c6e1d720eaac39d43c14173b8777870d01d1e1d9e1c0c8767871707d3a1e2f0ea6039bc39d41d6c8777870f07c7e1d3e1cbc175f876683b780e1d871f07dfa1e7f0eb10387f81267b4df69b1c34396c126a72d424dce4b8c94993d3269126d126b126674d8426f126c9266293f326174da426974dae9ac84dae9bdc34519adc36c935519bdc352934d19adc377968a237796cf2d4c468f2dce4a589d9a4d2e4b589d5e4ad49bd89dde4bdc94713a7c96793af266e93ef26ed265e934e939f267e935e93df2641f32fe0b2e7b2ef72e072e81272397209bb1cbb9cb89cba445ca22e31973317c125ee9274115dce5d2e5c24974b972b17d9e5dae5c64571b975c9b9a82e772e0517cde5dee5c1457779747972315c9e5d5e5c4c978acbab8be5f2e65277b15dde5d3e5c1c974f972f17d7e5dba5ede2b9745c7e5c7c979ecbaf4be0fe055aecb5d86f71d0e2b045a8c5518b708be316272d4e5b445a445bc45a9cb5105ac45b245b882dce5b5cb4905a5cb6b86a21b7b86e71d3426971db22d7426d71d7a2d0426b71dfe2a185dee2b1c5530ba3c5738b9716668b4a8bd716568bb716f516768bf7161f2d9c169f2dbe5ab82dbe5bb45b782d3a2d7e5af82d7a2d7e5b04adbf80c79ec7bec781c7a147c8e3c823ec71ec71e271ea11f1887ac43cce3c048fb847d243f438f7b8f0903c2e3dae3c648f6b8f1b0fc5e3d623e7a17adc79143c348f7b8f070fdde3d1e3c9c3f078f678f1303d2a1eaf1e96c79b47ddc3f678f7f8f0703c3e3dbe3c5c8f6f8fb687e7d1f1f8f1f03d7a1ebf1e81f717e8b2d765bfcb4197c32ea12e475dc25d8ebb9c7439ed12e912ed12eb72d645e812ef92ec227639ef72d145ea72d9e5aa8bdce5bacb4d17a5cb6d975c17b5cb5d974217adcb7d97872e7a97c72e4f5d8c2ecf5d5eba985d2a5d5ebb585ddebad4bbd85ddebb7c7471ba7c76f9eae276f9eed2eee275e974f9e9e277e975f9ed1274ff023e7b3efb3e073e873e219f239fb0cfb1cf89cfa94fc427ea13f339f3117ce23e491fd1e7dce7c247f2b9f4b9f2917dae7d6e7c149f5b9f9c8fea73e753f0d17cee7d1e7c749f479f271fc3e7d9e7c5c7f4a9f8bcfa583e6f3e751fdbe7dde7c3c7f1f9f4f9f2717dbe7dda3e9e4fc7e7c7c7f7e9f9fcfa04fe5fa0cf5e9ffd3e077d0efb84fa1cf509f739ee73d2e7b44fa44fb44faccf591fa14fbc4fb28fd8e7bccf451fa9cf659fab3e729feb3e377d943eb77d727dd43e777d0a7db43ef77d1efae87d1efb3cf531fa3cf779e963f6a9f479ed63f579eb53ef63f779eff3d1c7e9f3d9e7ab8fdbe7bb4fbb8fd7a7d3e7a78fdfa7d7e7b74fd0ff0b04ec05ec071c041c0684028e02c201c7012701a701918068402ce02c400888072403c480f3808b0029e032e02a400eb80eb80950026e0372016ac05d4021400bb80f7808d0031e039e028c80e780970033a012f01a6005bc05d403ec80f7808f0027e033e02bc00df80e680778019d809f003fa017f01b10047f81017b03f6071c0c381c101a7034203ce078c0c980d3019101d101b10167038401f101c901e280f3011703a4019703ae06c803ae07dc0c5006dc0ec80d5007dc0d280cd006dc0f7818a00f781cf034c018f03ce0658039a032e0758035e06d407d803de07dc0c70067c0e780af01ee80ef01ed01de80ce809f01fe80de80df01c1e02f30646fc8fe908321874342438e8684871c0f3919723a2432243a2436e46c8830243e2439441c723ee4628834e472c8d51079c8f5909b21ca90db21b921ea90bb218521da90fb210f43f4218f439e8618439e87bc0c31875486bc0eb186bc0da90fb187bc0ff918e20cf91cf235c41df23da43dc41bd219f233c41fd21bf23b2418fe0546ec8dd81f7130e2704468c4d188f088e31127234e4744464447c4469c8d1046c44724478823ce475c8c90465c8eb81a218fb81e71334219713b2237421d7137a230421b713fe261843ee271c4d30863c4f3889711e688ca88d711d688b711f511f688f7111f239c119f23be46b823be47b44778233a237e46f8237a237e4704a3bfc098bd31fb630ec61c8e098d391a131e733ce664cce998c898e898d898b331c298f898e41871ccf9988b31d298cb315763e431d7636ec628636ec7e4c6a863eec614c66863eec73c8cd1c73c8e791a638c791ef332c61c5319f33ac61af336a63ec61ef33ee6638c33e673ccd71877ccf798f6186f4c67cccf187f4c6fccef9860fc1798b037617fc2c184c309a1094713c2138e279c4c389d1099109d109b70364198109f909c204e389f7031419a7039e16a823ce17ac2cd0465c2ed84dc0475c2dd84c2046dc2fd848709fa84c7094f138c09cf135e2698132a135e275813de26d427d813de277c4c70267c4ef89ae04ef89ed09ee04de84cf899e04fe84df89d104cfe0253f6a6ec4f399872382534e5684a78caf1949329a7532253a2536253cea60853e2539253c429e7532ea648532ea75c4d91a75c4fb999a24cb99d929ba24eb99b5298a24db99ff230459ff238e5698a31e579cacb14734a65caeb146bcadb94fa147bcafb948f29ce94cf295f53dc29df53da53bc299d293f53fc29bd29bf5382e95f60c6de8cfd1907330e6784661ccd08cf389e7132e37446644674466cc6d90c61467c46728638e37cc6c50c69c6e58cab19f28ceb1937339419b7337233d41977330a33b419f7331e66e8331e673ccd30663ccf789961cea8cc789d61cd789b519f61cf789ff131c399f139e36b863be37b467b8637a333e367863fa337e3774630fb0bccd99bb33fe760cee19cd09ca339e139c7734ee69cce89cc89ce89cd399b23cc89cf49ce11e79ccfb99823cdb99c7335479e733de7668e32e7764e6e8e3ae76e4e618e36e77ecec31c7dcee39ca739c69ce7392f73cc399539af73ac396f73ea73ec39ef733ee638733ee77ccd71e77ccf69cff1e674e6fcccf1e7f4e6fcce09e67f81057b0bf6171c2c385c105a70b420bce078c1c982d3059105d105b105670b8405f105c905e282f305170ba405970bae16c80bae17dc2c5016dc2ec82d5017dc2d282cd016dc2f7858a02f785cf0b4c058f0bce06581b9a0b2e07581b5e06d417d81bde07dc1c70267c1e782af05ee82ef05ed05de82ce829f05fe82de82df05c1e22fb0646fc9fe928325874b424b8e9684971c2f395972ba24b224ba24b6e46c89b024be24b9445c72bee46289b4e472c9d51279c9f5929b25ca92db25b925ea92bb258525da92fb250f4bf4258f4b9e96184b9e97bc2c31975496bc2eb196bc2da92fb197bc2ff958e22cf95cf2b5c45df2bda4bdc45bd259f2b3c45fd25bf2bb2458fe0556ecadd85f71b0e2704568c5d18af08ae315272b4e5744564457c4569cad1056c4572457882bce575cac90565caeb85a21afb85e71b3425971bb22b7425d71b7a2b0425b71bfe26185bee271c5d30a63c5f38a9715e68aca8ad715d68ab715f515f68af7151f2b9c159f2bbe56b82bbe57b457782b3a2b7e56f82b7a2b7e5704abbfc09abd35fb6b0ed61cae09ad395a135e73bce664cde99ac89ae89ad89ab335c29af89ae41a71cdf99a8b35d29acb35576be435d76b6ed6286b6ed7e4d6a86beed614d6686beed73cacd1d73cae795a63ac795ef3b2c65c5359f3bac65af3b6a6bec65ef3bee6638db3e673cdd71a77cdf79af61a6f4d67cdcf1a7f4d6fcdef9a60fd17d8b0b7617fc3c186c30da10d471bc21b8e379c6c38dd10d910dd10db70b641d810df90dc206e38df70b141da70b9e16a83bce17ac3cd0665c3ed86dc0675c3dd86c2066dc3fd86870dfa86c70d4f1b8c0dcf1b5e36981b2a1b5e37581bde36d437d81bde377c6c70367c6ef8dae06ef8ded0dee06de86cf8d9e06fe86df8dd106cfe025bf6b6ec6f39d872b825b4e5684b78cbf196932da75b225ba25b625bceb6085be25b925bc42de75b2eb6485b2eb75c6d91b75c6fb9d9a26cb9dd92dba26eb9db52d8a26db9dff2b045dff2b8e5698bb1e579cbcb16734b65cbeb166bcbdb96fa167bcbfb968f2dce96cf2d5f5bdc2ddf5bda5bbc2d9d2d3f5bfc2dbd2dbf5b82ed5f60c7de8efd1d073b0e7784761ced08ef38de71b2e37447644774476cc7d90e61477c477287b8e37cc7c50e69c7e58eab1df28eeb1d373b941db73b723bd41d773b0a3bb41df73b1e76e83b1e773ced30763cef78d961eea8ec78dd61ed78db51df61ef78dff1b1c3d9f1b9e36b87bbe37b477b87b7a3b3e36787bfa3b7e37747b0e37f92a2ab4bb2d9e31b0000000049454e44ae426082', '2026-12-31 13:18:59.369541-08'),
+	(9, 3, 4, 'Paintings', 'image/png', 6249, '\x89504e470d0a1a0a0000000d49484452000000400000003008020000002e29eb480000183049444154789c0dcd016702010080d19c3567e5d49c9553736ae63333c94c666666fa891111111111111111593995b3e6ac396bce9a5373d69cca59dbfb03cff798639043cb31cc31cea1e778caf19cc3c8f192e3358799e32dc77b0e2bc7478ecf1c768e458eaf1c4e8eef1c3f39dc1ceb1cdb1c5e8edf1cbe1c428ebd1cfb39c41c07398239a41ca11c8739e41c4739a239941cb11cc739d41c891c27394e7390e32cc7798e8b1ca91ce91c9739ae7264725ce7b8c9719be32ec77d8e871cd9ffeb31cf208f966798679c47cff394e7398f91e725cf6b1e33cf5b9ef73c569e8f3c9f79ec3c8b3c5f799c3cdf797ef2b879d679b679bc3cbf797c79843c7b79f6f388790ef204f3487942790ef3c8798ef244f3287962798ef3a87912794ef29ce621cf599ef33c17795279d2792ef35ce5c9e4b9ce7393e736cf5d9efb3c0f79b2ffd763814101adc0b0c0b8805ee0a9c07301a3c04b81d7026681b702ef05ac021f053e0bd8051605be0a3805be0bfc14700bac0b6c0b78057e0bf80a0805f60aec17100b1c140816900a840a1c16900b1c158816500ac40a1c17500b240a9c14382d4081b302e7052e0aa40aa40b5c16b82a9029705de0a6c06d81bb02f7051e0a64ffafc72283225a9161917111bdc85391e72246919722af45cc226f45de8b58453e8a7c16b18b2c8a7c15718a7c17f929e2165917d916f18afc16f115118aec15d92f22163928122c22150915392c2217392a122da2148915392ea21649143929725a84226745ce8b5c1449154917b92c72552453e4bac84d91db227745ee8b3c14c9fe5f8f250625b412c312e3127a89a712cf258c122f255e4b9825de4abc97b04a7c94f82c61975894f82ae194f82ef153c22db12eb12de195f82de12b2194d82bb15f422c71502258422a112a7158422e7154225a4229112b715c422d91287152e2b40425ce4a9c97b828912a912e7159e2aa44a6c475899b12b725ee4adc97782891fdbf1ecb0cca68658665c665f4324f659ecb18655ecabc9631cbbc95792f6395f928f359c62eb328f355c629f35de6a78c5b665d665bc62bf35bc6574628b35766bf8c58e6a04cb08c542654e6b08c5ce6a84cb48c522656e6b88c5a2651e6a4cc6919ca9c95392f73512655265de6b2cc55994c99eb3237656ecbdc95b92ff35026fb7f3d561854d02a0c2b8c2be8159e2a3c57302abc5478ad605678abf05ec1aaf051e1b3825d6151e1ab8253e1bbc24f05b7c2bac2b68257e1b782af825061afc27e05b1c241856005a942a8c26105b9c251856805a542acc27105b542a2c24985d30a5438ab705ee1a242aa42bac26585ab0a990ad7156e2adc56b8ab705fe1a142f6ff7aac32a8a25519561957d1ab3c5579ae625479a9f25ac5acf256e5bd8a55e5a3ca6715bbcaa2ca5715a7ca77959f2a6e9575956d15afca6f155f15a1ca5e95fd2a6295832ac12a52955095c32a7295a32ad12a4a955895e32a6a954495932aa755a87256e5bcca459554957495cb2a57553255aeabdc54b9ad7257e5beca4395ecfff558635043ab31ac31aea1d778aaf15cc3a8f152e3b58659e3adc67b0dabc6478dcf1a768d458daf1a4e8def1a3f35dc1aeb1adb1a5e8ddf1abe1a428dbd1afb35c41a07358235a41aa11a8735e41a4735a235941ab11ac735d41a891a27354e6b50e3acc6798d8b1aa91ae91a9735ae6a646a5cd7b8a9715be3aec67d8d871ad9ffebb1cea08e566758675c47aff354e7b98e51e7a5ce6b1db3ce5b9df73a569d8f3a9f75ec3a8b3a5f759c3adf757eeab875d675b675bc3abf757c75843a7b75f6eb88750eea04eb487542750eebc8758eea44eb287562758eeba87512754eea9cd6a1ce599df33a17755275d2752eeb5cd5c9d4b9ae7353e7b6ce5d9dfb3a0f75b2ffd763834103adc1b0c1b881dee0a9c17303a3c14b83d7066683b706ef0dac061f0d3e1bd80d160dbe1a380dbe1bfc34701bac1b6c1b780d7e1bf81a080df61aec37101b1c340836901a841a1c36901b1c358836501ac41a1c37501b241a9c34386d4083b306e70d2e1aa41aa41b5c36b86a906970dde0a6c16d83bb06f70d1e1a64ffafc72683265a9361937113bdc95393e72646939726af4dcc266f4dde9b584d3e9a7c36b19b2c9a7c35719a7c37f969e2365937d936f19afc36f135119aec35d96f22363968126c22350935396c2237396a126da2348935396ea2364934396972da8426674dce9b5c3449354937b96c72d524d3e4bac94d93db26774dee9b3c34c9fe5f8f2d062db416c316e3167a8ba716cf2d8c162f2d5e5b982dde5abcb7b05a7cb4f86c61b758b4f86ae1b4f86ef1d3c26db16eb16de1b5f86de16b21b4d86bb1df426c71d022d8426a116a71d8426e71d422da4269116b71dc426d916871d2e2b4052dce5a9cb7b868916a916e71d9e2aa45a6c5758b9b16b72dee5adcb7786891fdbf1edb0cda686d866dc66df4364f6d9edb186d5edabcb631dbbcb5796f63b5f968f3d9c66eb368f3d5c669f3dde6a78ddb66dd66dbc66bf3dbc6d74668b3d766bf8dd8e6a04db08dd426d4e6b08ddce6a84db48dd226d6e6b88dda26d1e6a4cd691bda9cb5396f73d126d526dde6b2cd559b4c9beb36376d6edbdcb5b96ff3d026fb7f3d761874d03a0c3b8c3be81d9e3a3c77303abc7478ed607678ebf0dec1eaf0d1e1b383dd61d1e1ab83d3e1bbc34f07b7c3bac3b683d7e1b783af83d061afc37e07b1c341876007a943a8c36107b9c351876807a543acc37107b543a2c34987d30e7438eb70dee1a243aa43bac36587ab0e990ed71d6e3adc76b8eb70dfe1a143f6ff7aec32e8a27519761977d1bb3c7579ee627479e9f2dac5ecf2d6e5bd8bd5e5a3cb6717bbcba2cb5717a7cb77979f2e6e9775976d17afcb6f175f17a1cb5e97fd2e6297832ec12e52975097c32e7297a32ed12e4a975897e32e6a974497932ea75de872d6e5bccb459754977497cb2e575d325daebbdc74b9ed72d7e5becb4397ecfff5d863d043eb31ec31eea1f778eaf1dcc3e8f1d2e3b587d9e3adc77b0fabc7478fcf1e768f458faf1e4e8fef1e3f3ddc1eeb1edb1e5e8fdf1ebe1e428fbd1efb3dc41e073d823da41ea11e873de41e473da23d941eb11ec73dd41e891e273d4e7bd0e3acc7798f8b1ea91ee91e973dae7a647a5cf7b8e971dbe3aec77d8f871ed9ffebb1cfa08fd667d867dc47eff3d4e7b98fd1e7a5cf6b1fb3cf5b9ff73e569f8f3e9f7dec3e8b3e5f7d9c3edf7d7efab87dd67db67dbc3ebf7d7c7d843e7b7df6fb887d0efa04fb487d427d0efbc87d8efa44fb287d627d8efba87d127d4efa9cf6a1cf599ff33e177d527dd27d2efb5cf5c9f4b9ee73d3e7b6cf5d9ffb3e0f7db2ffd7a3c64043d3186a8c35748d278d670d43e345e355c3d478d378d7b0343e343e356c8d85c69786a3f1adf1a3e16aac35b61a9ec6af864f43d0d8d3d8d710350e34821a924648e35043d638d2886a281a318d630d5523a171a271aa81c699c6b9c685464a23ad71a971a591d1b8d6b8d1b8d5b8d3b8d778d0c8fe5f8f230623b411c311e311fa88a711cf238c112f235e479823de46bc8fb0467c8cf81c618f588cf81ae18cf81ef133c21db11eb11de18df81de11b218cd81bb13f421c71302238421a111a7138421e7134223a4219111b713c421d91187132e2740423ce469c8fb818911a911e7139e26a4466c4f5889b11b723ee46dc8f781891fdbf1e75063a9ace5067aca3eb3ce93ceb183a2f3aaf3aa6ce9bcebb8ea5f3a1f3a963eb2c74be741c9d6f9d1f1d5767adb3d5f1747e757c3a82ce9ecebe8ea873a013d49174423a873ab2ce914e5447d189e91ceba83a099d139d531d74ce74ce752e74523a699d4b9d2b9d8cceb5ce8dceadce9dcebdce834ef6ff7a9c3098a04d184e184fd0273c4d789e604c7899f03ac19cf036e17d8235e163c2e7047bc262c2d70467c2f7849f09ee84f584ed046fc2ef04df0461c2de84fd09e2848309c109d284d084c309f284a309d109ca84d884e309ea84c4849309a713987036e17cc2c584d484f484cb0957133213ae27dc4cb89d7037e17ec2c384ecfff5683030d00c86066303dde0c9e0d9c03078317835300dde0cde0d2c830f834f03db6061f065e0187c1bfc18b8066b83ad8167f06be033100cf60cf60d44830383a0816410323834900d8e0ca2068a41cce0d8403548189c189c1a607066706e70619032481b5c1a5c19640cae0d6e0c6e0dee0cee0d1e0cb2ffd7e394c1146dca70ca788a3ee569caf31463cacb94d729e694b729ef53ac291f533ea7d8531653bea63853bea7fc4c71a7aca76ca778537ea7f8a60853f6a6ec4f11a71c4c094e91a684a61c4e91a71c4d894e51a6c4a61c4f51a724a69c4c399dc294b329e7532ea6a4a6a4a75c4eb99a9299723de566caed94bb29f7531ea664ffaf47938189663234199be8264f26cf2686c98bc9ab8969f266f26e62997c987c9ad8260b932f13c7e4dbe4c7c435599b6c4d3c935f139f8960b267b26f229a1c98044d249390c9a1896c72641235514c6226c726aa49c2e4c4e4d40493339373930b939449dae4d2e4ca2463726d7263726b7267726ff26092fdbf1e670c6668338633c633f4194f339e6718335e66bcce3067bccd789f61cdf898f139c39eb198f135c399f13de367863b633d633bc39bf13bc3374398b137637f8638e360467086342334e370863ce368467486322336e378863a2331e364c6e90c669ccd389f71312335233de372c6d58ccc8ceb1937336e67dccdb89ff13023fb7f3d5a0c2c348ba1c5d842b778b278b6302c5e2c5e2d4c8b378b770bcbe2c3e2d3c2b658587c593816df163f16aec5da626be159fc5af82c048b3d8b7d0bd1e2c022682159842c0e2d648b238ba8856211b338b6502d12162716a716589c599c5b5c58a42cd21697165716198b6b8b1b8b5b8b3b8b7b8b078becfff5386730479b339c339ea3cf799af33cc798f332e7758e39e76dcefb1c6bcec79ccf39f69cc59caf39ce9cef393f73dc39eb39db39de9cdf39be39c29cbd39fb73c43907738273a439a1398773e4394773a2739439b139c773d439893927734ee730e76ccef99c8b39a939e9399773aee664e65ccfb999733be76ecefd9c8739d9ffebd16660a3d90c6dc636bacd93cdb38d61f362f36a63dabcd9bcdb58361f369f36b6cdc2e6cbc6b1f9b6f9b1716dd6365b1bcfe6d7c66723d8ecd9ecdb88360736411bc92664736823db1cd9446d149b98cdb18d6a93b039b139b5c1e6cce6dce6c2266593b6b9b4b9b2c9d85cdbdcd8dcdadcd9dcdb3cd864ffafc7258325da92e192f1127dc9d392e725c6929725af4bcc256f4bde97584b3e967c2eb1972c967c2d71967c2ff959e22e592fd92ef196fc2ef12d1196ec2dd95f222e3958125c222d092d395c222f395a125da22c892d395ea22e492c395972ba8425674bce975c2c492d492fb95c72b524b3e47ac9cd92db25774bee973c2cc9fe5f8f0e0307cd61e83076d01d9e1c9e1d0c8717875707d3e1cde1ddc172f870f874b01d160e5f0e8ec3b7c38f83ebb076d83a780ebf0e3e07c161cf61df41743870083a480e21874307d9e1c821eaa038c41c8e1d548784c389c3a9030e670ee70e170e2987b4c3a5c39543c6e1dae1c6e1d6e1cee1dee1c121fb7f3dae18acd0560c578c57e82b9e563caf3056bcac785d61ae785bf1bec25af1b1e27385bd62b1e26b85b3e27bc5cf0a77c57ac57685b7e277856f85b0626fc5fe0a71c5c18ae00a694568c5e10a79c5d18ae80a65456cc5f10a754562c5c98ad315ac385b71bee262456a457ac5e58aab159915d72b6e56dcaeb85b71bfe26145f6ff7a7419b8682e4397b18beef2e4f2ec62b8bcb8bcba982e6f2eef2e96cb87cba78bedb270f972715cbe5d7e5c5c97b5cbd6c573f975f1b9082e7b2efb2ea2cb814bd0457209b91cbac82e472e5117c525e672eca2ba245c4e5c4e5d7039733977b97049b9a45d2e5dae5c322ed72e372eb72e772ef72e0f2ed9ffeb71c36083b661b861bc41dff0b4e17983b1e165c3eb0673c3db86f70dd6868f0d9f1bec0d8b0d5f1b9c0ddf1b7e36b81bd61bb61bbc0dbf1b7c1b840d7b1bf637881b0e360437481b421b0e37c81b8e364437281b621b8e37a81b121b4e369c6e60c3d986f30d171b521bd21b2e375c6dc86cb8de70b3e176c3dd86fb0d0f1bb2ffd7a3c7c043f3187a8c3d748f278f670fc3e3c5e3d5c3f478f378f7b03c3e3c3e3d6c8f85c79787e3f1edf1e3e17aac3db61e9ec7af87cf43f0d8f3d8f7103d0e3c821e9247c8e3d043f638f2887a281e318f630fd523e171e271ea81c799c7b9c78547ca23ed71e971e591f1b8f6b8f1b8f5b8f3b8f778f0c8fe5f8f3b063bb41dc31de31dfa8ea71dcf3b8c1d2f3b5e77983bde76bcefb0767cecf8dc61ef58ecf8dae1ecf8def1b3c3ddb1deb1dde1edf8dde1db21ecd8dbb1bf43dc71b023b843da11da71b843de71b423ba43d911db71bc43dd91d871b2e374073bce769cefb8d891da91de71b9e36a4766c7f58e9b1db73bee76dcef78d891fdbf1e0506029ac050602ca00b3c093c0b18022f02af02a6c09bc0bb8025f021f029600b2c04be041c816f811f0157602db015f0047e057c0282c09ec0be802870201014900442028702b2c0914054401188091c0ba80209811381530104ce04ce052e04520269814b812b818cc0b5c08dc0adc09dc0bdc08340f6ff7af433f0a3f919fa19fbd1fd3cf979f663f879f1f3eac7f4f3e6e7dd8fe5e7c3cfa71fdbcfc2cf971fc7cfb79f1f3fae9fb59fad1fcfcfaf1f9f1fc1cf9e9f7d3fa29f033f413f929f909f433fb29f233f513f8a9f989f633faa9f849f133fa77ef073e6e7dccf859f949fb49f4b3f577e327eaefddcf8b9f573e7e7decf839fecfff5283210d144862263115de449e459c410791179153145de44de452c910f914f115b6421f225e2887c8bfc88b8226b91ad8827f22be2131144f644f64544910391a088241212391491458e44a2228a484ce458441549889c889c8a207226722e72219212498b5c8a5c896444ae456e446e45ee44ee451e44b2ffd7638041002dc030c038801ee029c0730023c04b80d7006680b700ef01ac001f013e03d8011601be023801be03fc047003ac036c0378017e03f8020801f602ec0710031c040806900284021c0690031c0588065002c4021c07500324029c04380d4080b300e7012e02a402a4035c06b80a9009701de026c06d80bb00f7011e0264ffaf47898184263194184be8124f12cf1286c48bc4ab8429f126f12e61497c487c4ad8120b892f0947e25be247c295584b6c253c895f099f8420b127b12f214a1c480425248990c4a1842c7124119550246212c712aa4442e244e2540289338973890b8994445ae252e24a2223712d7123712b7127712ff12091fdbf1ec30cc268618661c661f4304f619ec318615ec2bc8631c3bc85790f6385f908f319c60eb308f315c609f31de6278c1b661d661bc60bf31bc6174608b317663f8c18e6204c308c142614e6308c1ce6284c348c122616e6388c1a2611e624cc6918c29c85390f73112615261de632cc55984c98eb3037616ec3dc85b90ff31026fb7f3dca0c643499a1cc5846977992799631645e645e654c99379977194be643e653c69659c87cc93832df323f32aecc5a662be3c9fccaf86404993d997d1951e640262823c984640e6564992399a88c2213933996516512322732a732c89cc99ccb5cc8a464d2329732573219996b991b995b993b997b990799ecfff5186110418b308c308ea047788af01cc188f012e1358219e12dc27b042bc24784cf0876844584af084e84ef083f11dc08eb08db085e84df08be084284bd08fb11c40807118211a408a1088711e4084711a2119408b108c711d408890827114e2310e12cc279848b08a908e9089711ae2264225c47b889701be12ec27d848708d9ffeb5161a0a0290c15c60abac293c2b382a1f0a2f0aa602abc29bc2b580a1f0a9f0ab6c242e14bc151f856f8517015d60a5b054fe157c1a72028ec29ec2b880a070a41054921a470a8202b1c294415148598c2b182aa90503851385540e14ce15ce14221a59056b854b852c8285c2bdc28dc2adc29dc2b3c2864ffafc73883385a9c619c711c3dce539ce738469c9738af71cc386f71dee358713ee27cc6b1e32ce27cc571e27cc7f989e3c659c7d9c6f1e2fcc6f1c511e2ecc5d98f23c63988138c23c509c5398c23c7398a138da3c489c5398ea3c649c43989731a87386771cee35cc449c549c7b98c73152713e73ace4d9cdb387771eee33cc4c9fe5f8f2a03154d65a83256d1559e549e550c951795571553e54de55dc552f950f954b155162a5f2a8ecab7ca8f8aabb256d9aa782abf2a3e1541654f655f4554395009aa482a2195431559e54825aaa2a8c4548e55549584ca89caa90a2a672ae72a172a2995b4caa5ca954a46e55ae546e556e54ee55ee54125fb7f3d261924d1920c938c93e8499e923c273192bc24794d6226794bf29ec44af291e433899d6491e42b8993e43bc94f1237c93ac9368997e437892f8990642fc97e1231c941926012294928c9611239c95192681225492cc97112354922c94992d32424394b729ee422492a493ac96592ab249924d7496e92dc26b94b729fe4214936c91f7caccad37abcf43e0000000049454e44ae426082', '2026-12-31 13:18:59.37035-08'),
+	(10, 3, 4, 'Clay models', 'image/png', 6254, '\x89504e470d0a1a0a0000000d49484452000000400000003008020000002e29eb480000183549444154789c15cee167320100c0e1c924fd751111111111111111111167cd5973d69c5f7356ce9ab3e6544ecda9396bce9ab372d6cc4c329364329979f77e7d3e3d7b428083008701c40047018e0348014e029c06900310e02c8012e03c4033801ae022c065002dc05580eb007a804e805e0023403fc04d0033c030c06d002bc05d80fb00768087008f019c004f016601dc00cf015e02bc06780bf01e60116019e023c06780558075804d80af00db00df0176017e02fc06d80be009b01fc01bc017c0ff27429083208741c42047418e8348414e829c06918310e42c8812e43c4833881ae422c865102dc85590eb207a904e905e1023483fc84d1033c830c86d102bc85d90fb20769087208f419c204f416641dc20cf415e82bc06790bf21e64116419e423c86790559075904d90af20db20df4176417e82fc06d90be209b21fc41bc417c4ff27428883108721c41047218e4348214e429c86904310e22c8412e23c4433841ae222c465082dc45588eb107a884e885e0823443fc44d0833c430c46d082bc45d88fb10768887108f219c104f216621dc10cf215e42bc86780bf11e62116219e223c46788558875884d88af10db10df2176217e42fc86d80be109b11fc21bc217c2ff27429883308761c43047618ec348614ec29c8691c310e62c8c12e63c4c338c1ae622cc65182dcc5598eb307a984e985e18234c3fcc4d1833cc30cc6d182bcc5d98fb30769887308f619c304f616661dc30cf615ec2bc86790bf31e66116619e623cc6798559875984d98af30db30df6176617ec2fc86d90be309b31fc61bc617c6ff27428483088711c40847118e2348114e229c46902310e12c8212e13c4233821ae122c265042dc25584eb087a844e845e0423423fc24d0433c230c26d042bc25d84fb08768487088f119c084f116611dc08cf115e22bc46788bf01e61116119e123c26784558475844d84af08db08df1176117e22fc46d88be089b01fc11bc117c1ff27429483288751c42847518ea348514ea29c4691a310e52c8a12e53c4a338a1ae522ca65142dca5594eb287a944e945e14234a3fca4d1433ca30ca6d142bca5d94fb28769487288f519c284f516651dc28cf515ea2bc46798bf21e65116519e523ca6794559475944d94af28db28df5176517ea2fc46d98be289b21fc51bc517c5ff27428c83188731c41847318e6348314e629cc6906310e32c8612e33c4633861ae322c6650c2dc6558ceb187a8c4e8c5e0c23463fc64d0c33c630c66d0c2bc65d8cfb18768c87188f319c184f316631dc18cf315e62bcc6788bf11e63116319e323c6678c558c758c4d8caf18db18df3176317e62fcc6d88be189b11fc31bc317c3ff27429c83388771c43847718ee348714ee29cc691e310e72c8e12e73c4e338e1ae722ce651c2dce559ceb387a9c4e9c5e1c234e3fce4d1c33ce30ce6d1c2bce5d9cfb38769c87388f719c384f716671dc38cf715ee2bcc6798bf31e67116719e723ce679c559c759c4d9caf38db38df7176717ee2fcc6d98be389b31fc71bc717c7ff27428283048709c40447098e1348094e129c26901390e02c8192e03c4133819ae022c165022dc15582eb047a824e825e0223413fc14d0233c130c16d022bc15d82fb04768287048f099c044f096609dc04cf095e12bc26784bf09e60916099e023c16782558275824d82af04db04df0976097e12fc26d84be049b09fc09bc097c0ff27429283248749c42447498e9348494e929c26919390e42c8992e43c4933899ae422c965122dc95592eb247a924e925e1223493fc94d1233c930c96d122bc95d92fb24769287248f499c244f496649dc24cf495e92bc26794bf29e64916499e423c96792559275924d92af24db24df4976497e92fc26d94be249b29fc49bc497c4ff27428a83148729c41447298e5348294e529ca6905390e22c8592e23c4533859ae222c5650a2dc5558aeb147a8a4e8a5e0a23453fc54d0a33c530c56d0a2bc55d8afb14768a87148f299c144f296629dc14cf295e52bca6784bf19e62916299e223c5678a558a758a4d8aaf14db14df2976297e52fca6d84be149b19fc29bc297c2ff27429a83348769c43447698ed348694ed29ca691d390e62c8d92e63c4d338d9ae622cd651a2dcd559aeb347a9a4e9a5e1a234d3fcd4d1a33cd30cd6d1a2bcd5d9afb34769a87348f699c344f696669dc34cf695ed2bca6794bf39e66916699e623cd679a559a759a4d9aaf34db34df6976697ed2fca6d94be349b39fc69bc697c6ff274286830c8719c40c47198e3348194e329c66903390e12c8392e13c4333839ae122c365062dc35586eb0c7a864e865e0623433fc34d0633c330c36d062bc35d86fb0c7686870c8f199c0c4f196619dc0ccf195e32bc6678cbf09e61916199e123c36786558675864d86af0cdb0cdf1976197e32fc66d8cbe0c9b09fc19bc197c1ff274296832c8759c42c47598eb348594eb29c6691b390e52c8b92e53c4b338b9ae522cb65162dcb5596eb2c7a964e965e16234b3fcb4d1633cb30cb6d162bcb5d96fb2c7696872c8f599c2c4f596659dc2ccf595eb2bc6679cbf29e65916599e523cb6796559675964d96af2cdb2cdf5976597eb2fc66d9cbe2c9b29fc59bc597c5ff27428e831c8739c41c47398e7348394e729ce6907390e32c8792e33c4733879ae322c7650e2dc7558eeb1c7a8e4e8e5e0e23473fc74d0e33c730c76d0e2bc75d8efb1c768e871c8f399c1c4f396639dc1ccf395e72bce678cbf19e63916399e323c7678e558e758e4d8eaf1cdb1cdf3976397e72fce6d8cbe1c9b19fc39bc397c3ff27429e833c8779c43c47798ef348794ef29ce691f390e72c8f92e73c4f338f9ae722cf651e2dcf559eeb3c7a9e4e9e5e1e234f3fcf4d1e33cf30cf6d1e2bcf5d9efb3c769e873c8f799c3c4f796679dc3ccf795ef2bce679cbf39e67916799e723cf679e559e759e4d9eaf3cdb3cdf7976797ef2fce6d9cbe3c9b39fc79bc797c7ff27428183028705c40247058e0b48054e0a9c16900b50e0ac8052e0bc40b3805ae0a2c06501adc05581eb027a814e815e01a340bfc04d01b3c0b0c06d01abc05d81fb02768187028f059c024f056605dc02cf055e0abc16782bf05e60516059e0a3c06781558175814d81af02db02df0576057e0afc16d82be029b05fc05bc057c0ff27429183228745c42247458e8b48454e8a9c16918b50e4ac8852e4bc48b3885ae4a2c86511adc85591eb227a914e915e11a348bfc84d11b3c8b0c86d11abc85d91fb22769187228f459c224f456645dc22cf455e8abc16792bf25e64516459e4a3c86791559175914d91af22db22df4576457e8afc16d92be229b25fc45bc457c4ff27428983128725c41247258e4b48254e4a9c96904b50e2ac8452e2bc44b3845ae2a2c46509adc45589eb127a894e895e09a344bfc44d09b3c4b0c46d09abc45d89fb12768987128f259c124f256625dc12cf255e4abc96782bf15e62516259e2a3c46789558975894d89af12db12df2576257e4afc96d82be129b15fc25bc257c2ff27429983328765c43247658ecb48654eca9c9691cb50e6ac8c52e6bc4cb38c5ae6a2cc6519adcc5599eb327a994e995e19a34cbfcc4d19b3ccb0cc6d19abcc5d99fb32769987328f659c324f656665dc32cf655ecabc96792bf35e66516659e6a3cc6799559975994d99af32db32df6576657ecafc96d92be329b35fc65bc657c6ff2782c081c0a180287024702c20099c089c0ac802089c092802e7024d0155e042e0524013b812b816d0053a023d0143a02f7023600a0c056e052c813b817b015be041e051c01178129809b802cf022f02af026f02ef020b81a5c087c0a7c04a602db011f812d80a7c0bec047e047e85bf2e1e817d01af804fc0ff5f2a1c5438ac205638aa705c41aa7052e1b4825c810a6715940ae7159a15d40a17152e2b6815ae2a5c57d02b742af42a1815fa156e2a981586156e2b5815ee2adc57b02b3c5478ace05478aa30abe05678aef052e1b5c25b85f70a8b0acb0a1f153e2bac2aac2b6c2a7c55d856f8aeb0abf053e1b7c25e054f85fd0ade0abe0afe3f11440e440e4544912391631149e444e454441641e44c44113917698aa822172297229ac895c8b5882ed211e98918227d911b11536428722b6289dc89dc8bd8220f228f228ec893c84cc4157916791179157913791759882c453e443e4556226b918dc897c856e45b6427f223f22bb227e211d917f18af844fc7f225439a8725845ac7254e5b88a54e5a4ca6915b90a55ceaa2855ceab34aba8552eaa5c56d1aa5c55b9aea257e954e95531aaf4abdc5431ab0cabdc56b1aadc55b9af625779a8f258c5a9f2546556c5adf25ce5a5ca6b95b72aef55165596553eaa7c5659555957d954f9aab2adf25d6557e5a7ca6f95bd2a9e2afb55bc557c55fc7f22481c481c4a88124712c71292c489c4a9842c81c4998422712ed19450252e242e2534892b896b095da223d1933024fa123712a6c450e256c292b893b897b0251e241e251c89278999842bf12cf122f12af126f12eb190584a7c487c4aac24d6121b892f89adc4b7c44ee247e257624fc223b12fe195f049f8ff44a87150e3b08658e3a8c6710da9c6498dd31a720d6a9cd5506a9cd768d6506b5cd4b8aca1d5b8aa715d43afd1a9d1ab61d4e8d7b8a961d618d6b8ad61d5b8ab715fc3aef150e3b18653e3a9c6ac865be3b9c64b8dd71a6f35de6b2c6a2c6b7cd4f8acb1aab1aeb1a9f155635be3bbc6aec64f8ddf1a7b353c35f66b786bf86af8ff44903990399411658e648e65249913995319590699331945e65ca629a3ca5cc85cca68325732d732ba4c47a62763c8f4656e644c99a1ccad8c257327732f63cb3cc83cca38324f32331957e659e645e655e64de65d6621b394f990f99459c9ac6536325f325b996f999dcc8fccafcc9e8c47665fc62be393f1ff8950e7a0ce611db1ce519de33a529d933aa775e43ad439aba3d439afd3aca3d6b9a8735947ab7355e7ba8e5ea753a757c7a8d3af7353c7ac33ac735bc7aa7357e7be8e5de7a1ce631da7ce539d591db7ce739d973aaf75deeabcd759d459d6f9a8f3596755675d6753e7abceb6ce779d5d9d9f3abf75f6ea78eaecd7f1d6f1d5f1ff89a070a070a8202a1c291c2b480a270aa70ab2020a670a8ac2b942534155b850b854d014ae14ae1574858e424fc150e82bdc28980a43855b054be14ee15ec1567850785470149e14660aaec2b3c28bc2abc29bc2bbc24261a9f0a1f0a9b052582b6c14be14b60adf0a3b851f855f853d058fc2be8257c1a7e0ff13a1c14183c3066283a306c70da406270d4e1bc80d6870d6406970dea0d9406d70d1e0b281d6e0aac17503bd41a741af81d1a0dfe0a681d960d8e0b681d5e0aec17d03bbc14383c7064e83a706b3066e83e7062f0d5e1bbc35786fb068b06cf0d1e0b3c1aac1bac1a6c157836d83ef06bb063f0d7e1bec35f034d86fe06de06be0ff1341e540e55045543952395691544e544e55641554ce5414957395a68aaa72a172a9a2a95ca95cabe82a1d959e8aa1d257b9513155862ab72a96ca9dcabd8aadf2a0f2a8e2a83ca9cc545c956795179557953795779585ca52e543e55365a5b256d9a87ca96c55be55762a3f2abf2a7b2a1e957d15af8a4fc5ff27428b8316872dc416472d8e5b482d4e5a9cb6905bd0e2ac85d2e2bc45b385dae2a2c5650badc5558beb167a8b4e8b5e0ba345bfc54d0bb3c5b0c56d0babc55d8bfb16768b87168f2d9c164f2d662ddc16cf2d5e5abcb6786bf1de62d162d9e2a3c5678b558b758b4d8baf16db16df2d762d7e5afcb6d86be169b1dfc2dbc2d7c2ff2782c681c6a186a871a471ac21699c689c6ac81a689c69281ae71a4d0d55e342e35243d3b8d2b8d6d0353a1a3d0d43a3af71a3616a0c356e352c8d3b8d7b0d5be341e351c3d178d29869b81acf1a2f1aaf1a6f1aef1a0b8da5c687c6a7c64a63adb1d1f8d2d86a7c6bec347e347e35f6343c1afb1a5e0d9f86ff4f8436076d0edb886d8eda1cb791da9cb4396d23b7a1cd591ba5cd799b661bb5cd459bcb365a9bab36d76df4369d36bd36469b7e9b9b36669b619bdb36569bbb36f76dec360f6d1edb386d9edaccdab86d9edbbcb4796df3d6e6bdcda2cdb2cd479bcf36ab36eb369b365f6db66dbedbecdafcb4f96db3d7c6d366bf8db78daf8dff4f049d039d431d51e748e75847d239d139d59175d039d35174ce759a3aaace85cea58ea673a573ada3eb74747a3a864e5fe746c7d419eadcea583a773af73ab6ce83cea38ea3f3a433d371759e755e745e75de74de75163a4b9d0f9d4f9d95ce5a67a3f3a5b3d5f9d6d9e9fce8fceaece97874f675bc3a3e1dff9f085d0eba1c7611bb1c7539ee227539e972da45ee4297b32e4a97f32ecd2e6a978b2e975db42e575daebbe85d3a5d7a5d8c2efd2e375dcc2ec32eb75dac2e775deebbd85d1eba3c7671ba3c75997571bb3c7779e9f2dae5adcb7b97459765978f2e9f5d565dd65d365dbeba6cbb7c77d975f9e9f2db65af8ba7cb7e176f175f17ff9f080607068706a2c191c1b181647062706a201b607066a0189c1b340d54830b834b03cde0cae0da4037e818f40c0c83bec18d81693034b835b00cee0cee0d6c8307834703c7e0c96066e01a3c1bbc18bc1abc19bc1b2c0c96061f069f062b83b5c1c6e0cb606bf06db033f831f835d833f018ec1b780d7c06fe3f11061c0c381c200e381a703c401a7032e074803c800167039401e7039a03d40117032e076803ae065c0fd0077406f4061803fa036e06980386036e075803ee06dc0fb0073c0c781ce00c781a301be00e781ef032e075c0db80f7018b01cb011f033e07ac06ac076c067c0dd80ef81eb01bf033e077c0de00cf80fd01de01be01fe3f114c0e4c0e4d449323936313c9e4c4e4d44436c1e4cc44313937699aa826172697269ac995c9b5896ed231e99918267d931b13d36468726b6299dc99dc9bd8260f268f268ec993c9ccc4357936793179357933793759982c4d3e4c3e4d56266b938dc997c9d6e4db6467f263f26bb267e231d937f19af84cfc7f228c38187138421c7134e2788434e264c4e908790423ce462823ce473447a8232e465c8ed0465c8db81ea18fe88ce88d3046f447dc8c30470c47dc8eb046dc8db81f618f7818f138c219f1346236c21df13ce265c4eb88b711ef23162396233e467c8e588d588fd88cf81ab11df13d6237e267c4ef88bd119e11fb23bc237c23fc7f22581c581c5a88164716c71692c589c5a9856c81c5998562716ed1b4502d2e2c2e2d348b2b8b6b0bdda263d1b3302cfa163716a6c5d0e2d6c2b2b8b3b8b7b02d1e2c1e2d1c8b278b99856bf16cf162f16af166f16eb1b0585a7c587c5aac2cd6161b8b2f8badc5b7c5cee2c7e2d762cfc263b16fe1b5f059f8ff44187330e6708c38e668ccf11869ccc998d331f218c69c8d51c69c8f698e51c75c8cb91ca38db91a733d461fd319d31b638ce98fb919638e198eb91d638db91b733fc61ef330e6718c33e669cc6c8c3be679cccb98d7316f63dec72cc62cc77c8cf91cb31ab31eb319f335663be67bcc6ecccf98df317b633c63f6c778c7f8c6f8ff44b039b039b4116d8e6c8e6d249b139b531bd9069b331bc5e6dca669a3da5cd85cda68365736d736ba4dc7a66763d8f46d6e6c4c9ba1cdad8d657367736f63db3cd83cda38364f36331bd7e6d9e6c5e6d5e6cde6dd6661b3b4f9b0f9b459d9ac6d36365f365b9b6f9b9dcd8fcdafcd9e8dc766dfc66be3b3f1ff8930e160c2e10471c2d184e309d2849309a713e4094c389ba04c389fd09ca04eb8987039419b7035e17a823ea133a137c198d09f7033c19c309c703bc19a7037e17e823de161c2e30467c2d384d90477c2f3849709af13de26bc4f584c584ef898f0396135613d6133e16bc276c2f784dd849f09bf13f6267826ec4ff04ef04df0ff89e070e070e8203a1c391c3b480e270ea70eb2030e670e8ac3b943d34175b870b874d01cae1cae1d74878e43cfc170e83bdc38980e43875b07cbe1cee1dec17678707874701c9e1c660eaec3b3c38bc3abc39bc3bbc3c261e9f0e1f0e9b072583b6c1cbe1cb60edf0e3b871f875f873d078fc3be83d7c1e7e0ff1361cac194c329e294a329c753a42927534ea7c8539872364599723ea539459d7231e5728a36e56acaf5147d4a674a6f8a31a53fe5668a396538e5768a35e56ecafd147bcac394c729ce94a729b329ee94e7292f535ea7bc4d799fb298b29cf231e573ca6aca7aca66cad794ed94ef29bb293f537ea7ec4df14cd99fe29de29be2ff13c1e5c0e5d0457439723976915c4e5c4e5d64175cce5c14977397a68bea72e172e9a2b95cb95cbbe82e1d979e8be1d277b971315d862eb72e96cb9dcbbd8bedf2e0f2e8e2b83cb9cc5c5c976797179757973797779785cbd2e5c3e5d365e5b276d9b87cb96c5dbe5d762e3f2ebf2e7b2e1e977d17af8bcfc5ff27c29c83398773c43947738ee748734ee69cce91e730e76c8e32e77c4e738e3ae762cee51c6dced59ceb39fa9cce9cde1c634e7fcecd1c73ce70ceed1c6bcedd9cfb39f69c87398f739c394f736673dc39cf735ee6bcce799bf33e67316739e763cee79cd59cf59ccd9caf39db39df7376737ee6fcced99be399b33fc73bc737c73fe71f0504f34bac58c8160000000049454e44ae426082', '2026-12-31 13:18:59.370715-08');
 
 
 --
@@ -9657,6 +11041,229 @@ INSERT INTO public.hostel_rooms VALUES
 	(4, 1, '104', 3),
 	(5, 1, '201', 3),
 	(6, 1, '202', 3);
+
+
+--
+-- Data for Name: hst_alloc; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.hst_alloc VALUES
+	(1, 1, 1, 1, 150, '2026-10-01', NULL),
+	(2, 1, 1, 2, 149, '2026-10-01', NULL),
+	(3, 1, 1, 3, 148, '2026-10-01', NULL),
+	(4, 1, 2, 1, 90, '2026-10-01', NULL),
+	(5, 1, 2, 2, 89, '2026-10-01', NULL),
+	(6, 1, 2, 3, 88, '2026-10-01', NULL),
+	(7, 1, 3, 1, 87, '2026-10-01', NULL),
+	(8, 1, 3, 2, 86, '2026-10-01', NULL),
+	(9, 1, 3, 3, 85, '2026-10-01', NULL),
+	(10, 1, 4, 1, 84, '2026-10-01', NULL),
+	(11, 1, 4, 2, 83, '2026-10-01', NULL),
+	(12, 1, 5, 1, 82, '2026-10-01', NULL),
+	(13, 1, 5, 2, 81, '2026-10-01', NULL),
+	(14, 1, 5, 3, 80, '2026-10-01', NULL);
+
+
+--
+-- Data for Name: hst_blocks; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.hst_blocks VALUES
+	(1, 1, 'Ganga Block (boys)', 'Mohan Lal Sharma', '00000 12345'),
+	(2, 1, 'Yamuna Block (girls)', 'Sunita Devi Rao', '00000 12346');
+
+
+--
+-- Data for Name: hst_mess; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.hst_mess VALUES
+	(1, 1, 'Poha, tea', 'Dal, rice, roti, sabzi', 'Biscuits, milk', 'Paneer, roti, rice'),
+	(1, 2, 'Idli, sambar', 'Rajma, rice, roti', 'Fruit', 'Mixed veg, dal, roti'),
+	(1, 3, 'Paratha, curd', 'Chole, rice, roti', 'Samosa, tea', 'Egg curry or paneer, rice'),
+	(1, 4, 'Upma, tea', 'Kadhi, rice, roti', 'Banana', 'Aloo gobi, dal, roti'),
+	(1, 5, 'Bread, jam, milk', 'Dal fry, jeera rice', 'Sprouts', 'Veg pulao, raita'),
+	(1, 6, 'Puri, aloo', 'Sambar rice, papad', 'Pakora, tea', 'Roti, mix veg, kheer'),
+	(1, 7, 'Dosa, chutney', 'Special thali', 'Cake, juice', 'Khichdi, papad');
+
+
+--
+-- Data for Name: hst_outings; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.hst_outings VALUES
+	(1, 1, 150, 'Weekend at home', 'Local, with father', 'Ramesh Gupta', '00000 23450', '2026-12-28 13:18:59.370316-08', '2026-12-29 13:18:59.370316-08'),
+	(2, 1, 90, 'Doctor visit', 'City clinic', 'Kavita Gupta', '00000 23451', '2026-12-31 10:18:59.370316-08', NULL);
+
+
+--
+-- Data for Name: hst_payments; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.hst_payments VALUES
+	(1, 1, 1, 150, '2026-10-01', 3000),
+	(2, 1, 1, 150, '2026-11-01', 3000),
+	(3, 1, 2, 149, '2026-10-01', 3000),
+	(4, 1, 3, 90, '2026-10-01', 3000),
+	(5, 1, 3, 90, '2026-11-01', 3000),
+	(6, 1, 4, 89, '2026-10-01', 3000),
+	(7, 1, 5, 87, '2026-10-01', 3000),
+	(8, 1, 5, 87, '2026-11-01', 3000),
+	(9, 1, 6, 86, '2026-10-01', 3000),
+	(10, 1, 7, 84, '2026-10-01', 4500),
+	(11, 1, 7, 84, '2026-11-01', 4500),
+	(12, 1, 8, 83, '2026-10-01', 4500),
+	(13, 1, 9, 81, '2026-10-01', 3000),
+	(14, 1, 9, 81, '2026-11-01', 3000),
+	(15, 1, 10, 80, '2026-10-01', 3000);
+
+
+--
+-- Data for Name: hst_receipts; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.hst_receipts VALUES
+	(1, 1, 150, 6000, 'Cash', '2026-12-16'),
+	(2, 1, 149, 3000, 'UPI', '2026-12-16'),
+	(3, 1, 90, 6000, 'UPI', '2026-12-16'),
+	(4, 1, 89, 3000, 'Cash', '2026-12-16'),
+	(5, 1, 87, 6000, 'Cash', '2026-12-16'),
+	(6, 1, 86, 3000, 'UPI', '2026-12-16'),
+	(7, 1, 84, 9000, 'UPI', '2026-12-16'),
+	(8, 1, 83, 4500, 'Cash', '2026-12-16'),
+	(9, 1, 81, 6000, 'Cash', '2026-12-16'),
+	(10, 1, 80, 3000, 'UPI', '2026-12-16');
+
+
+--
+-- Data for Name: hst_rooms; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.hst_rooms VALUES
+	(1, 1, 1, '101', 4, 3000),
+	(2, 1, 1, '102', 4, 3000),
+	(3, 1, 1, '103', 4, 3000),
+	(4, 1, 1, '201', 2, 4500),
+	(5, 1, 2, '101', 4, 3000),
+	(6, 1, 2, '102', 4, 3000),
+	(7, 1, 2, '103', 4, 3000),
+	(8, 1, 2, '201', 2, 4500);
+
+
+--
+-- Data for Name: hst_visitors; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.hst_visitors VALUES
+	(1, 1, 150, 'Ramesh Gupta', 'Father', '00000 23450', 'Parents meeting', '2026-12-30 07:18:59.369507-08', '2026-12-30 08:18:59.369507-08'),
+	(2, 1, 149, 'Kavita Gupta', 'Mother', '00000 23451', 'Brought home food', '2026-12-30 17:18:59.369883-08', '2026-12-30 18:18:59.369883-08'),
+	(3, 1, 148, 'Anil Verma', 'Uncle', '00000 23452', 'Birthday visit', '2026-12-31 03:18:59.370056-08', NULL);
+
+
+--
+-- Data for Name: inv_assets; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.inv_assets VALUES
+	(15, 1, 'Projector', 'AST-001', 'Computer lab', 'good', '2026-06-14', 45000),
+	(16, 1, 'Desktop computer', 'AST-002', 'Computer lab', 'good', '2026-01-15', 32000),
+	(17, 1, 'Water cooler', 'AST-003', 'Corridor, ground floor', 'fair', '2025-08-18', 18000),
+	(18, 1, 'Science lab table', 'AST-004', 'Science lab', 'good', '2025-03-21', 12000),
+	(19, 1, 'Harmonium', 'AST-005', 'Music room', 'poor', '2024-10-22', 9000),
+	(20, 1, 'Generator', 'AST-006', 'Back yard', 'good', '2024-05-25', 120000),
+	(21, 1, 'Old almirah', 'AST-007', 'Store room', 'condemned', '2023-12-27', 6000),
+	(22, 3, 'Projector', 'AST-001', 'Computer lab', 'good', '2026-06-14', 45000),
+	(23, 3, 'Desktop computer', 'AST-002', 'Computer lab', 'good', '2026-01-15', 32000),
+	(24, 3, 'Water cooler', 'AST-003', 'Corridor, ground floor', 'fair', '2025-08-18', 18000),
+	(25, 3, 'Science lab table', 'AST-004', 'Science lab', 'good', '2025-03-21', 12000),
+	(26, 3, 'Harmonium', 'AST-005', 'Music room', 'poor', '2024-10-22', 9000),
+	(27, 3, 'Generator', 'AST-006', 'Back yard', 'good', '2024-05-25', 120000),
+	(28, 3, 'Old almirah', 'AST-007', 'Store room', 'condemned', '2023-12-27', 6000);
+
+
+--
+-- Data for Name: inv_items; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.inv_items VALUES
+	(27, 1, 'Notebook (200 pages)', 'stationery', 'piece', 50, 0, 240),
+	(28, 1, 'Chart paper', 'stationery', 'sheet', 40, 0, 90),
+	(29, 1, 'Whiteboard marker', 'stationery', 'piece', 30, 0, 12),
+	(31, 1, 'School trousers', 'uniform', 'piece', 15, 450, 25),
+	(32, 1, 'School tie', 'uniform', 'piece', 20, 120, 60),
+	(33, 1, 'Maths textbook', 'books', 'piece', 10, 280, 4),
+	(34, 1, 'English reader', 'books', 'piece', 10, 220, 35),
+	(35, 1, 'Beaker 250 ml', 'lab', 'piece', 10, 0, 22),
+	(36, 1, 'Microscope slides', 'lab', 'box', 5, 0, 3),
+	(38, 1, 'Cricket bat', 'sports', 'piece', 2, 0, 5),
+	(39, 1, 'Student desk', 'furniture', 'piece', 5, 0, 14),
+	(40, 3, 'Notebook (200 pages)', 'stationery', 'piece', 50, 0, 240),
+	(41, 3, 'Chart paper', 'stationery', 'sheet', 40, 0, 90),
+	(42, 3, 'Whiteboard marker', 'stationery', 'piece', 30, 0, 12),
+	(43, 3, 'School shirt', 'uniform', 'piece', 15, 350, 8),
+	(44, 3, 'School trousers', 'uniform', 'piece', 15, 450, 25),
+	(45, 3, 'School tie', 'uniform', 'piece', 20, 120, 60),
+	(46, 3, 'Maths textbook', 'books', 'piece', 10, 280, 4),
+	(47, 3, 'English reader', 'books', 'piece', 10, 220, 35),
+	(48, 3, 'Beaker 250 ml', 'lab', 'piece', 10, 0, 22),
+	(49, 3, 'Microscope slides', 'lab', 'box', 5, 0, 3),
+	(50, 3, 'Football', 'sports', 'piece', 4, 0, 9),
+	(51, 3, 'Cricket bat', 'sports', 'piece', 2, 0, 5),
+	(52, 3, 'Student desk', 'furniture', 'piece', 5, 0, 14),
+	(37, 1, 'Football', 'sports', 'piece', 4, 0, 9),
+	(30, 1, 'School shirt', 'uniform', 'piece', 15, 350, 8);
+
+
+--
+-- Data for Name: inv_moves; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.inv_moves VALUES
+	(37, 1, 27, 'in', 270, 20, 'Sharma Stationers', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-01', '2026-12-31 13:19:04.263942-08'),
+	(38, 1, 28, 'in', 90, 35, 'Sharma Stationers', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-03', '2026-12-31 13:19:04.2643-08'),
+	(39, 1, 29, 'in', 22, 50, 'Sharma Stationers', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-05', '2026-12-31 13:19:04.264571-08'),
+	(40, 1, 30, 'in', 9, 245, 'Gupta Uniforms', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-07', '2026-12-31 13:19:04.264708-08'),
+	(41, 1, 31, 'in', 25, 315, 'Gupta Uniforms', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-09', '2026-12-31 13:19:04.264856-08'),
+	(42, 1, 32, 'in', 61, 84, 'Gupta Uniforms', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-11', '2026-12-31 13:19:04.264988-08'),
+	(43, 1, 33, 'in', 5, 196, 'National Book Depot', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-13', '2026-12-31 13:19:04.265114-08'),
+	(44, 1, 34, 'in', 35, 154, 'National Book Depot', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-15', '2026-12-31 13:19:04.265227-08'),
+	(45, 1, 35, 'in', 22, 65, 'Lab Supplies Co', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-17', '2026-12-31 13:19:04.26534-08'),
+	(46, 1, 36, 'in', 3, 80, 'Lab Supplies Co', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-19', '2026-12-31 13:19:04.265461-08'),
+	(47, 1, 37, 'in', 9, 20, 'Sports World', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-21', '2026-12-31 13:19:04.265605-08'),
+	(48, 1, 38, 'in', 5, 35, 'Sports World', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-23', '2026-12-31 13:19:04.265719-08'),
+	(49, 1, 39, 'in', 14, 50, 'Sharma Stationers', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-25', '2026-12-31 13:19:04.26583-08'),
+	(50, 1, 29, 'out', 10, 0, NULL, 'staff', 1, 'Mamta Kulkarni', 'Term supply for staff room', NULL, '2026-12-19', '2026-12-31 13:19:04.266826-08'),
+	(51, 1, 27, 'out', 30, 0, NULL, 'class', 1, 'Pre-KG', 'Class notebooks', NULL, '2026-12-22', '2026-12-31 13:19:04.266948-08'),
+	(52, 1, 30, 'sale', 1, 350, NULL, 'student', 1, 'Ritika Kulkarni', 'Shop sale SH-00001', 3, '2026-12-26', '2026-12-31 13:19:04.267286-08'),
+	(53, 1, 32, 'sale', 1, 120, NULL, 'student', 1, 'Ritika Kulkarni', 'Shop sale SH-00001', 3, '2026-12-26', '2026-12-31 13:19:04.267506-08'),
+	(54, 1, 33, 'sale', 1, 280, NULL, 'student', 1, 'Ritika Kulkarni', 'Shop sale SH-00001', 3, '2026-12-26', '2026-12-31 13:19:04.267652-08'),
+	(55, 3, 40, 'in', 270, 20, 'Sharma Stationers', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-01', '2026-12-31 13:19:04.270613-08'),
+	(56, 3, 41, 'in', 90, 35, 'Sharma Stationers', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-03', '2026-12-31 13:19:04.270734-08'),
+	(57, 3, 42, 'in', 22, 50, 'Sharma Stationers', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-05', '2026-12-31 13:19:04.270867-08'),
+	(58, 3, 43, 'in', 9, 245, 'Gupta Uniforms', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-07', '2026-12-31 13:19:04.27099-08'),
+	(59, 3, 44, 'in', 25, 315, 'Gupta Uniforms', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-09', '2026-12-31 13:19:04.271123-08'),
+	(60, 3, 45, 'in', 61, 84, 'Gupta Uniforms', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-11', '2026-12-31 13:19:04.27137-08'),
+	(61, 3, 46, 'in', 5, 196, 'National Book Depot', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-13', '2026-12-31 13:19:04.271492-08'),
+	(62, 3, 47, 'in', 35, 154, 'National Book Depot', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-15', '2026-12-31 13:19:04.271624-08'),
+	(63, 3, 48, 'in', 22, 65, 'Lab Supplies Co', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-17', '2026-12-31 13:19:04.271752-08'),
+	(64, 3, 49, 'in', 3, 80, 'Lab Supplies Co', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-19', '2026-12-31 13:19:04.271871-08'),
+	(65, 3, 50, 'in', 9, 20, 'Sports World', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-21', '2026-12-31 13:19:04.271985-08'),
+	(66, 3, 51, 'in', 5, 35, 'Sports World', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-23', '2026-12-31 13:19:04.272098-08'),
+	(67, 3, 52, 'in', 14, 50, 'Sharma Stationers', NULL, NULL, NULL, 'Opening purchase', NULL, '2026-11-25', '2026-12-31 13:19:04.27221-08'),
+	(68, 3, 42, 'out', 10, 0, NULL, 'staff', 13, 'Kavita Rao', 'Term supply for staff room', NULL, '2026-12-19', '2026-12-31 13:19:04.272624-08'),
+	(69, 3, 40, 'out', 30, 0, NULL, 'class', 21, 'Nursery', 'Class notebooks', NULL, '2026-12-22', '2026-12-31 13:19:04.272746-08'),
+	(70, 3, 43, 'sale', 1, 350, NULL, 'student', 105, 'Myra Pillai', 'Shop sale SH-00001', 4, '2026-12-26', '2026-12-31 13:19:04.273016-08'),
+	(71, 3, 45, 'sale', 1, 120, NULL, 'student', 105, 'Myra Pillai', 'Shop sale SH-00001', 4, '2026-12-26', '2026-12-31 13:19:04.273142-08'),
+	(72, 3, 46, 'sale', 1, 280, NULL, 'student', 105, 'Myra Pillai', 'Shop sale SH-00001', 4, '2026-12-26', '2026-12-31 13:19:04.273314-08');
+
+
+--
+-- Data for Name: inv_sales; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.inv_sales VALUES
+	(3, 1, 'SH-00001', 1, 750, 'cash', '2026-12-26'),
+	(4, 3, 'SH-00001', 105, 750, 'cash', '2026-12-26');
 
 
 --
@@ -10951,6 +12558,63 @@ INSERT INTO public.ptm_slots VALUES
 
 
 --
+-- Data for Name: quiz; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.quiz VALUES
+	(5, 1, 1, 3, 'Maths: Fractions check', '2026-12-21 13:18:42.34864-08', '2026-12-28 13:18:42.347-08', 'Class teacher', '2026-12-31 13:18:42.34864-08'),
+	(6, 1, 1, 4, 'General Science: Plants', '2026-12-21 13:18:42.351682-08', '2027-01-30 13:18:42.351-08', 'Class teacher', '2026-12-31 13:18:42.351682-08'),
+	(7, 3, 21, 10, 'Maths: Fractions check', '2026-12-21 13:18:42.353346-08', '2026-12-28 13:18:42.353-08', 'Class teacher', '2026-12-31 13:18:42.353346-08'),
+	(8, 3, 21, 11, 'General Science: Plants', '2026-12-21 13:18:42.35483-08', '2027-01-30 13:18:42.354-08', 'Class teacher', '2026-12-31 13:18:42.35483-08');
+
+
+--
+-- Data for Name: quiz_attempt; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.quiz_attempt VALUES
+	(21, 5, 1, 1, '[1, 1, 2]', 4, 6, '2026-12-26 13:18:42.350325-08'),
+	(22, 5, 1, 2, '[0, 1, 3]', 4, 6, '2026-12-26 13:18:42.350648-08'),
+	(23, 5, 1, 3, '[0, 2, 2]', 4, 6, '2026-12-26 13:18:42.350851-08'),
+	(24, 5, 1, 4, '[1, 1, 2]', 4, 6, '2026-12-26 13:18:42.351077-08'),
+	(25, 5, 1, 5, '[0, 1, 3]', 4, 6, '2026-12-26 13:18:42.351247-08'),
+	(26, 5, 1, 6, '[0, 2, 2]', 4, 6, '2026-12-26 13:18:42.351403-08'),
+	(27, 6, 1, 1, '[1, 1, 0]', 4, 6, '2026-12-26 13:18:42.352272-08'),
+	(28, 6, 1, 2, '[0, 1, 1]', 4, 6, '2026-12-26 13:18:42.35239-08'),
+	(29, 6, 1, 3, '[0, 2, 0]', 4, 6, '2026-12-26 13:18:42.352507-08'),
+	(30, 6, 1, 4, '[1, 1, 0]', 4, 6, '2026-12-26 13:18:42.352626-08'),
+	(31, 7, 3, 105, '[1, 1, 2]', 4, 6, '2026-12-26 13:18:42.353972-08'),
+	(32, 7, 3, 106, '[0, 1, 3]', 4, 6, '2026-12-26 13:18:42.354105-08'),
+	(33, 7, 3, 107, '[0, 2, 2]', 4, 6, '2026-12-26 13:18:42.354237-08'),
+	(34, 7, 3, 108, '[1, 1, 2]', 4, 6, '2026-12-26 13:18:42.354366-08'),
+	(35, 7, 3, 109, '[0, 1, 3]', 4, 6, '2026-12-26 13:18:42.354489-08'),
+	(36, 7, 3, 110, '[0, 2, 2]', 4, 6, '2026-12-26 13:18:42.354619-08'),
+	(37, 8, 3, 105, '[1, 1, 0]', 4, 6, '2026-12-26 13:18:42.355346-08'),
+	(38, 8, 3, 106, '[0, 1, 1]', 4, 6, '2026-12-26 13:18:42.355463-08'),
+	(39, 8, 3, 107, '[0, 2, 0]', 4, 6, '2026-12-26 13:18:42.355581-08'),
+	(40, 8, 3, 108, '[1, 1, 0]', 4, 6, '2026-12-26 13:18:42.355935-08');
+
+
+--
+-- Data for Name: quiz_question; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.quiz_question VALUES
+	(13, 5, 1, 1, 'What is 1/2 + 1/4?', '["3/4", "2/6", "1/6", "1/8"]', 0, 2),
+	(14, 5, 1, 2, 'Which is the largest?', '["1/3", "1/2", "1/5", "1/8"]', 1, 2),
+	(15, 5, 1, 3, 'What is 3/4 of 20?', '["10", "12", "15", "18"]', 2, 2),
+	(16, 6, 1, 1, 'What do plants need to make food?', '["Sunlight", "Sand", "Plastic", "Salt"]', 0, 2),
+	(17, 6, 1, 2, 'Which part absorbs water?', '["Leaf", "Root", "Flower", "Fruit"]', 1, 2),
+	(18, 6, 1, 3, 'Plants give out which gas in daytime?', '["Oxygen", "Smoke", "Steam", "Neon"]', 0, 2),
+	(19, 7, 3, 1, 'What is 1/2 + 1/4?', '["3/4", "2/6", "1/6", "1/8"]', 0, 2),
+	(20, 7, 3, 2, 'Which is the largest?', '["1/3", "1/2", "1/5", "1/8"]', 1, 2),
+	(21, 7, 3, 3, 'What is 3/4 of 20?', '["10", "12", "15", "18"]', 2, 2),
+	(22, 8, 3, 1, 'What do plants need to make food?', '["Sunlight", "Sand", "Plastic", "Salt"]', 0, 2),
+	(23, 8, 3, 2, 'Which part absorbs water?', '["Leaf", "Root", "Flower", "Fruit"]', 1, 2),
+	(24, 8, 3, 3, 'Plants give out which gas in daytime?', '["Oxygen", "Smoke", "Steam", "Neon"]', 0, 2);
+
+
+--
 -- Data for Name: rc_remarks; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -12172,7 +13836,15 @@ INSERT INTO public.schema_migrations VALUES
 	('140_autottable.sql', '2026-12-31 13:11:06.922588-08'),
 	('150_rollover.sql', '2026-12-31 13:11:06.929374-08'),
 	('130_library2.sql', '2026-12-31 13:11:17.762047-08'),
-	('160_documents.sql', '2026-12-31 13:11:17.773009-08');
+	('160_documents.sql', '2026-12-31 13:11:17.773009-08'),
+	('230_staffhr.sql', '2026-12-31 13:17:55.89829-08'),
+	('170_enquiry.sql', '2026-12-31 13:17:58.869056-08'),
+	('180_alerts.sql', '2026-12-31 13:17:58.874648-08'),
+	('200_quiz.sql', '2026-12-31 13:18:09.452293-08'),
+	('210_inventory.sql', '2026-12-31 13:18:09.461856-08'),
+	('190_certs.sql', '2026-12-31 13:18:13.288708-08'),
+	('220_hostel.sql', '2026-12-31 13:18:13.297437-08'),
+	('240_gallery.sql', '2026-12-31 13:18:22.103901-08');
 
 
 --
@@ -12181,7 +13853,81 @@ INSERT INTO public.schema_migrations VALUES
 
 INSERT INTO public.schools VALUES
 	(3, 'Greenfield Academy', '2026-06-01', 10, 3001, 1038, '{"hostel": false, "library": false, "payroll": false, "transport": false}', true, 'Jaipur', '["Enquiry", "Interview", "Admitted"]', '{"days": [0, 1, 2, 3, 4, 5], "periods": [{"end": "09:10", "name": "Period 1", "start": "08:30"}, {"end": "09:50", "name": "Period 2", "start": "09:10"}, {"end": "10:30", "name": "Period 3", "start": "09:50"}, {"end": "10:50", "name": "Break", "break": true, "start": "10:30"}, {"end": "11:30", "name": "Period 4", "start": "10:50"}, {"end": "12:10", "name": "Period 5", "start": "11:30"}, {"end": "12:50", "name": "Period 6", "start": "12:10"}]}'),
-	(1, 'Sunrise Public School', '2026-04-01', 7, 1109, 1107, '{"timetable": true}', true, NULL, '["Enquiry", "Applied", "Approved", "Admitted"]', '{"days": [0, 1, 2, 3, 4, 5], "periods": [{"end": "09:10", "name": "Period 1", "start": "08:30"}, {"end": "09:50", "name": "Period 2", "start": "09:10"}, {"end": "10:30", "name": "Period 3", "start": "09:50"}, {"end": "10:50", "name": "Break", "break": true, "start": "10:30"}, {"end": "11:30", "name": "Period 4", "start": "10:50"}, {"end": "12:10", "name": "Period 5", "start": "11:30"}, {"end": "12:50", "name": "Period 6", "start": "12:10"}]}');
+	(1, 'Sunrise Public School', '2026-04-01', 7, 1109, 1107, '{"alerts": true, "timetable": true}', true, NULL, '["Enquiry", "Applied", "Approved", "Admitted"]', '{"days": [0, 1, 2, 3, 4, 5], "periods": [{"end": "09:10", "name": "Period 1", "start": "08:30"}, {"end": "09:50", "name": "Period 2", "start": "09:10"}, {"end": "10:30", "name": "Period 3", "start": "09:50"}, {"end": "10:50", "name": "Break", "break": true, "start": "10:30"}, {"end": "11:30", "name": "Period 4", "start": "10:50"}, {"end": "12:10", "name": "Period 5", "start": "11:30"}, {"end": "12:50", "name": "Period 6", "start": "12:10"}]}');
+
+
+--
+-- Data for Name: sh_appraisal; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.sh_appraisal VALUES
+	(1, 1, 1, 2025, '{"Results": 3, "Teamwork": 4, "Discipline": 3, "Punctuality": 5, "Communication": 5, "Teaching quality": 4}', 4.00, 'Reliable and steady; keep up the good work.'),
+	(2, 1, 2, 2025, '{"Results": 4, "Teamwork": 5, "Discipline": 4, "Punctuality": 3, "Communication": 3, "Teaching quality": 5}', 4.00, 'Reliable and steady; keep up the good work.'),
+	(3, 1, 3, 2025, '{"Results": 5, "Teamwork": 3, "Discipline": 5, "Punctuality": 4, "Communication": 4, "Teaching quality": 3}', 4.00, 'Reliable and steady; keep up the good work.'),
+	(4, 1, 4, 2025, '{"Results": 3, "Teamwork": 4, "Discipline": 3, "Punctuality": 5, "Communication": 5, "Teaching quality": 4}', 4.00, 'Reliable and steady; keep up the good work.'),
+	(5, 1, 5, 2025, '{"Results": 4, "Teamwork": 5, "Discipline": 4, "Punctuality": 3, "Communication": 3, "Teaching quality": 5}', 4.00, 'Reliable and steady; keep up the good work.'),
+	(6, 1, 6, 2025, '{"Results": 5, "Teamwork": 3, "Discipline": 5, "Punctuality": 4, "Communication": 4, "Teaching quality": 3}', 4.00, 'Reliable and steady; keep up the good work.'),
+	(7, 1, 7, 2025, '{"Results": 3, "Teamwork": 4, "Discipline": 3, "Punctuality": 5, "Communication": 5, "Teaching quality": 4}', 4.00, 'Reliable and steady; keep up the good work.'),
+	(8, 1, 8, 2025, '{"Results": 4, "Teamwork": 5, "Discipline": 4, "Punctuality": 3, "Communication": 3, "Teaching quality": 5}', 4.00, 'Reliable and steady; keep up the good work.'),
+	(9, 1, 9, 2025, '{"Results": 5, "Teamwork": 3, "Discipline": 5, "Punctuality": 4, "Communication": 4, "Teaching quality": 3}', 4.00, 'Reliable and steady; keep up the good work.'),
+	(10, 1, 10, 2025, '{"Results": 3, "Teamwork": 4, "Discipline": 3, "Punctuality": 5, "Communication": 5, "Teaching quality": 4}', 4.00, 'Reliable and steady; keep up the good work.'),
+	(11, 1, 11, 2025, '{"Results": 4, "Teamwork": 5, "Discipline": 4, "Punctuality": 3, "Communication": 3, "Teaching quality": 5}', 4.00, 'Reliable and steady; keep up the good work.'),
+	(12, 1, 12, 2025, '{"Results": 5, "Teamwork": 3, "Discipline": 5, "Punctuality": 4, "Communication": 4, "Teaching quality": 3}', 4.00, 'Reliable and steady; keep up the good work.'),
+	(13, 3, 13, 2025, '{"Results": 3, "Teamwork": 4, "Discipline": 3, "Punctuality": 5, "Communication": 5, "Teaching quality": 4}', 4.00, 'Reliable and steady; keep up the good work.'),
+	(14, 3, 14, 2025, '{"Results": 4, "Teamwork": 5, "Discipline": 4, "Punctuality": 3, "Communication": 3, "Teaching quality": 5}', 4.00, 'Reliable and steady; keep up the good work.'),
+	(15, 3, 15, 2025, '{"Results": 5, "Teamwork": 3, "Discipline": 5, "Punctuality": 4, "Communication": 4, "Teaching quality": 3}', 4.00, 'Reliable and steady; keep up the good work.'),
+	(16, 3, 16, 2025, '{"Results": 3, "Teamwork": 4, "Discipline": 3, "Punctuality": 5, "Communication": 5, "Teaching quality": 4}', 4.00, 'Reliable and steady; keep up the good work.'),
+	(17, 3, 17, 2025, '{"Results": 4, "Teamwork": 5, "Discipline": 4, "Punctuality": 3, "Communication": 3, "Teaching quality": 5}', 4.00, 'Reliable and steady; keep up the good work.'),
+	(18, 3, 18, 2025, '{"Results": 5, "Teamwork": 3, "Discipline": 5, "Punctuality": 4, "Communication": 4, "Teaching quality": 3}', 4.00, 'Reliable and steady; keep up the good work.');
+
+
+--
+-- Data for Name: sh_att_flag; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.sh_att_flag VALUES
+	(1, '2026-12-31', 1, true, 'Left early, doctor visit');
+
+
+--
+-- Data for Name: sh_increment; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.sh_increment VALUES
+	(1, 1, 2, '2026-06-14', 22500, 24500, 'Annual increment'),
+	(2, 1, 4, '2026-06-14', 27100, 29500, 'Annual increment'),
+	(3, 1, 6, '2026-06-14', 20200, 22000, 'Annual increment'),
+	(4, 1, 8, '2026-06-14', 24800, 27000, 'Annual increment'),
+	(5, 1, 10, '2026-06-14', 29400, 32000, 'Annual increment'),
+	(6, 1, 12, '2026-06-14', 22500, 24500, 'Annual increment'),
+	(7, 3, 14, '2026-06-14', 23000, 25000, 'Annual increment'),
+	(8, 3, 16, '2026-06-14', 21200, 23000, 'Annual increment'),
+	(9, 3, 18, '2026-06-14', 19300, 21000, 'Annual increment');
+
+
+--
+-- Data for Name: sh_profile; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.sh_profile VALUES
+	(1, 1, 'B.Sc, B.Ed', '2025-08-07', 1.5, 'Contact Verma', '00000 71037', 'Father'),
+	(2, 1, 'M.Sc, B.Ed', '2025-01-08', 3.0, 'Contact Iyer', '00000 71074', 'Mother'),
+	(3, 1, 'B.Com, M.Com', '2024-06-11', 4.5, 'Contact Khan', '00000 71111', 'Brother'),
+	(4, 1, 'M.A., B.Ed', '2023-11-13', 6.0, 'Contact Patil', '00000 71148', 'Sister'),
+	(5, 1, 'B.A., B.Ed', '2023-04-16', 7.5, 'Contact Sharma', '00000 71185', 'Spouse'),
+	(6, 1, 'B.Ed, M.A.', '2022-09-17', 0.0, 'Contact Verma', '00000 71222', 'Father'),
+	(7, 1, 'B.Sc, B.Ed', '2022-02-18', 1.5, 'Contact Iyer', '00000 71259', 'Mother'),
+	(8, 1, 'M.Sc, B.Ed', '2021-07-22', 3.0, 'Contact Khan', '00000 71296', 'Brother'),
+	(9, 1, 'B.Com, M.Com', '2020-12-23', 4.5, 'Contact Patil', '00000 71333', 'Sister'),
+	(10, 1, 'M.A., B.Ed', '2020-05-26', 6.0, 'Contact Sharma', '00000 71370', 'Spouse'),
+	(11, 1, 'B.A., B.Ed', '2019-10-28', 7.5, 'Contact Verma', '00000 71407', 'Father'),
+	(12, 1, 'B.Ed, M.A.', '2019-03-31', 0.0, 'Contact Iyer', '00000 71444', 'Mother'),
+	(13, 3, 'B.Sc, B.Ed', '2025-08-07', 1.5, 'Contact Verma', '00000 71037', 'Father'),
+	(14, 3, 'M.Sc, B.Ed', '2025-01-08', 3.0, 'Contact Iyer', '00000 71074', 'Mother'),
+	(15, 3, 'B.Com, M.Com', '2024-06-11', 4.5, 'Contact Khan', '00000 71111', 'Brother'),
+	(16, 3, 'M.A., B.Ed', '2023-11-13', 6.0, 'Contact Patil', '00000 71148', 'Sister'),
+	(17, 3, 'B.A., B.Ed', '2023-04-16', 7.5, 'Contact Sharma', '00000 71185', 'Spouse'),
+	(18, 3, 'B.Ed, M.A.', '2022-09-17', 0.0, 'Contact Verma', '00000 71222', 'Father');
 
 
 --
@@ -13089,16 +14835,16 @@ INSERT INTO public.transport_stops VALUES
 --
 
 INSERT INTO public.users VALUES
-	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$cqbEk4nMquXe2oSbkAmIm.l30fse7FomwCLHt7zZtp0qD90aSo3Au', 'admin', true, NULL),
-	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$cqbEk4nMquXe2oSbkAmIm.l30fse7FomwCLHt7zZtp0qD90aSo3Au', 'parent', true, NULL),
-	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$cqbEk4nMquXe2oSbkAmIm.l30fse7FomwCLHt7zZtp0qD90aSo3Au', 'owner', true, NULL),
-	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$cqbEk4nMquXe2oSbkAmIm.l30fse7FomwCLHt7zZtp0qD90aSo3Au', 'teacher', true, 4),
-	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$cqbEk4nMquXe2oSbkAmIm.l30fse7FomwCLHt7zZtp0qD90aSo3Au', 'teacher', true, 10),
-	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$cqbEk4nMquXe2oSbkAmIm.l30fse7FomwCLHt7zZtp0qD90aSo3Au', 'teacher', true, 11),
-	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$cqbEk4nMquXe2oSbkAmIm.l30fse7FomwCLHt7zZtp0qD90aSo3Au', 'admin', true, NULL),
-	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$cqbEk4nMquXe2oSbkAmIm.l30fse7FomwCLHt7zZtp0qD90aSo3Au', 'teacher', true, 14),
-	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$cqbEk4nMquXe2oSbkAmIm.l30fse7FomwCLHt7zZtp0qD90aSo3Au', 'teacher', true, 15),
-	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$cqbEk4nMquXe2oSbkAmIm.l30fse7FomwCLHt7zZtp0qD90aSo3Au', 'parent', true, NULL);
+	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$KQ.jbA81FjvzecnpKALZkuYQpDPz0phGBHFmAxbU.WB9W84QDQv4u', 'admin', true, NULL),
+	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$KQ.jbA81FjvzecnpKALZkuYQpDPz0phGBHFmAxbU.WB9W84QDQv4u', 'parent', true, NULL),
+	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$KQ.jbA81FjvzecnpKALZkuYQpDPz0phGBHFmAxbU.WB9W84QDQv4u', 'owner', true, NULL),
+	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$KQ.jbA81FjvzecnpKALZkuYQpDPz0phGBHFmAxbU.WB9W84QDQv4u', 'teacher', true, 4),
+	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$KQ.jbA81FjvzecnpKALZkuYQpDPz0phGBHFmAxbU.WB9W84QDQv4u', 'teacher', true, 10),
+	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$KQ.jbA81FjvzecnpKALZkuYQpDPz0phGBHFmAxbU.WB9W84QDQv4u', 'teacher', true, 11),
+	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$KQ.jbA81FjvzecnpKALZkuYQpDPz0phGBHFmAxbU.WB9W84QDQv4u', 'admin', true, NULL),
+	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$KQ.jbA81FjvzecnpKALZkuYQpDPz0phGBHFmAxbU.WB9W84QDQv4u', 'teacher', true, 14),
+	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$KQ.jbA81FjvzecnpKALZkuYQpDPz0phGBHFmAxbU.WB9W84QDQv4u', 'teacher', true, 15),
+	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$KQ.jbA81FjvzecnpKALZkuYQpDPz0phGBHFmAxbU.WB9W84QDQv4u', 'parent', true, NULL);
 
 
 --
@@ -13144,6 +14890,20 @@ SELECT pg_catalog.setval('public.admissions_id_seq', 15, true);
 
 
 --
+-- Name: alerts_log_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.alerts_log_id_seq', 15, true);
+
+
+--
+-- Name: alerts_templates_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.alerts_templates_id_seq', 20, true);
+
+
+--
 -- Name: att_publish_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
@@ -13154,7 +14914,7 @@ SELECT pg_catalog.setval('public.att_publish_id_seq', 1, true);
 -- Name: audit_log_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.audit_log_id_seq', 61, true);
+SELECT pg_catalog.setval('public.audit_log_id_seq', 147, true);
 
 
 --
@@ -13168,7 +14928,7 @@ SELECT pg_catalog.setval('public.bio_devices_id_seq', 4, true);
 -- Name: bio_punches_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.bio_punches_id_seq', 4, true);
+SELECT pg_catalog.setval('public.bio_punches_id_seq', 6, true);
 
 
 --
@@ -13200,10 +14960,31 @@ SELECT pg_catalog.setval('public.cards_rooms_id_seq', 8, true);
 
 
 --
+-- Name: cert_register_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.cert_register_id_seq', 12, true);
+
+
+--
+-- Name: cert_templates_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.cert_templates_id_seq', 24, true);
+
+
+--
 -- Name: certificates_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.certificates_id_seq', 9, true);
+
+
+--
+-- Name: circulars_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.circulars_id_seq', 5, true);
 
 
 --
@@ -13256,6 +15037,13 @@ SELECT pg_catalog.setval('public.drivers_id_seq', 4, true);
 
 
 --
+-- Name: enquiries_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.enquiries_id_seq', 23, true);
+
+
+--
 -- Name: events_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
@@ -13274,6 +15062,20 @@ SELECT pg_catalog.setval('public.exams_id_seq', 7, true);
 --
 
 SELECT pg_catalog.setval('public.fee_heads_id_seq', 6, true);
+
+
+--
+-- Name: gallery_albums_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.gallery_albums_id_seq', 6, true);
+
+
+--
+-- Name: gallery_photos_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.gallery_photos_id_seq', 12, true);
 
 
 --
@@ -13330,6 +15132,83 @@ SELECT pg_catalog.setval('public.homework_id_seq', 1, false);
 --
 
 SELECT pg_catalog.setval('public.hostel_rooms_id_seq', 6, true);
+
+
+--
+-- Name: hst_alloc_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.hst_alloc_id_seq', 15, true);
+
+
+--
+-- Name: hst_blocks_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.hst_blocks_id_seq', 2, true);
+
+
+--
+-- Name: hst_outings_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.hst_outings_id_seq', 2, true);
+
+
+--
+-- Name: hst_payments_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.hst_payments_id_seq', 15, true);
+
+
+--
+-- Name: hst_receipts_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.hst_receipts_id_seq', 10, true);
+
+
+--
+-- Name: hst_rooms_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.hst_rooms_id_seq', 8, true);
+
+
+--
+-- Name: hst_visitors_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.hst_visitors_id_seq', 3, true);
+
+
+--
+-- Name: inv_assets_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.inv_assets_id_seq', 29, true);
+
+
+--
+-- Name: inv_items_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.inv_items_id_seq', 52, true);
+
+
+--
+-- Name: inv_moves_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.inv_moves_id_seq', 75, true);
+
+
+--
+-- Name: inv_sales_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.inv_sales_id_seq', 5, true);
 
 
 --
@@ -13427,7 +15306,7 @@ SELECT pg_catalog.setval('public.notices_id_seq', 3, true);
 -- Name: notifications_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.notifications_id_seq', 1, false);
+SELECT pg_catalog.setval('public.notifications_id_seq', 3, true);
 
 
 --
@@ -13449,6 +15328,27 @@ SELECT pg_catalog.setval('public.ptm_days_id_seq', 3, true);
 --
 
 SELECT pg_catalog.setval('public.ptm_slots_id_seq', 195, true);
+
+
+--
+-- Name: quiz_attempt_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.quiz_attempt_id_seq', 42, true);
+
+
+--
+-- Name: quiz_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.quiz_id_seq', 13, true);
+
+
+--
+-- Name: quiz_question_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.quiz_question_id_seq', 32, true);
 
 
 --
@@ -13491,6 +15391,20 @@ SELECT pg_catalog.setval('public.ro_session_log_id_seq', 1, false);
 --
 
 SELECT pg_catalog.setval('public.schools_id_seq', 3, true);
+
+
+--
+-- Name: sh_appraisal_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.sh_appraisal_id_seq', 19, true);
+
+
+--
+-- Name: sh_increment_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.sh_increment_id_seq', 10, true);
 
 
 --
@@ -13680,6 +15594,30 @@ ALTER TABLE ONLY public.admissions
 
 
 --
+-- Name: alerts_log alerts_log_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.alerts_log
+    ADD CONSTRAINT alerts_log_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: alerts_templates alerts_templates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.alerts_templates
+    ADD CONSTRAINT alerts_templates_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: alerts_templates alerts_templates_school_id_kind_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.alerts_templates
+    ADD CONSTRAINT alerts_templates_school_id_kind_key UNIQUE (school_id, kind);
+
+
+--
 -- Name: att_draft att_draft_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -13840,6 +15778,46 @@ ALTER TABLE ONLY public.cards_tickets
 
 
 --
+-- Name: cert_counters cert_counters_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cert_counters
+    ADD CONSTRAINT cert_counters_pkey PRIMARY KEY (school_id, type);
+
+
+--
+-- Name: cert_register cert_register_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cert_register
+    ADD CONSTRAINT cert_register_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: cert_register cert_register_school_id_type_serial_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cert_register
+    ADD CONSTRAINT cert_register_school_id_type_serial_key UNIQUE (school_id, type, serial);
+
+
+--
+-- Name: cert_templates cert_templates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cert_templates
+    ADD CONSTRAINT cert_templates_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: cert_templates cert_templates_school_id_type_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cert_templates
+    ADD CONSTRAINT cert_templates_school_id_type_key UNIQUE (school_id, type);
+
+
+--
 -- Name: certificates certificates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -13853,6 +15831,22 @@ ALTER TABLE ONLY public.certificates
 
 ALTER TABLE ONLY public.certificates
     ADD CONSTRAINT certificates_school_id_no_key UNIQUE (school_id, no);
+
+
+--
+-- Name: circular_reads circular_reads_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.circular_reads
+    ADD CONSTRAINT circular_reads_pkey PRIMARY KEY (circular_id, user_id);
+
+
+--
+-- Name: circulars circulars_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.circulars
+    ADD CONSTRAINT circulars_pkey PRIMARY KEY (id);
 
 
 --
@@ -13968,6 +15962,14 @@ ALTER TABLE ONLY public.drivers
 
 
 --
+-- Name: enquiries enquiries_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.enquiries
+    ADD CONSTRAINT enquiries_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: events events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -14021,6 +16023,22 @@ ALTER TABLE ONLY public.fee_heads
 
 ALTER TABLE ONLY public.fine_rules
     ADD CONSTRAINT fine_rules_pkey PRIMARY KEY (school_id);
+
+
+--
+-- Name: gallery_albums gallery_albums_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gallery_albums
+    ADD CONSTRAINT gallery_albums_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: gallery_photos gallery_photos_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gallery_photos
+    ADD CONSTRAINT gallery_photos_pkey PRIMARY KEY (id);
 
 
 --
@@ -14109,6 +16127,150 @@ ALTER TABLE ONLY public.hostel_rooms
 
 ALTER TABLE ONLY public.hostel_rooms
     ADD CONSTRAINT hostel_rooms_school_id_no_key UNIQUE (school_id, no);
+
+
+--
+-- Name: hst_alloc hst_alloc_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_alloc
+    ADD CONSTRAINT hst_alloc_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: hst_blocks hst_blocks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_blocks
+    ADD CONSTRAINT hst_blocks_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: hst_blocks hst_blocks_school_id_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_blocks
+    ADD CONSTRAINT hst_blocks_school_id_name_key UNIQUE (school_id, name);
+
+
+--
+-- Name: hst_mess hst_mess_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_mess
+    ADD CONSTRAINT hst_mess_pkey PRIMARY KEY (school_id, weekday);
+
+
+--
+-- Name: hst_outings hst_outings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_outings
+    ADD CONSTRAINT hst_outings_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: hst_payments hst_payments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_payments
+    ADD CONSTRAINT hst_payments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: hst_payments hst_payments_student_id_month_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_payments
+    ADD CONSTRAINT hst_payments_student_id_month_key UNIQUE (student_id, month);
+
+
+--
+-- Name: hst_receipts hst_receipts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_receipts
+    ADD CONSTRAINT hst_receipts_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: hst_rooms hst_rooms_block_id_no_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_rooms
+    ADD CONSTRAINT hst_rooms_block_id_no_key UNIQUE (block_id, no);
+
+
+--
+-- Name: hst_rooms hst_rooms_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_rooms
+    ADD CONSTRAINT hst_rooms_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: hst_visitors hst_visitors_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_visitors
+    ADD CONSTRAINT hst_visitors_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: inv_assets inv_assets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inv_assets
+    ADD CONSTRAINT inv_assets_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: inv_assets inv_assets_school_id_tag_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inv_assets
+    ADD CONSTRAINT inv_assets_school_id_tag_key UNIQUE (school_id, tag);
+
+
+--
+-- Name: inv_items inv_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inv_items
+    ADD CONSTRAINT inv_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: inv_items inv_items_school_id_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inv_items
+    ADD CONSTRAINT inv_items_school_id_name_key UNIQUE (school_id, name);
+
+
+--
+-- Name: inv_moves inv_moves_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inv_moves
+    ADD CONSTRAINT inv_moves_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: inv_sales inv_sales_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inv_sales
+    ADD CONSTRAINT inv_sales_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: inv_sales inv_sales_school_id_receipt_no_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inv_sales
+    ADD CONSTRAINT inv_sales_school_id_receipt_no_key UNIQUE (school_id, receipt_no);
 
 
 --
@@ -14328,6 +16490,38 @@ ALTER TABLE ONLY public.ptm_slots
 
 
 --
+-- Name: quiz_attempt quiz_attempt_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.quiz_attempt
+    ADD CONSTRAINT quiz_attempt_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: quiz_attempt quiz_attempt_quiz_id_student_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.quiz_attempt
+    ADD CONSTRAINT quiz_attempt_quiz_id_student_id_key UNIQUE (quiz_id, student_id);
+
+
+--
+-- Name: quiz quiz_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.quiz
+    ADD CONSTRAINT quiz_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: quiz_question quiz_question_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.quiz_question
+    ADD CONSTRAINT quiz_question_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: rc_remarks rc_remarks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -14437,6 +16631,46 @@ ALTER TABLE ONLY public.schema_migrations
 
 ALTER TABLE ONLY public.schools
     ADD CONSTRAINT schools_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: sh_appraisal sh_appraisal_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sh_appraisal
+    ADD CONSTRAINT sh_appraisal_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: sh_appraisal sh_appraisal_staff_id_year_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sh_appraisal
+    ADD CONSTRAINT sh_appraisal_staff_id_year_key UNIQUE (staff_id, year);
+
+
+--
+-- Name: sh_att_flag sh_att_flag_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sh_att_flag
+    ADD CONSTRAINT sh_att_flag_pkey PRIMARY KEY (staff_id, day);
+
+
+--
+-- Name: sh_increment sh_increment_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sh_increment
+    ADD CONSTRAINT sh_increment_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: sh_profile sh_profile_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sh_profile
+    ADD CONSTRAINT sh_profile_pkey PRIMARY KEY (staff_id);
 
 
 --
@@ -14678,6 +16912,13 @@ CREATE INDEX acc_income_day ON public.acc_income USING btree (school_id, day);
 
 
 --
+-- Name: alerts_log_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX alerts_log_school ON public.alerts_log USING btree (school_id, id DESC);
+
+
+--
 -- Name: att_backup_pub; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -14706,6 +16947,20 @@ CREATE INDEX cards_datesheet_ix ON public.cards_datesheet USING btree (school_id
 
 
 --
+-- Name: cert_register_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX cert_register_school ON public.cert_register USING btree (school_id, issued_on DESC);
+
+
+--
+-- Name: circulars_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX circulars_school ON public.circulars USING btree (school_id, day DESC);
+
+
+--
 -- Name: concessions_student; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -14727,10 +16982,31 @@ CREATE INDEX docs_person ON public.docs USING btree (school_id, entity, ref_id);
 
 
 --
+-- Name: enquiries_school_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX enquiries_school_idx ON public.enquiries USING btree (school_id, stage);
+
+
+--
 -- Name: events_school_day; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX events_school_day ON public.events USING btree (school_id, start_day);
+
+
+--
+-- Name: gallery_albums_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX gallery_albums_school ON public.gallery_albums USING btree (school_id, day DESC);
+
+
+--
+-- Name: gallery_photos_album; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX gallery_photos_album ON public.gallery_photos USING btree (album_id);
 
 
 --
@@ -14776,6 +17052,27 @@ CREATE INDEX health_visits_st ON public.health_visits USING btree (school_id, st
 
 
 --
+-- Name: hst_alloc_bed; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX hst_alloc_bed ON public.hst_alloc USING btree (room_id, bed_no) WHERE (to_date IS NULL);
+
+
+--
+-- Name: hst_alloc_student; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX hst_alloc_student ON public.hst_alloc USING btree (student_id) WHERE (to_date IS NULL);
+
+
+--
+-- Name: inv_moves_item; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX inv_moves_item ON public.inv_moves USING btree (school_id, item_id);
+
+
+--
 -- Name: leave_school_status; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -14818,10 +17115,31 @@ CREATE INDEX notifications_school ON public.notifications USING btree (school_id
 
 
 --
+-- Name: quiz_question_quiz; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX quiz_question_quiz ON public.quiz_question USING btree (quiz_id);
+
+
+--
+-- Name: quiz_school_class; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX quiz_school_class ON public.quiz USING btree (school_id, class_id);
+
+
+--
 -- Name: ro_moves_batch; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX ro_moves_batch ON public.ro_moves USING btree (batch_id);
+
+
+--
+-- Name: sh_increment_staff; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX sh_increment_staff ON public.sh_increment USING btree (school_id, staff_id);
 
 
 --
@@ -14947,6 +17265,22 @@ ALTER TABLE ONLY public.admissions
 
 ALTER TABLE ONLY public.admissions
     ADD CONSTRAINT admissions_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id);
+
+
+--
+-- Name: alerts_log alerts_log_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.alerts_log
+    ADD CONSTRAINT alerts_log_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id) ON DELETE CASCADE;
+
+
+--
+-- Name: alerts_templates alerts_templates_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.alerts_templates
+    ADD CONSTRAINT alerts_templates_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id) ON DELETE CASCADE;
 
 
 --
@@ -15198,6 +17532,38 @@ ALTER TABLE ONLY public.cards_tickets
 
 
 --
+-- Name: cert_counters cert_counters_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cert_counters
+    ADD CONSTRAINT cert_counters_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: cert_register cert_register_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cert_register
+    ADD CONSTRAINT cert_register_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: cert_register cert_register_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cert_register
+    ADD CONSTRAINT cert_register_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE SET NULL;
+
+
+--
+-- Name: cert_templates cert_templates_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cert_templates
+    ADD CONSTRAINT cert_templates_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
 -- Name: certificates certificates_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -15211,6 +17577,38 @@ ALTER TABLE ONLY public.certificates
 
 ALTER TABLE ONLY public.certificates
     ADD CONSTRAINT certificates_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id);
+
+
+--
+-- Name: circular_reads circular_reads_circular_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.circular_reads
+    ADD CONSTRAINT circular_reads_circular_id_fkey FOREIGN KEY (circular_id) REFERENCES public.circulars(id) ON DELETE CASCADE;
+
+
+--
+-- Name: circular_reads circular_reads_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.circular_reads
+    ADD CONSTRAINT circular_reads_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: circulars circulars_class_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.circulars
+    ADD CONSTRAINT circulars_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: circulars circulars_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.circulars
+    ADD CONSTRAINT circulars_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
 
 
 --
@@ -15374,6 +17772,30 @@ ALTER TABLE ONLY public.drivers
 
 
 --
+-- Name: enquiries enquiries_admission_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.enquiries
+    ADD CONSTRAINT enquiries_admission_id_fkey FOREIGN KEY (admission_id) REFERENCES public.admissions(id) ON DELETE SET NULL;
+
+
+--
+-- Name: enquiries enquiries_class_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.enquiries
+    ADD CONSTRAINT enquiries_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id) ON DELETE SET NULL;
+
+
+--
+-- Name: enquiries enquiries_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.enquiries
+    ADD CONSTRAINT enquiries_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
 -- Name: events events_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -15419,6 +17841,38 @@ ALTER TABLE ONLY public.fee_heads
 
 ALTER TABLE ONLY public.fine_rules
     ADD CONSTRAINT fine_rules_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: gallery_albums gallery_albums_class_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gallery_albums
+    ADD CONSTRAINT gallery_albums_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: gallery_albums gallery_albums_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gallery_albums
+    ADD CONSTRAINT gallery_albums_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: gallery_photos gallery_photos_album_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gallery_photos
+    ADD CONSTRAINT gallery_photos_album_id_fkey FOREIGN KEY (album_id) REFERENCES public.gallery_albums(id) ON DELETE CASCADE;
+
+
+--
+-- Name: gallery_photos gallery_photos_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gallery_photos
+    ADD CONSTRAINT gallery_photos_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
 
 
 --
@@ -15571,6 +18025,190 @@ ALTER TABLE ONLY public.hostel_alloc
 
 ALTER TABLE ONLY public.hostel_rooms
     ADD CONSTRAINT hostel_rooms_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: hst_alloc hst_alloc_room_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_alloc
+    ADD CONSTRAINT hst_alloc_room_id_fkey FOREIGN KEY (room_id) REFERENCES public.hst_rooms(id) ON DELETE CASCADE;
+
+
+--
+-- Name: hst_alloc hst_alloc_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_alloc
+    ADD CONSTRAINT hst_alloc_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: hst_alloc hst_alloc_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_alloc
+    ADD CONSTRAINT hst_alloc_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id);
+
+
+--
+-- Name: hst_blocks hst_blocks_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_blocks
+    ADD CONSTRAINT hst_blocks_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: hst_mess hst_mess_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_mess
+    ADD CONSTRAINT hst_mess_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: hst_outings hst_outings_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_outings
+    ADD CONSTRAINT hst_outings_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: hst_outings hst_outings_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_outings
+    ADD CONSTRAINT hst_outings_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id);
+
+
+--
+-- Name: hst_payments hst_payments_receipt_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_payments
+    ADD CONSTRAINT hst_payments_receipt_id_fkey FOREIGN KEY (receipt_id) REFERENCES public.hst_receipts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: hst_payments hst_payments_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_payments
+    ADD CONSTRAINT hst_payments_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: hst_payments hst_payments_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_payments
+    ADD CONSTRAINT hst_payments_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id);
+
+
+--
+-- Name: hst_receipts hst_receipts_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_receipts
+    ADD CONSTRAINT hst_receipts_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: hst_receipts hst_receipts_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_receipts
+    ADD CONSTRAINT hst_receipts_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id);
+
+
+--
+-- Name: hst_rooms hst_rooms_block_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_rooms
+    ADD CONSTRAINT hst_rooms_block_id_fkey FOREIGN KEY (block_id) REFERENCES public.hst_blocks(id) ON DELETE CASCADE;
+
+
+--
+-- Name: hst_rooms hst_rooms_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_rooms
+    ADD CONSTRAINT hst_rooms_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: hst_visitors hst_visitors_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_visitors
+    ADD CONSTRAINT hst_visitors_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: hst_visitors hst_visitors_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hst_visitors
+    ADD CONSTRAINT hst_visitors_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id);
+
+
+--
+-- Name: inv_assets inv_assets_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inv_assets
+    ADD CONSTRAINT inv_assets_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: inv_items inv_items_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inv_items
+    ADD CONSTRAINT inv_items_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: inv_moves inv_moves_item_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inv_moves
+    ADD CONSTRAINT inv_moves_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.inv_items(id) ON DELETE CASCADE;
+
+
+--
+-- Name: inv_moves inv_moves_sale_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inv_moves
+    ADD CONSTRAINT inv_moves_sale_id_fkey FOREIGN KEY (sale_id) REFERENCES public.inv_sales(id) ON DELETE CASCADE;
+
+
+--
+-- Name: inv_moves inv_moves_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inv_moves
+    ADD CONSTRAINT inv_moves_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: inv_sales inv_sales_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inv_sales
+    ADD CONSTRAINT inv_sales_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: inv_sales inv_sales_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.inv_sales
+    ADD CONSTRAINT inv_sales_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id);
 
 
 --
@@ -16030,6 +18668,70 @@ ALTER TABLE ONLY public.ptm_slots
 
 
 --
+-- Name: quiz_attempt quiz_attempt_quiz_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.quiz_attempt
+    ADD CONSTRAINT quiz_attempt_quiz_id_fkey FOREIGN KEY (quiz_id) REFERENCES public.quiz(id) ON DELETE CASCADE;
+
+
+--
+-- Name: quiz_attempt quiz_attempt_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.quiz_attempt
+    ADD CONSTRAINT quiz_attempt_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: quiz_attempt quiz_attempt_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.quiz_attempt
+    ADD CONSTRAINT quiz_attempt_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
+
+
+--
+-- Name: quiz quiz_class_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.quiz
+    ADD CONSTRAINT quiz_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id);
+
+
+--
+-- Name: quiz_question quiz_question_quiz_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.quiz_question
+    ADD CONSTRAINT quiz_question_quiz_id_fkey FOREIGN KEY (quiz_id) REFERENCES public.quiz(id) ON DELETE CASCADE;
+
+
+--
+-- Name: quiz_question quiz_question_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.quiz_question
+    ADD CONSTRAINT quiz_question_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: quiz quiz_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.quiz
+    ADD CONSTRAINT quiz_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: quiz quiz_subject_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.quiz
+    ADD CONSTRAINT quiz_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(id);
+
+
+--
 -- Name: rc_remarks rc_remarks_exam_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -16171,6 +18873,70 @@ ALTER TABLE ONLY public.ro_moves
 
 ALTER TABLE ONLY public.ro_session_log
     ADD CONSTRAINT ro_session_log_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: sh_appraisal sh_appraisal_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sh_appraisal
+    ADD CONSTRAINT sh_appraisal_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: sh_appraisal sh_appraisal_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sh_appraisal
+    ADD CONSTRAINT sh_appraisal_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id) ON DELETE CASCADE;
+
+
+--
+-- Name: sh_att_flag sh_att_flag_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sh_att_flag
+    ADD CONSTRAINT sh_att_flag_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: sh_att_flag sh_att_flag_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sh_att_flag
+    ADD CONSTRAINT sh_att_flag_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id) ON DELETE CASCADE;
+
+
+--
+-- Name: sh_increment sh_increment_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sh_increment
+    ADD CONSTRAINT sh_increment_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: sh_increment sh_increment_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sh_increment
+    ADD CONSTRAINT sh_increment_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id) ON DELETE CASCADE;
+
+
+--
+-- Name: sh_profile sh_profile_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sh_profile
+    ADD CONSTRAINT sh_profile_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: sh_profile sh_profile_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sh_profile
+    ADD CONSTRAINT sh_profile_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id) ON DELETE CASCADE;
 
 
 --

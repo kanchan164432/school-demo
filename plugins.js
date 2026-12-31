@@ -91,6 +91,51 @@ window.SCHOOL_PLUGINS = window.SCHOOL_PLUGINS || [];
 
 })();
 ;(function(){
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '.al-row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:8px 0}.al-prev{background:#f6f8fb;border:1px solid #dde3ec;border-radius:6px;padding:8px 10px;margin:6px 0}.al-ta{width:100%;min-height:70px}';
+  document.head.appendChild(st);
+  window.SCHOOL_PLUGINS.push({ id: 'alerts', label: 'Send centre', roles: 'a', group: 'Daily work', feature: 'alerts',
+    view: async (el, { api, esc, toast, table, hint, $ }) => {
+      const tpl = await api('GET', '/alerts/templates'), classes = await api('GET', '/alerts/classes');
+      el.innerHTML = '<h1>Send centre</h1>' + hint('<b>Message parents in bulk:</b> pick a template, choose who gets it, check the preview, then send. Messages go to the parents\' app inbox and the log below; no SMS or WhatsApp is sent. Use <b>{student}</b>, <b>{class}</b>, <b>{amount}</b>, <b>{date}</b> in the text.') +
+        '<p><button type="button" id="at">Send absent alert to parents of students absent today</button></p>' +
+        '<div class="al-row"><label>Template<br><select id="tk">' + tpl.map((t) => '<option value="' + esc(t.kind) + '">' + esc(t.name) + '</option>').join('') + '</select></label>' +
+        '<label>Send to<br><select id="au"><option value="school">Whole school</option><option value="class">A class</option><option value="defaulters">Fee defaulters</option><option value="absent">Absent today</option></select></label>' +
+        '<label id="clw" style="display:none">Class<br><select id="cl">' + classes.map((c) => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join('') + '</select></label>' +
+        '<label>Date in message<br><input id="dt" placeholder="today" maxlength="30"></label></div>' +
+        '<label>Message text<br><textarea id="bd" class="al-ta" maxlength="500"></textarea></label>' +
+        '<p><button type="button" id="sv" class="secondary">Save as template</button> <button type="button" id="pv">Preview</button> <button type="button" id="sd">Send</button></p>' +
+        '<div id="pr"></div><h2>Send log</h2><div id="lg"></div>';
+      const body = () => tpl.find((t) => t.kind === $('#tk').value);
+      const fill = () => { $('#bd').value = body().body; };
+      const pl = () => ({ kind: $('#tk').value, audience: $('#au').value, class_id: Number($('#cl').value) || null, date: $('#dt').value.trim(), body: $('#bd').value });
+      $('#tk').onchange = fill; fill();
+      $('#au').onchange = () => { $('#clw').style.display = $('#au').value === 'class' ? '' : 'none'; };
+      const log = async () => {
+        const r = await api('GET', '/alerts/log');
+        $('#lg').innerHTML = r.length ? table(['When', 'Template', 'To', 'Students', 'Messages', 'Skipped', 'By', 'Sample'], r.map((x) => '<tr><td>' + esc(x.at) + '</td><td>' + esc(x.kind) + '</td><td>' + esc(x.audience_label) + '</td><td>' + x.students + '</td><td>' + x.sent + '</td><td>' + x.skipped + '</td><td>' + esc(x.sent_by) + '</td><td>' + esc(x.sample) + '</td></tr>')) : '<p class="muted">Nothing sent yet.</p>';
+      };
+      const run = async (f) => { try { await f(); } catch (e) { toast(e.message || 'Failed'); } };
+      $('#sv').onclick = () => run(async () => { await api('PUT', '/alerts/templates/' + $('#tk').value, { body: $('#bd').value }); body().body = $('#bd').value; toast('Template saved'); });
+      $('#pv').onclick = () => run(async () => {
+        const r = await api('POST', '/alerts/preview', pl());
+        $('#pr').innerHTML = '<p><b>' + r.students + '</b> student(s), <b>' + r.recipients + '</b> parent message(s), ' + r.skipped + ' student(s) with no parent login.</p>' + (r.samples.map((s) => '<div class="al-prev"><b>' + esc(s.to) + '</b> (parent of ' + esc(s.student) + ')<br>' + esc(s.text) + '</div>').join('') || '<p class="muted">No one to send to.</p>');
+      });
+      $('#sd').onclick = () => run(async () => {
+        if (!confirm('Send this message now?')) return;
+        const r = await api('POST', '/alerts/send', pl()); toast('Sent ' + r.sent + ' message(s)'); log();
+      });
+      $('#at').onclick = () => run(async () => {
+        if (!confirm('Send the absent alert to parents of every student marked absent today?')) return;
+        const r = await api('POST', '/alerts/absent-today', {}); toast('Sent ' + r.sent + ' message(s); ' + r.already_sent + ' already alerted today'); log();
+      });
+      log();
+    } });
+})();
+
+})();
+;(function(){
 window.SCHOOL_PLUGINS.push({ id: 'audit', label: 'Change log', roles: 'a', group: 'Set up',
   view: async (el, { api, esc, table, hint }) => {
     const rows = await api('GET', '/audit');
@@ -358,6 +403,39 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
 })();
 ;(function(){
 (function () {
+  const TYPES = { bonafide: 'Bonafide', character: 'Character', transfer: 'Transfer (TC)', feepaid: 'Fee paid', birthdate: 'Birth date', merit: 'Sports / merit' };
+  window.SCHOOL_PLUGINS.push({ id: 'certs', label: 'Certificates', roles: 'a', group: 'People', feature: 'certs',
+    view: async (el, { api, esc, toast, table, opts, hint, $, dl }) => {
+      el.innerHTML = '<h1>Certificates</h1>' + hint('<b>What this is for:</b> issue a bonafide, character, transfer, fee paid, birth date or merit certificate to a student. Each one gets a serial number and is kept in the register. Reprints are marked DUPLICATE.') +
+        '<div class="panel"><h2>Issue a certificate</h2><div class="bar"><label>Type<select id="ct">' + Object.keys(TYPES).map((k) => '<option value="' + k + '">' + TYPES[k] + '</option>').join('') + '</select></label><label>Class<select id="cc"></select></label><label>Student<select id="cs"></select></label><label>Remarks<input id="cr" maxlength="200" style="width:200px"></label><button id="ci" type="button">Issue and print</button></div></div>' +
+        '<div class="panel"><h2>Wording</h2><div class="bar"><label>Certificate<select id="tt">' + Object.keys(TYPES).map((k) => '<option value="' + k + '">' + TYPES[k] + '</option>').join('') + '</select></label></div><label>Title<input id="tl" maxlength="80" style="width:320px"></label><label>Text<textarea id="tb" rows="5" maxlength="2000" style="width:100%"></textarea></label><p class="muted">Placeholders: {name} {class} {father} {dob} {admno} {year}. Changes affect new certificates only.</p><div class="bar"><button id="ts" type="button">Save wording</button></div></div>' +
+        '<div class="panel"><h2>Register</h2><div class="bar"><label>Search<input id="rq" placeholder="name, class or serial" style="width:200px"></label><label>Type<select id="rt"><option value="">All</option>' + Object.keys(TYPES).map((k) => '<option value="' + k + '">' + TYPES[k] + '</option>').join('') + '</select></label><button id="rg" class="sec" type="button">Search</button><button id="rc" class="sec" type="button">Download CSV</button></div><div id="rl"></div></div>';
+      let tpl = [];
+      const fillStu = async () => { const r = await api('GET', '/students?class_id=' + $('#cc').value); $('#cs').innerHTML = r.map((x) => '<option value="' + x.id + '">' + esc(x.name) + ' (' + x.roll + ')</option>').join(''); };
+      const showT = () => { const t = tpl.find((x) => x.type === $('#tt').value) || {}; $('#tl').value = t.title || ''; $('#tb').value = t.body || ''; };
+      function printCert(d) {
+        const w = window.open('', '_blank'); if (!w) { toast('Allow pop-ups to print'); return; }
+        w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(d.serial_no) + '</title><style>@page{size:A4;margin:20mm}body{font-family:Georgia,serif;margin:0;color:#111}.pg{border:3px double #333;padding:30mm 18mm;min-height:230mm;position:relative}h1{text-align:center;margin:0 0 4mm;font-size:26pt}h2{text-align:center;margin:0 0 14mm;font-size:18pt;text-decoration:underline}.no{display:flex;justify-content:space-between;margin-bottom:14mm}.b{font-size:14pt;line-height:2;text-align:justify}.sg{position:absolute;bottom:25mm;right:18mm;left:18mm;display:flex;justify-content:space-between}.dup{position:absolute;top:80mm;left:0;right:0;text-align:center;font-size:70pt;color:rgba(200,0,0,.18);transform:rotate(-25deg);font-weight:bold}</style></head><body><div class="pg">' + (d.duplicate ? '<div class="dup">DUPLICATE</div>' : '') + '<h1>' + esc(d.school) + '</h1><h2>' + esc(d.title) + '</h2><div class="no"><span>Serial No: <b>' + esc(d.serial_no) + '</b></span><span>Date: ' + esc(d.issued_on) + '</span></div><div class="b">' + esc(d.body) + '</div><div class="sg"><span>Class teacher</span><span>Principal</span></div></div><script>window.onload=function(){window.print()}<\/script></body></html>');
+        w.document.close();
+      }
+      async function draw() {
+        const l = await api('GET', '/certs/register?q=' + encodeURIComponent($('#rq').value) + '&type=' + $('#rt').value);
+        $('#rl').innerHTML = l.length ? table(['Serial', 'Certificate', 'Student', 'Class', 'Issued', 'By', 'Reprints', 'Remarks', ''], l.map((r) => '<tr data-id="' + r.id + '"><td>' + esc(r.serial_no) + '</td><td>' + esc(r.title) + '</td><td>' + esc(r.student_name) + '</td><td>' + esc(r.class_name) + '</td><td>' + esc(r.issued_on) + '</td><td>' + esc(r.issued_by) + '</td><td>' + r.prints + '</td><td>' + esc(r.remarks) + '</td><td><button class="sec pr" type="button">Reprint (duplicate)</button></td></tr>')) : '<p class="muted">No certificates found.</p>';
+      }
+      $('#cc').innerHTML = opts(await api('GET', '/classes')); await fillStu();
+      tpl = await api('GET', '/certs/templates'); showT();
+      $('#cc').addEventListener('change', fillStu); $('#tt').addEventListener('change', showT);
+      $('#ts').addEventListener('click', async () => { await api('PUT', '/certs/templates/' + $('#tt').value, { title: $('#tl').value, body: $('#tb').value }); tpl = await api('GET', '/certs/templates'); toast('Wording saved'); });
+      $('#ci').addEventListener('click', async () => { const r = await api('POST', '/certs/issue', { type: $('#ct').value, student_id: $('#cs').value, remarks: $('#cr').value }); toast('Issued ' + r.serial_no); $('#cr').value = ''; printCert(await api('GET', '/certs/register/' + r.id + '/print')); draw(); });
+      $('#rg').addEventListener('click', draw); $('#rc').addEventListener('click', () => dl('/certs/register.csv'));
+      $('#rl').addEventListener('click', async (e) => { const b = e.target.closest('.pr'); if (!b) return; const id = b.closest('tr').dataset.id; const first = await api('GET', '/certs/register/' + id + '/print?mark=1'); first.duplicate = true; printCert(first); draw(); });
+      draw();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
   const KIND = { sibling: 'Sibling', staff_child: 'Staff child', merit: 'Merit', need: 'Need based', other: 'Other' };
   window.SCHOOL_PLUGINS.push({ id: 'concessions', label: 'Concessions and fines', roles: 'a', group: 'Money and reports', feature: 'concessions',
     view: async (el, { api, esc, toast, table, opts, hint, money, $ }) => {
@@ -461,6 +539,142 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
         });
       }
       draw();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '.eq-od{color:#b91c1c;font-weight:600}.eq-f{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.eq-f>div{background:#f1f5f9;border-radius:6px;padding:6px 12px;min-width:90px;text-align:center}.eq-f b{display:block;font-size:20px}';
+  document.head.appendChild(st);
+  const LBL = { new: 'New', contacted: 'Contacted', visit: 'Visit scheduled', applied: 'Applied', admitted: 'Admitted', lost: 'Lost' };
+  window.SCHOOL_PLUGINS.push({ id: 'enquiry', label: 'Enquiries', roles: 'a', group: 'People', feature: 'enquiry',
+    view: async (el, { api, esc, toast, table, hint, openModal, $, $$ }) => {
+      const meta = await api('GET', '/enquiry/meta'), classes = await api('GET', '/classes');
+      const so = (v) => meta.sources.map((x) => '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
+      const sg = (v, all) => (all ? '<option value="">All stages</option>' : '') + meta.stages.map((x) => '<option value="' + x + '"' + (x === v ? ' selected' : '') + '>' + LBL[x] + '</option>').join('');
+      el.innerHTML = '<h1>Enquiries</h1>' + hint('Track parents who ask about admission. Set a follow-up date, move the enquiry through the stages, and convert it to an admission when they apply. Online enquiries arrive here by themselves.') +
+        '<div id="eqs"></div><div class="bar"><input id="eqq" placeholder="Search child, parent or mobile"><select id="eqst">' + sg('', true) + '</select><select id="eqso"><option value="">All sources</option>' + so('') + '</select><label><input type="checkbox" id="eqod"> Overdue only</label><button type="button" id="eqnew">Add enquiry</button><button type="button" class="sec" id="eqcsv">Download CSV</button></div><div id="eql"></div>';
+      const qs = () => { const p = new URLSearchParams(); if ($('#eqq').value.trim()) p.set('q', $('#eqq').value.trim()); if ($('#eqst').value) p.set('stage', $('#eqst').value); if ($('#eqso').value) p.set('source', $('#eqso').value); if ($('#eqod').checked) p.set('overdue', '1'); const s = p.toString(); return s ? '?' + s : ''; };
+      const sum = async () => {
+        const s = await api('GET', '/enquiry/summary');
+        $('#eqs').innerHTML = '<div class="eq-f">' + s.funnel.map((f) => '<div><b>' + f.n + '</b>' + LBL[f.stage] + '</div>').join('') + '<div><b>' + s.conversion_pct + '%</b>Admitted</div></div>' +
+          (s.overdue.length ? '<h3 class="eq-od">Follow-ups overdue (' + s.overdue.length + ')</h3>' + table(['Child', 'Parent', 'Mobile', 'Due', 'Stage'], s.overdue.map((x) => '<tr><td>' + esc(x.child) + '</td><td>' + esc(x.guardian) + '</td><td>' + esc(x.mobile) + '</td><td class="eq-od">' + esc(x.followup_on) + '</td><td>' + LBL[x.stage] + '</td></tr>')) : '<p class="muted">No overdue follow-ups.</p>');
+      };
+      const draw = async () => {
+        const r = await api('GET', '/enquiry' + qs());
+        $('#eql').innerHTML = r.length ? table(['Child', 'Parent', 'Mobile', 'Class wanted', 'Source', 'Stage', 'Follow-up', ''], r.map((x) => '<tr><td>' + esc(x.child) + '</td><td>' + esc(x.guardian) + '</td><td>' + esc(x.mobile) + '</td><td>' + esc(x.class_wanted || '') + '</td><td>' + esc(x.source) + '</td><td>' + LBL[x.stage] + '</td><td class="' + (x.overdue ? 'eq-od' : '') + '">' + esc(x.followup_on || '-') + '</td><td><button type="button" class="sec eqed" data-id="' + x.id + '">Open</button></td></tr>')) : '<p class="muted">No enquiries found.</p>';
+        $$('.eqed').forEach((b) => { b.onclick = () => form(r.find((x) => String(x.id) === b.dataset.id)); });
+      };
+      const refresh = () => Promise.all([sum(), draw()]);
+      const form = (x) => {
+        const n = !x; x = x || { stage: 'new', source: 'Walk-in', notes: '' };
+        openModal('<h2>' + (n ? 'New enquiry' : esc(x.child)) + '</h2><form id="eqf"><label>Child<input name="child" value="' + esc(x.child || '') + '" maxlength="60" required></label><label>Parent / guardian<input name="guardian" value="' + esc(x.guardian || '') + '" maxlength="60" required></label><label>Mobile<input name="mobile" value="' + esc(x.mobile || '') + '" maxlength="20" required></label><label>Email<input name="email" value="' + esc(x.email || '') + '" maxlength="120"></label><label>Class wanted<input name="class_wanted" value="' + esc(x.class_wanted || '') + '" maxlength="40"></label><label>Source<select name="source">' + so(x.source) + '</select></label><label>Stage<select name="stage">' + sg(x.stage) + '</select></label><label>Follow-up date<input type="date" name="followup_on" value="' + esc(x.followup_on || '') + '"></label><label>Notes<textarea name="notes" rows="3" maxlength="2000">' + esc(x.notes || '') + '</textarea></label><div class="bar"><button>Save</button>' + (n ? '' : (x.admission_id ? '<span class="muted">Converted to admission</span>' : '<button type="button" class="sec" id="eqcv">Convert to admission</button>') + '<button type="button" class="sec" id="eqdel">Delete</button>') + '</div></form>');
+        const f = document.getElementById('eqf');
+        f.onsubmit = async (e) => { e.preventDefault(); const b = Object.fromEntries(new FormData(f)); if (!b.followup_on) b.followup_on = null; try { await api(n ? 'POST' : 'PUT', '/enquiry' + (n ? '' : '/' + x.id), b); toast('Saved.'); document.getElementById('modal') && (document.getElementById('modal').hidden = true); refresh(); } catch (er) { toast(er.message); } };
+        if (!n) {
+          const d = document.getElementById('eqdel'); if (d) d.onclick = async () => { if (!confirm('Delete this enquiry?')) return; try { await api('DELETE', '/enquiry/' + x.id); toast('Deleted.'); refresh(); } catch (er) { toast(er.message); } };
+          const c = document.getElementById('eqcv'); if (c) c.onclick = async () => {
+            let cid = x.class_id; if (!cid) { const nm = prompt('Class for the admission (type exactly: ' + classes.map((k) => k.name).join(', ') + ')'); const k = classes.find((y) => y.name.toLowerCase() === (nm || '').trim().toLowerCase()); if (!k) { toast('Class not recognised.'); return; } cid = k.id; }
+            try { await api('POST', '/enquiry/' + x.id + '/convert', { class_id: cid }); toast('Added to Admissions. Complete it there.'); refresh(); } catch (er) { toast(er.message); }
+          };
+        }
+      };
+      ['#eqst', '#eqso', '#eqod'].forEach((s) => { $(s).onchange = draw; }); $('#eqq').oninput = draw; $('#eqnew').onclick = () => form(null);
+      $('#eqcsv').onclick = async () => { const r = await fetch('/api/enquiry/export.csv' + qs(), { credentials: 'same-origin', headers: { 'x-requested-with': 'school-app' } }); if (!r.ok) { toast('Download failed.'); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'enquiries.csv'; document.body.appendChild(a); a.click(); a.remove(); };
+      refresh();
+    } });
+})();
+
+})();
+;(function(){
+// Gallery (albums of photos) and Circulars: staff screens and parent pages.
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '.gal{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}.gal .gi{width:150px}.gal img{width:150px;height:110px;object-fit:cover;border-radius:6px;background:#e6eaf2;display:block}.gal .gc{font-size:12px;margin:3px 0}.gal .gi .gb{display:flex;gap:4px}.galc{width:190px;border:1px solid #d6dce8;border-radius:8px;padding:8px;background:#fff;cursor:pointer}.galc img{width:174px;height:120px;object-fit:cover;border-radius:6px;background:#e6eaf2}.galc b{display:block;margin-top:4px}.cirb{white-space:pre-wrap}';
+  document.head.appendChild(st);
+  const classSel = (id, cs, all) => '<select id="' + id + '"><option value="">' + all + '</option>' + cs.map((c) => '<option value="' + c.id + '">' + c.name.replace(/[&<>"]/g, '') + '</option>').join('') + '</select>';
+  const hdr = { 'x-requested-with': 'school-app' };
+  const upload = async (aid, file, caption) => {
+    const r = await fetch('/api/gallery/albums/' + aid + '/photos' + (caption ? '?caption=' + encodeURIComponent(caption) : ''), { method: 'PUT', headers: { 'content-type': file.type || 'application/octet-stream', ...hdr }, body: file, credentials: 'same-origin' });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(file.name + ': ' + (j.error || 'upload failed')); }
+  };
+
+  window.SCHOOL_PLUGINS.push({ id: 'gallery', label: 'Gallery', roles: 'at', group: 'Daily work', feature: 'gallery',
+    view: async (el, { api, esc, toast, hint, todayIso }) => {
+      const classes = await api('GET', '/classes');
+      const list = async () => {
+        const r = await api('GET', '/gallery/albums');
+        el.innerHTML = '<h1>Gallery</h1>' + hint('Photo albums for the whole school or one class. Parents see the albums of their child\'s class. JPG, PNG or WebP, up to 400 KB each, 40 per album.') +
+          '<div class="panel"><h2>New album</h2><div class="bar"><label>Title<input id="gt" maxlength="80"></label><label>Date<input id="gd" type="date" value="' + esc(todayIso()) + '"></label><label>For ' + classSel('gc', classes, 'Whole school') + '</label><button type="button" id="gadd">Create album</button></div></div>' +
+          '<div class="gal">' + (r.length ? r.map((a) => '<div class="galc" data-id="' + a.id + '">' + (a.cover ? '<img alt="" src="/api/gallery/photo/' + a.cover + '">' : '<div style="height:120px"></div>') + '<b>' + esc(a.title) + '</b><span class="muted">' + esc(a.day) + ' - ' + esc(a.class || 'Whole school') + ' - ' + a.photos + ' photo(s)</span></div>').join('') : '<p class="muted">No albums yet.</p>') + '</div>';
+        el.querySelector('#gadd').addEventListener('click', async () => {
+          try { const t = el.querySelector('#gt').value.trim(); if (!t) return toast('Give the album a title.'); const a = await api('POST', '/gallery/albums', { title: t, day: el.querySelector('#gd').value, class_id: el.querySelector('#gc').value || null }); open(a.id); } catch (e) { /* toast shown */ }
+        });
+        el.querySelectorAll('.galc').forEach((c) => c.addEventListener('click', () => open(c.dataset.id)));
+      };
+      const open = async (id) => {
+        const r = await api('GET', '/gallery/albums/' + id), a = r.album;
+        el.innerHTML = '<h1>' + esc(a.title) + '</h1>' + hint('Add photos, edit captions or delete. ' + (a.class ? 'Visible to class ' + esc(a.class) + '.' : 'Visible to the whole school.')) +
+          '<div class="bar"><button type="button" class="sec" id="gback">Back to albums</button>' + (r.can_edit ? '<input type="file" id="gf" accept="image/jpeg,image/png,image/webp" multiple><button type="button" id="gup">Upload</button><button type="button" class="sec" id="gdel">Delete album</button>' : '') + '</div>' +
+          '<div class="gal">' + (r.photos.length ? r.photos.map((p) => '<div class="gi"><img alt="' + esc(p.caption || '') + '" src="/api/gallery/photo/' + p.id + '"><div class="gc">' + esc(p.caption || '') + '</div>' + (r.can_edit ? '<div class="gb"><button type="button" class="sec gcap" data-id="' + p.id + '" data-c="' + esc(p.caption || '') + '">Caption</button><button type="button" class="sec gx" data-id="' + p.id + '">Delete</button></div>' : '') + '</div>').join('') : '<p class="muted">No photos yet.</p>') + '</div>';
+        el.querySelector('#gback').addEventListener('click', list);
+        if (!r.can_edit) return;
+        el.querySelector('#gup').addEventListener('click', async () => {
+          const fs = [...el.querySelector('#gf').files]; if (!fs.length) return toast('Choose one or more photos.');
+          let ok = 0; for (const f of fs) { try { await upload(id, f, ''); ok++; } catch (e) { toast(e.message); } }
+          if (ok) toast(ok + ' photo(s) added.'); open(id);
+        });
+        el.querySelector('#gdel').addEventListener('click', async () => { if (!confirm('Delete this album and all its photos?')) return; try { await api('DELETE', '/gallery/albums/' + id); list(); } catch (e) { /* toast */ } });
+        el.querySelectorAll('.gx').forEach((b) => b.addEventListener('click', async () => { if (!confirm('Delete this photo?')) return; try { await api('DELETE', '/gallery/photos/' + b.dataset.id); open(id); } catch (e) { /* toast */ } }));
+        el.querySelectorAll('.gcap').forEach((b) => b.addEventListener('click', async () => { const c = prompt('Caption', b.dataset.c); if (c == null) return; try { await api('PUT', '/gallery/photos/' + b.dataset.id, { caption: c }); open(id); } catch (e) { /* toast */ } }));
+      };
+      await list();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'circulars', label: 'Circulars', roles: 'at', group: 'Daily work', feature: 'gallery',
+    view: async (el, { api, esc, toast, hint, table, todayIso, me, openModal }) => {
+      const isAdmin = me && me.role === 'admin', classes = isAdmin ? await api('GET', '/classes') : [];
+      const draw = async () => {
+        const r = await api('GET', '/circulars');
+        el.innerHTML = '<h1>Circulars</h1>' + hint('Written circulars to parents of the whole school or one class. Parents press Read to acknowledge; the count shows how many have.') +
+          (isAdmin ? '<div class="panel"><h2>New circular</h2><div class="bar"><label>Title<input id="ct" maxlength="100"></label><label>Date<input id="cd" type="date" value="' + esc(todayIso()) + '"></label><label>To ' + classSel('cc', classes, 'Whole school') + '</label></div><textarea id="cb" rows="5" maxlength="4000" style="width:100%" placeholder="Circular text"></textarea><div class="bar"><button type="button" id="cadd">Publish</button></div></div>' : '') +
+          (r.length ? table(['Date', 'Title', 'To', 'Read by', ''], r.map((c) => '<tr><td>' + esc(c.day) + '</td><td>' + esc(c.title) + '</td><td>' + esc(c.class || 'Whole school') + '</td><td>' + (isAdmin ? '<a href="#" class="crd" data-id="' + c.id + '">' + c.reads + ' of ' + c.audience + '</a>' : c.reads + ' of ' + c.audience) + '</td><td><a href="/api/circulars/' + c.id + '/print" target="_blank" rel="noopener">Print</a>' + (isAdmin ? ' <button type="button" class="sec cdl" data-id="' + c.id + '">Delete</button>' : '') + '</td></tr>')) : '<p class="muted">No circulars yet.</p>');
+        const add = el.querySelector('#cadd');
+        if (add) add.addEventListener('click', async () => {
+          try { await api('POST', '/circulars', { title: el.querySelector('#ct').value, body: el.querySelector('#cb').value, day: el.querySelector('#cd').value, class_id: el.querySelector('#cc').value || null }); toast('Circular published.'); draw(); } catch (e) { /* toast */ }
+        });
+        el.querySelectorAll('.cdl').forEach((b) => b.addEventListener('click', async () => { if (!confirm('Delete this circular?')) return; try { await api('DELETE', '/circulars/' + b.dataset.id); draw(); } catch (e) { /* toast */ } }));
+        el.querySelectorAll('.crd').forEach((a) => a.addEventListener('click', async (e) => { e.preventDefault(); const rs = await api('GET', '/circulars/' + a.dataset.id + '/reads'); openModal('<h2>Read by</h2>' + (rs.length ? table(['Parent', 'When'], rs.map((x) => '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.at) + '</td></tr>')) : '<p class="muted">Nobody yet.</p>')); }));
+      };
+      await draw();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'pgallery', label: 'Gallery', roles: 'p', group: 'School', feature: 'gallery',
+    view: async (el, { api, esc, hint }) => {
+      const list = async () => {
+        const r = await api('GET', '/parent/gallery');
+        el.innerHTML = '<h1>Gallery</h1>' + hint('Photos from school events and your child\'s class.') + '<div class="gal">' + (r.length ? r.map((a) => '<div class="galc" data-id="' + a.id + '">' + (a.cover ? '<img alt="" src="/api/parent/gallery/photo/' + a.cover + '">' : '<div style="height:120px"></div>') + '<b>' + esc(a.title) + '</b><span class="muted">' + esc(a.day) + ' - ' + esc(a.class || 'Whole school') + '</span></div>').join('') : '<p class="muted">No albums yet.</p>') + '</div>';
+        el.querySelectorAll('.galc').forEach((c) => c.addEventListener('click', () => open(c.dataset.id)));
+      };
+      const open = async (id) => {
+        const r = await api('GET', '/parent/gallery/albums/' + id);
+        el.innerHTML = '<h1>' + esc(r.album.title) + '</h1><div class="bar"><button type="button" class="sec" id="gback">Back to albums</button></div><div class="gal">' + r.photos.map((p) => '<div class="gi"><img alt="' + esc(p.caption || '') + '" src="/api/parent/gallery/photo/' + p.id + '"><div class="gc">' + esc(p.caption || '') + '</div></div>').join('') + '</div>';
+        el.querySelector('#gback').addEventListener('click', list);
+      };
+      await list();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'pcirculars', label: 'Circulars', roles: 'p', group: 'School', feature: 'gallery',
+    view: async (el, { api, esc, hint, toast }) => {
+      const draw = async () => {
+        const r = await api('GET', '/parent/circulars');
+        el.innerHTML = '<h1>Circulars</h1>' + hint('Circulars from the school. Press Read to tell the school you have seen it.') +
+          (r.length ? r.map((c) => '<div class="panel"><h2>' + esc(c.title) + (c.read ? '' : ' <span class="tag warn">new</span>') + '</h2><p class="cirb">' + esc(c.body) + '</p><small class="muted">' + esc(c.day) + ' - ' + esc(c.class ? 'Class ' + c.class : 'Whole school') + '</small><div class="bar">' + (c.read ? '<span class="tag">Read</span>' : '<button type="button" class="crd" data-id="' + c.id + '">Read</button>') + '<a href="/api/parent/circulars/' + c.id + '/print" target="_blank" rel="noopener">Print</a></div></div>').join('') : '<p class="muted">No circulars.</p>');
+        el.querySelectorAll('.crd').forEach((b) => b.addEventListener('click', async () => { try { await api('POST', '/parent/circulars/' + b.dataset.id + '/read', {}); toast('Thank you.'); draw(); } catch (e) { /* toast */ } }));
+      };
+      await draw();
     } });
 })();
 
@@ -573,6 +787,83 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
 })();
 ;(function(){
 (function () {
+  const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const run = (toast, fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message || 'Failed'); } };
+  window.SCHOOL_PLUGINS.push({ id: 'hostel-rooms', label: 'Hostel rooms', roles: 'a', group: 'Facilities', feature: 'hostel',
+    view: async (el, { api, esc, toast, table, hint, money, $ }) => {
+      el.innerHTML = '<h1>Hostel rooms</h1>' + hint('<b>What this is for:</b> set up hostel blocks, rooms and beds, give each room a monthly fee, and see how full the hostel is. Students are put in beds on the Hostel residents page.') +
+        '<div id="ho"></div><div class="panel"><h2>Blocks</h2><div id="hb"></div><div class="bar"><label>Block<input id="bn" maxlength="40"></label><label>Warden<input id="bw" maxlength="60"></label><label>Warden phone<input id="bp" maxlength="20" placeholder="00000 12345"></label><button type="button" id="bad">Add block</button></div></div>' +
+        '<div class="panel"><h2>Rooms and beds</h2><div id="hr"></div><div class="bar"><label>Block<select id="rb"></select></label><label>Room no<input id="rn" maxlength="20"></label><label>Beds<input type="number" id="rbd" min="1" max="20" value="3"></label><label>Monthly fee (Rs)<input type="number" id="rf" min="0" value="3000"></label><button type="button" id="radd">Add room</button> <button type="button" id="rcsv">Download residents CSV</button></div></div>';
+      const R = (fn) => run(toast, fn);
+      async function draw() {
+        const [o, bl, rm] = await Promise.all([api('GET', '/hostelmgmt/occupancy'), api('GET', '/hostelmgmt/blocks'), api('GET', '/hostelmgmt/rooms')]);
+        $('#ho').innerHTML = '<div class="panel"><h2>Occupancy</h2><p>' + o.total.occupied + ' of ' + o.total.beds + ' beds used in ' + o.total.rooms + ' rooms.</p>' + (o.blocks.length ? table(['Block', 'Rooms', 'Beds', 'Occupied', 'Vacant', 'Full'], o.blocks.map((b) => '<tr><td>' + esc(b.block) + '</td><td>' + b.rooms + '</td><td>' + b.beds + '</td><td>' + b.occupied + '</td><td>' + b.vacant + '</td><td>' + b.pct + '%</td></tr>')) : '') + '</div>';
+        $('#hb').innerHTML = bl.length ? table(['Block', 'Warden', 'Phone', ''], bl.map((b) => '<tr><td>' + esc(b.name) + '</td><td>' + esc(b.warden || '') + '</td><td>' + esc(b.warden_phone || '') + '</td><td><button type="button" class="bdel" data-id="' + b.id + '">Delete</button></td></tr>')) : '<p class="muted">No blocks yet.</p>';
+        $('#rb').innerHTML = bl.map((b) => '<option value="' + b.id + '">' + esc(b.name) + '</option>').join('');
+        $('#hr').innerHTML = rm.length ? table(['Block', 'Room', 'Beds', 'Occupants', 'Monthly fee', ''], rm.map((r) => '<tr><td>' + esc(r.block) + '</td><td>' + esc(r.no) + '</td><td>' + r.occupied + ' / ' + r.beds + '</td><td>' + r.bedlist.map((b) => 'Bed ' + b.bed_no + ': ' + (b.name ? esc(b.name) : '<span class="muted">vacant</span>')).join('<br>') + '</td><td>' + money(r.monthly_fee) + '</td><td><button type="button" class="rdel" data-id="' + r.id + '">Delete</button></td></tr>')) : '<p class="muted">No rooms yet.</p>';
+      }
+      $('#bad').onclick = R(async () => { await api('POST', '/hostelmgmt/blocks', { name: $('#bn').value, warden: $('#bw').value, warden_phone: $('#bp').value }); $('#bn').value = ''; await draw(); });
+      $('#radd').onclick = R(async () => { await api('POST', '/hostelmgmt/rooms', { block_id: Number($('#rb').value), no: $('#rn').value, beds: Number($('#rbd').value), monthly_fee: Number($('#rf').value) }); $('#rn').value = ''; await draw(); });
+      $('#rcsv').onclick = () => window.open('/api/hostelmgmt/residents.csv');
+      el.onclick = R(async (e) => { const b = e.target.closest('.bdel'), r = e.target.closest('.rdel'); if (b) { await api('DELETE', '/hostelmgmt/blocks/' + b.dataset.id); await draw(); } if (r) { await api('DELETE', '/hostelmgmt/rooms/' + r.dataset.id); await draw(); } });
+      await draw();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'hostel-residents', label: 'Hostel residents', roles: 'a', group: 'Facilities', feature: 'hostel',
+    view: async (el, { api, esc, toast, table, opts, hint, openModal, money, mlabel, me, $, dl }) => {
+      el.innerHTML = '<h1>Hostel residents</h1>' + hint('<b>What this is for:</b> put a student in a hostel bed or vacate them, collect the monthly hostel fee and print a receipt, and keep the visitor log, the leave and outing register and the mess menu.') +
+        '<div class="panel"><h2>Allocate a bed</h2><div class="bar"><label>Student<select id="as"></select></label><label>Room<select id="ar"></select></label><label>Bed<select id="ab"></select></label><button type="button" id="aok">Allocate</button></div></div>' +
+        '<div class="panel"><h2>Residents</h2><div id="rs"></div></div>' +
+        '<div class="grid2"><div class="panel"><h2>Collect hostel fee</h2><div class="bar"><label>Student with dues<select id="cs"></select></label></div><div id="cd"></div><p><button type="button" id="dcsv">Download dues CSV</button></p></div><div class="panel"><h2>Recent receipts</h2><div id="rc"></div></div></div>' +
+        '<div class="panel"><h2>Visitor log</h2><div class="bar"><label>Student<select id="vs"></select></label><label>Visitor<input id="vn" maxlength="80"></label><label>Relation<input id="vr" maxlength="40"></label><label>Phone<input id="vp" maxlength="20"></label><label>Purpose<input id="vu" maxlength="120"></label><button type="button" id="vadd">Sign in</button></div><div id="vl"></div></div>' +
+        '<div class="panel"><h2>Leave and outing register</h2><div class="bar"><label>Student<select id="os"></select></label><label>Reason<input id="or" maxlength="120"></label><label>Going to<input id="od" maxlength="80"></label><label>Guardian<input id="og" maxlength="60"></label><label>Guardian phone<input id="op" maxlength="20"></label><button type="button" id="oadd">Sign out</button> <button type="button" id="ocsv">Download CSV</button></div><div id="ol"></div></div>' +
+        '<div class="panel"><h2>Mess menu</h2><div id="ms"></div></div>';
+      const R = (fn) => run(toast, fn), rows = (l) => l.map((x) => '<option value="' + x.id + '">' + esc(x.name) + ' (' + esc(x.class || '') + ')</option>').join('');
+      let rooms = [], res_ = [];
+      function beds() { const r = rooms.find((x) => String(x.id) === $('#ar').value); $('#ab').innerHTML = r ? r.bedlist.filter((b) => !b.student_id).map((b) => '<option>' + b.bed_no + '</option>').join('') : ''; }
+      async function top() {
+        const [un, rm, rs] = await Promise.all([api('GET', '/hostelmgmt/unallocated'), api('GET', '/hostelmgmt/rooms'), api('GET', '/hostelmgmt/residents')]); rooms = rm; res_ = rs;
+        $('#as').innerHTML = rows(un);
+        $('#ar').innerHTML = rm.filter((r) => r.occupied < r.beds).map((r) => '<option value="' + r.id + '">' + esc(r.block) + ' ' + esc(r.no) + ' (' + (r.beds - r.occupied) + ' free)</option>').join(''); beds();
+        $('#rs').innerHTML = rs.length ? table(['Student', 'Class', 'Block', 'Room', 'Bed', 'Since', ''], rs.map((r) => '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.class) + '</td><td>' + esc(r.block) + '</td><td>' + esc(r.room) + '</td><td>' + r.bed_no + '</td><td>' + esc(r.since) + '</td><td><button type="button" class="vac" data-id="' + r.id + '">Vacate</button></td></tr>')) : '<p class="muted">Nobody in the hostel yet.</p>';
+        const sel = rs.map((r) => '<option value="' + r.id + '">' + esc(r.name) + '</option>').join(''); $('#vs').innerHTML = sel; $('#os').innerHTML = sel;
+      }
+      let dues = [];
+      async function fees() {
+        dues = await api('GET', '/hostelmgmt/dues'); $('#cs').innerHTML = dues.length ? dues.map((d) => '<option value="' + d.id + '">' + esc(d.name) + ' (' + d.months.length + ' mo)</option>').join('') : '<option value="">Nobody</option>'; due();
+        const l = await api('GET', '/hostelmgmt/receipts'); $('#rc').innerHTML = l.length ? '<table><tbody>' + l.slice(0, 8).map((r) => '<tr data-id="' + r.id + '" style="cursor:pointer"><td>' + esc(r.no) + '</td><td>' + esc(r.name) + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.paid_on) + '</td></tr>').join('') + '</tbody></table>' : '<p class="muted">No receipts yet.</p>';
+      }
+      function due() {
+        const d = dues.find((x) => String(x.id) === $('#cs').value);
+        $('#cd').innerHTML = d ? '<p>Due: <b>' + d.months.map(mlabel).map(esc).join(', ') + '</b><br>' + money(d.fee) + ' per month</p><div class="bar"><label>Months to pay<select id="cn">' + d.months.map((m, i) => '<option value="' + (i + 1) + '"' + (i + 1 === d.months.length ? ' selected' : '') + '>' + (i + 1) + ' (' + money(d.fee * (i + 1)) + ')</option>').join('') + '</select></label><label>Mode<select id="cm"><option>Cash</option><option>UPI</option><option>Card</option><option>Cheque</option></select></label><button type="button" id="cg">Collect and issue receipt</button></div>' : '<p class="muted">Nothing due.</p>';
+      }
+      async function receipt(id) { const r = await api('GET', '/hostelmgmt/receipts/' + id); openModal('<div class="receipt"><h3>' + esc(me.school) + '</h3><p style="text-align:center;margin:2px 0 10px">Hostel fee receipt</p><p>Receipt no: <b>' + esc(r.no) + '</b> &nbsp; Date: ' + esc(r.paid_on) + '</p><p>Student: <b>' + esc(r.name) + '</b> (' + esc(r.code) + '), Class ' + esc(r.class) + '</p><p>Months: ' + (r.months || []).map(mlabel).map(esc).join(', ') + '</p><p>Amount: <b>' + money(r.amount) + '</b> by ' + esc(r.mode) + '</p></div><p><button type="button" onclick="window.print()">Print</button></p>'); }
+      async function visitors() { const l = await api('GET', '/hostelmgmt/visitors'); $('#vl').innerHTML = l.length ? table(['Student', 'Visitor', 'Relation', 'Phone', 'Purpose', 'In', 'Out'], l.slice(0, 30).map((v) => '<tr><td>' + esc(v.student) + '</td><td>' + esc(v.visitor) + '</td><td>' + esc(v.relation || '') + '</td><td>' + esc(v.phone || '') + '</td><td>' + esc(v.purpose || '') + '</td><td>' + esc(v.in_at) + '</td><td>' + (v.out_at ? esc(v.out_at) : '<button type="button" class="vout" data-id="' + v.id + '">Sign out</button>') + '</td></tr>')) : '<p class="muted">No visitors logged.</p>'; }
+      async function outings() { const l = await api('GET', '/hostelmgmt/outings'); $('#ol').innerHTML = l.length ? table(['Student', 'Reason', 'Going to', 'Guardian', 'Out', 'In'], l.slice(0, 30).map((o) => '<tr><td>' + esc(o.student) + '</td><td>' + esc(o.reason) + '</td><td>' + esc(o.destination || '') + '</td><td>' + esc(o.guardian_name || '') + ' ' + esc(o.guardian_phone || '') + '</td><td>' + esc(o.out_at) + '</td><td>' + (o.in_at ? esc(o.in_at) : '<button type="button" class="oin" data-id="' + o.id + '">Mark back</button>') + '</td></tr>')) : '<p class="muted">No outings logged.</p>'; }
+      async function mess() { const l = await api('GET', '/hostelmgmt/mess'); $('#ms').innerHTML = '<table><thead><tr><th>Day</th><th>Breakfast</th><th>Lunch</th><th>Snacks</th><th>Dinner</th><th></th></tr></thead><tbody>' + l.map((d) => '<tr data-d="' + d.weekday + '"><td>' + DAYS[d.weekday - 1] + '</td>' + ['breakfast', 'lunch', 'snacks', 'dinner'].map((k) => '<td><input class="mi" data-k="' + k + '" maxlength="120" value="' + esc(d[k] || '') + '"></td>').join('') + '<td><button type="button" class="msv">Save</button></td></tr>').join('') + '</tbody></table>'; }
+      async function all() { await top(); await Promise.all([fees(), visitors(), outings()]); }
+      $('#ar').onchange = beds; $('#cs').onchange = due;
+      $('#aok').onclick = R(async () => { await api('POST', '/hostelmgmt/allocate', { student_id: Number($('#as').value), room_id: Number($('#ar').value), bed_no: Number($('#ab').value) }); toast('Allocated'); await all(); });
+      $('#dcsv').onclick = () => window.open('/api/hostelmgmt/dues.csv');
+      $('#ocsv').onclick = () => window.open('/api/hostelmgmt/outings.csv');
+      $('#vadd').onclick = R(async () => { await api('POST', '/hostelmgmt/visitors', { student_id: Number($('#vs').value), visitor: $('#vn').value, relation: $('#vr').value, phone: $('#vp').value, purpose: $('#vu').value }); $('#vn').value = ''; await visitors(); });
+      $('#oadd').onclick = R(async () => { await api('POST', '/hostelmgmt/outings', { student_id: Number($('#os').value), reason: $('#or').value, destination: $('#od').value, guardian_name: $('#og').value, guardian_phone: $('#op').value }); $('#or').value = ''; await outings(); });
+      el.onclick = R(async (e) => {
+        const t = e.target, v = t.closest('.vac'), vo = t.closest('.vout'), oi = t.closest('.oin'), ms = t.closest('.msv'), rc = t.closest('#rc tr');
+        if (v) { await api('POST', '/hostelmgmt/vacate/' + v.dataset.id); await all(); }
+        else if (vo) { await api('POST', '/hostelmgmt/visitors/' + vo.dataset.id + '/out'); await visitors(); }
+        else if (oi) { await api('POST', '/hostelmgmt/outings/' + oi.dataset.id + '/in'); await outings(); }
+        else if (t.id === 'cg') { const r = await api('POST', '/hostelmgmt/collect', { student_id: Number($('#cs').value), months: Number($('#cn').value), mode: $('#cm').value }); toast('Collected ' + money(r.amount)); await fees(); await receipt(r.receipt_id); }
+        else if (ms) { const tr = ms.closest('tr'), b = {}; tr.querySelectorAll('.mi').forEach((i) => { b[i.dataset.k] = i.value; }); await api('PUT', '/hostelmgmt/mess/' + tr.dataset.d, b); toast('Saved'); }
+        else if (rc) await receipt(rc.dataset.id);
+      });
+      await all(); await mess();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
   const st = document.createElement('style');
   st.textContent = '.ins-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}.ins-c{background:#fff;border:1px solid #e3e6ee;border-radius:10px;padding:12px}.ins-c h3{margin:0 0 8px;font-size:15px}.ins-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}.ins-k div{background:#fff;border:1px solid #e3e6ee;border-radius:10px;padding:12px}.ins-k b{display:block;font-size:22px}.ins-k span{color:#667;font-size:12px}.ins-c svg{width:100%;height:auto}.ins-lg{font-size:12px;color:#556;margin-top:4px}.ins-lg i{display:inline-block;width:10px;height:10px;margin:0 4px 0 10px;border-radius:2px}';
   document.head.appendChild(st);
@@ -644,6 +935,89 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
         '<p><button class="btn" id="rkdl">Download CSV</button> ' + rows.length + ' students</p>' +
         table(['Code', 'Student', 'Class', 'Guardian', 'Mobile', 'Reason'], rows.length ? rows.map((r) => '<tr><td>' + esc(r.code) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.class_name) + '</td><td>' + esc(r.guardian || '') + '</td><td>' + esc(r.mobile || '') + '</td><td>' + esc(r.reason) + '</td></tr>') : ['<tr><td colspan="6">No students at risk.</td></tr>']);
       el.querySelector('#rkdl').onclick = () => dl('/insights/risk.csv');
+    } });
+})();
+
+})();
+;(function(){
+(function () {
+  const CATS = ['stationery', 'uniform', 'books', 'lab', 'sports', 'furniture'], CONDS = ['new', 'good', 'fair', 'poor', 'condemned'];
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const sel = (arr, esc) => arr.map((x) => '<option value="' + esc(x) + '">' + esc(cap(x)) + '</option>').join('');
+
+  window.SCHOOL_PLUGINS.push({ id: 'inventory', label: 'Inventory', roles: 'a', group: 'Facilities', feature: 'inventory',
+    view: async (el, { api, esc, toast, table, hint, money, todayIso, $, dl }) => {
+      el.innerHTML = '<h1>Inventory</h1>' + hint('Keep track of school stores: what is in hand, what came in from vendors, what was issued, and the asset register. Items at or below their reorder level are flagged LOW.') +
+        '<div class="panel"><h2>Current stock</h2><div class="bar"><label>Category<select id="ic"><option value="">All</option>' + sel(CATS, esc) + '</select></label></div><div id="il"></div>' +
+        '<div class="bar"><label>New item<input id="nn" maxlength="80"></label><label>Category<select id="nc">' + sel(CATS, esc) + '</select></label><label>Unit<input id="nu" value="piece" size="8"></label><label>Reorder level<input type="number" id="nr" min="0" value="5" style="width:70px"></label><label>Sale price (Rs)<input type="number" id="np" min="0" value="0" style="width:80px"></label><button type="button" id="na">Add item</button></div></div>' +
+        '<div class="panel"><h2>Stock in (purchase)</h2><div class="bar"><label>Item<select id="si"></select></label><label>Quantity<input type="number" id="sq" min="1" style="width:70px"></label><label>Vendor<input id="sv" maxlength="80"></label><label>Rate per unit (Rs)<input type="number" id="sr" min="0" style="width:80px"></label><label>Date<input type="date" id="sd"></label><button type="button" id="sb">Add stock</button></div></div>' +
+        '<div class="panel"><h2>Stock out (issue)</h2><div class="bar"><label>Item<select id="oi"></select></label><label>Quantity<input type="number" id="oq" min="1" style="width:70px"></label><label>Issue to<select id="ot"><option value="staff">Staff</option><option value="class">Class</option><option value="student">Student</option></select></label><label>Who<select id="ow"></select></label><label>Reason<input id="or" maxlength="120"></label><button type="button" id="ob">Issue</button></div></div>' +
+        '<div class="panel"><h2>Movement ledger</h2><div class="bar"><label>Item<select id="li"></select></label></div><div id="ll"></div></div>' +
+        '<div class="panel"><h2>Asset register</h2><div id="al"></div><div class="bar"><label>Item<input id="ai" maxlength="80"></label><label>Tag number<input id="at" maxlength="30" size="10"></label><label>Location<input id="alc" maxlength="80"></label><label>Condition<select id="ac">' + sel(CONDS, esc) + '</select></label><label>Purchase date<input type="date" id="ad"></label><label>Value (Rs)<input type="number" id="av" min="0" style="width:90px"></label><button type="button" id="aa">Add asset</button><button type="button" class="sec" id="acsv">Download CSV</button></div></div>';
+      $('#sd').value = todayIso();
+      let items = [], tg = { staff: [], classes: [], students: [] };
+      const run = async (fn) => { try { await fn(); } catch (e) { toast(e.message || 'Failed'); } };
+      const opt = (l) => l.map((i) => '<option value="' + i.id + '">' + esc(i.name) + '</option>').join('');
+      const stock = async () => {
+        items = await api('GET', '/inventory/items' + ($('#ic').value ? '?category=' + $('#ic').value : ''));
+        const all = $('#ic').value ? await api('GET', '/inventory/items') : items;
+        $('#il').innerHTML = items.length ? table(['Item', 'Category', 'In hand', 'Reorder at', 'Price', 'Status', ''], items.map((i) => '<tr><td>' + esc(i.name) + '</td><td>' + esc(i.category) + '</td><td>' + i.stock + ' ' + esc(i.unit) + '</td><td>' + i.reorder_level + '</td><td>' + (i.sale_price ? money(i.sale_price) : '-') + '</td><td>' + (i.low ? '<b style="color:#b00020">LOW</b>' : 'OK') + '</td><td><button type="button" class="sec dx" data-id="' + i.id + '">Delete</button></td></tr>')) : '<p class="muted">No items.</p>';
+        const o = opt(all); $('#si').innerHTML = o; $('#oi').innerHTML = o;
+        const lv = $('#li').value; $('#li').innerHTML = '<option value="">All items</option>' + o; $('#li').value = lv;
+      };
+      const ledger = async () => {
+        const l = await api('GET', '/inventory/ledger' + ($('#li').value ? '?item_id=' + $('#li').value : ''));
+        $('#ll').innerHTML = l.length ? table(['Date', 'Item', 'Type', 'Qty', 'Rate', 'Vendor / to', 'Reason'], l.map((m) => '<tr><td>' + esc(m.day) + '</td><td>' + esc(m.item) + '</td><td>' + (m.kind === 'in' ? 'In' : m.kind === 'sale' ? 'Sale' : 'Out') + '</td><td>' + (m.kind === 'in' ? '+' : '-') + m.qty + '</td><td>' + (m.rate ? money(m.rate) : '-') + '</td><td>' + esc(m.vendor || (m.target_type ? m.target_type + ': ' + m.target_name : '')) + '</td><td>' + esc(m.reason || '') + '</td></tr>')) : '<p class="muted">No movements yet.</p>';
+      };
+      const who = () => { const t = $('#ot').value; $('#ow').innerHTML = t === 'staff' ? opt(tg.staff) : t === 'class' ? opt(tg.classes) : tg.students.map((s) => '<option value="' + s.id + '">' + esc(s.name + ' (' + s.class + ')') + '</option>').join(''); };
+      const assets = async () => {
+        const a = await api('GET', '/inventory/assets');
+        $('#al').innerHTML = a.length ? table(['Tag', 'Item', 'Location', 'Condition', 'Purchased', 'Value', ''], a.map((x) => '<tr><td>' + esc(x.tag) + '</td><td>' + esc(x.item) + '</td><td>' + esc(x.location || '') + '</td><td><select class="cd" data-id="' + x.id + '">' + CONDS.map((c) => '<option' + (c === x.condition ? ' selected' : '') + ' value="' + c + '">' + cap(c) + '</option>').join('') + '</select></td><td>' + esc(x.purchase_date || '-') + '</td><td>' + money(x.value) + '</td><td><button type="button" class="sec ad" data-id="' + x.id + '">Delete</button></td></tr>')) : '<p class="muted">No assets yet.</p>';
+      };
+      const all = async () => { await stock(); await ledger(); };
+      $('#ic').onchange = () => run(stock); $('#li').onchange = () => run(ledger); $('#ot').onchange = who;
+      $('#na').onclick = () => run(async () => { await api('POST', '/inventory/items', { name: $('#nn').value, category: $('#nc').value, unit: $('#nu').value, reorder_level: Number($('#nr').value), sale_price: Number($('#np').value) }); $('#nn').value = ''; toast('Item added'); await all(); });
+      $('#il').onclick = (e) => run(async () => { const d = e.target.closest('.dx'); if (d && confirm('Delete this item and its history?')) { await api('DELETE', '/inventory/items/' + d.dataset.id); await all(); } });
+      $('#sb').onclick = () => run(async () => { await api('POST', '/inventory/stock-in', { item_id: Number($('#si').value), qty: Number($('#sq').value), vendor: $('#sv').value, rate: Number($('#sr').value), day: $('#sd').value }); toast('Stock added'); $('#sq').value = ''; await all(); });
+      $('#ob').onclick = () => run(async () => { await api('POST', '/inventory/stock-out', { item_id: Number($('#oi').value), qty: Number($('#oq').value), target_type: $('#ot').value, target_id: Number($('#ow').value), reason: $('#or').value }); toast('Issued'); $('#oq').value = ''; $('#or').value = ''; await all(); });
+      $('#aa').onclick = () => run(async () => { await api('POST', '/inventory/assets', { item: $('#ai').value, tag: $('#at').value, location: $('#alc').value, condition: $('#ac').value, purchase_date: $('#ad').value, value: $('#av').value === '' ? 0 : Number($('#av').value) }); ['#ai', '#at', '#alc', '#ad', '#av'].forEach((k) => { $(k).value = ''; }); toast('Asset added'); await assets(); });
+      $('#al').onclick = (e) => run(async () => { const d = e.target.closest('.ad'); if (d && confirm('Delete this asset?')) { await api('DELETE', '/inventory/assets/' + d.dataset.id); await assets(); } });
+      $('#al').onchange = (e) => run(async () => { const c = e.target.closest('.cd'); if (c) { await api('PUT', '/inventory/assets/' + c.dataset.id, { condition: c.value }); toast('Updated'); } });
+      $('#acsv').onclick = () => dl('/inventory/assets.csv');
+      tg = await api('GET', '/inventory/targets'); who();
+      await all(); await assets();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'inventory_shop', label: 'Uniform and book shop', roles: 'a', group: 'Facilities', feature: 'inventory',
+    view: async (el, { api, esc, toast, table, hint, money, $ }) => {
+      el.innerHTML = '<h1>Uniform and book shop</h1>' + hint('Sell uniform and books to a student. Stock goes down automatically and you can print a receipt. A sale is refused if there is not enough stock.') +
+        '<div class="panel"><h2>New sale</h2><div class="bar"><label>Student<select id="ss"></select></label><label>Payment<select id="sm"><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option></select></label></div><div id="sl"></div><p>Total: <b id="st">Rs 0</b> <button type="button" id="sb">Sell and make receipt</button></p></div>' +
+        '<div class="panel"><h2>Recent sales</h2><div id="sh"></div></div>';
+      let items = [];
+      const run = async (fn) => { try { await fn(); } catch (e) { toast(e.message || 'Failed'); } };
+      const qs = () => Array.from(el.querySelectorAll('.q'));
+      const tot = () => { $('#st').textContent = money(qs().reduce((a, x) => a + (Number(x.value) || 0) * (items.find((i) => String(i.id) === x.dataset.id) || {}).sale_price, 0)); };
+      const hist = async () => { const l = await api('GET', '/inventory/sales'); $('#sh').innerHTML = l.length ? table(['Receipt', 'Date', 'Student', 'Class', 'Total', 'Paid by', ''], l.map((r) => '<tr><td>' + esc(r.receipt_no) + '</td><td>' + esc(r.day) + '</td><td>' + esc(r.student) + '</td><td>' + esc(r.class) + '</td><td>' + money(r.total) + '</td><td>' + esc(r.mode) + '</td><td><button type="button" class="sec pr" data-id="' + r.id + '">Print</button></td></tr>')) : '<p class="muted">No sales yet.</p>'; };
+      const stock = async () => {
+        items = (await api('GET', '/inventory/items')).filter((i) => i.category === 'uniform' || i.category === 'books');
+        $('#sl').innerHTML = items.length ? table(['Item', 'Price', 'In hand', 'Quantity'], items.map((i) => '<tr><td>' + esc(i.name) + '</td><td>' + money(i.sale_price) + '</td><td>' + i.stock + (i.low ? ' <b style="color:#b00020">LOW</b>' : '') + '</td><td><input type="number" class="q" data-id="' + i.id + '" min="0" max="' + i.stock + '" value="0" style="width:60px"></td></tr>')) : '<p class="muted">No uniform or book items yet. Add them under Inventory.</p>';
+        qs().forEach((x) => { x.oninput = tot; }); tot();
+      };
+      const print = async (id) => {
+        const r = await api('GET', '/inventory/sales/' + id), w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print');
+        w.document.write('<!doctype html><title>' + esc(r.receipt_no) + '</title><body style="font:14px sans-serif;max-width:420px;margin:20px auto"><h2 style="text-align:center;margin:0">' + esc(r.school) + '</h2><p style="text-align:center;margin:2px 0 12px">Shop receipt</p><p>Receipt: <b>' + esc(r.receipt_no) + '</b><br>Date: ' + esc(r.day) + '<br>Student: ' + esc(r.student) + ' (' + esc(r.class) + ', ' + esc(r.code) + ')</p><table style="width:100%;border-collapse:collapse"><tr><th align="left">Item</th><th>Qty</th><th align="right">Rate</th><th align="right">Amount</th></tr>' +
+          r.lines.map((l) => '<tr><td>' + esc(l.name) + '</td><td align="center">' + l.qty + '</td><td align="right">' + l.rate + '</td><td align="right">' + l.amount + '</td></tr>').join('') + '</table><hr><p style="text-align:right"><b>Total: Rs ' + r.total + '</b> (' + esc(r.mode) + ')</p><script>window.onload=function(){window.print()}<\/script></body>');
+        w.document.close();
+      };
+      $('#sb').onclick = () => run(async () => {
+        const its = qs().map((x) => ({ item_id: Number(x.dataset.id), qty: Number(x.value) })).filter((x) => x.qty > 0);
+        const r = await api('POST', '/inventory/sales', { student_id: Number($('#ss').value), items: its, mode: $('#sm').value });
+        toast('Sold, receipt ' + r.receipt_no); await stock(); await hist(); await print(r.id);
+      });
+      $('#sh').onclick = (e) => run(async () => { const b = e.target.closest('.pr'); if (b) await print(b.dataset.id); });
+      const tg = await api('GET', '/inventory/targets');
+      $('#ss').innerHTML = tg.students.map((s) => '<option value="' + s.id + '">' + esc(s.name + ' (' + s.class + ')') + '</option>').join('');
+      await stock(); await hist();
     } });
 })();
 
@@ -1001,6 +1375,68 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
 })();
 ;(function(){
 (function () {
+  const L = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString(); };
+  window.SCHOOL_PLUGINS.push({ id: 'quiz', label: 'Quizzes', roles: 'at', group: 'Academics', feature: 'quiz',
+    view: async (el, { api, esc, toast, table, hint, openModal }) => {
+      const draw = async () => {
+        const [list, classes, subs] = await Promise.all([api('GET', '/quiz'), api('GET', '/classes'), api('GET', '/subjects')]);
+        el.innerHTML = '<h1>Quizzes</h1>' + hint('Set a multiple-choice quiz for a class. Parents open it from their login; each child gets one attempt and it is marked automatically.') +
+          '<div class="bar"><button type="button" id="qn">New quiz</button></div>' +
+          (list.length ? table(['Title', 'Class', 'Subject', 'Opens', 'Closes', 'Questions', 'Attempts', ''], list.map((z) => '<tr data-id="' + z.id + '"><td>' + esc(z.title) + '</td><td>' + esc(z.class) + '</td><td>' + esc(z.subject) + '</td><td>' + esc(L(z.opens_at)) + '</td><td>' + esc(L(z.closes_at)) + (z.closed ? ' <span class="tag bad">closed</span>' : z.not_open ? ' <span class="tag warn">not open</span>' : ' <span class="tag ok">open</span>') + '</td><td>' + z.questions + '</td><td>' + z.attempts + '</td><td><button type="button" class="sec rs">Results</button> <button type="button" class="sec dl">Delete</button></td></tr>')) : '<p class="muted">No quizzes yet.</p>');
+        el.querySelectorAll('.rs').forEach((b) => b.addEventListener('click', async () => {
+          const r = await api('GET', '/quiz/' + b.closest('tr').dataset.id + '/results');
+          openModal('<h2>' + esc(r.title) + '</h2><h3>Students</h3>' + (r.students.length ? table(['Roll', 'Student', 'Score', 'When'], r.students.map((s) => '<tr><td>' + esc(s.roll) + '</td><td>' + esc(s.student) + '</td><td>' + s.score + ' / ' + s.total + '</td><td>' + esc(s.at) + '</td></tr>')) : '<p class="muted">No attempts yet.</p>') +
+            (r.not_attempted.length ? '<p class="muted">Not attempted: ' + r.not_attempted.map((s) => esc(s.name)).join(', ') + '</p>' : '') +
+            '<h3>Questions</h3>' + r.questions.map((k) => '<div class="panel"><b>' + k.pos + '. ' + esc(k.body) + '</b> <span class="muted">(' + k.correct_count + ' of ' + k.attempted + ' correct)</span><ul>' + k.options.map((o) => '<li>' + (o.correct ? '<b>' + esc(o.text) + ' (correct)</b>' : esc(o.text)) + ' - ' + o.picked + ' chose</li>').join('') + '</ul></div>').join(''));
+        }));
+        el.querySelectorAll('.dl').forEach((b) => b.addEventListener('click', async () => { if (!confirm('Delete this quiz and all its attempts?')) return; await api('DELETE', '/quiz/' + b.closest('tr').dataset.id); toast('Deleted.'); draw(); }));
+        el.querySelector('#qn').addEventListener('click', () => {
+          const sel = (a) => a.map((x) => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('');
+          openModal('<h2>New quiz</h2><div class="bar"><label>Title<input id="qt" maxlength="120"></label><label>Class<select id="qc">' + sel(classes) + '</select></label><label>Subject<select id="qs">' + sel(subs) + '</select></label></div><div class="bar"><label>Opens<input type="datetime-local" id="qo"></label><label>Closes<input type="datetime-local" id="qx"></label></div><div id="qq"></div><div class="bar"><button type="button" class="sec" id="qa">Add question</button><button type="button" id="qsv">Save quiz</button></div>');
+          const box = document.getElementById('qq'), add = () => { const d = document.createElement('div'); d.className = 'panel qrow'; d.innerHTML = '<label>Question<input class="qb" maxlength="500" size="50"></label> <label>Marks<input class="qm" type="number" min="1" value="1" style="width:60px"></label>' + [0, 1, 2, 3].map((i) => '<div><input type="radio" name="r' + box.children.length + '" value="' + i + '"' + (i === 0 ? ' checked' : '') + '> <input class="qo" maxlength="200" placeholder="Option ' + (i + 1) + '"></div>').join('') + '<small class="muted">Tick the correct option. Leave unused options empty (at least 2).</small>'; box.appendChild(d); };
+          add(); document.getElementById('qa').addEventListener('click', add);
+          const dt = (id) => { const v = document.getElementById(id).value; return v ? new Date(v).toISOString() : ''; };
+          document.getElementById('qsv').addEventListener('click', async () => {
+            const questions = [...box.children].map((d) => { const os = [...d.querySelectorAll('.qo')], keep = []; let cor = 0; os.forEach((o, i) => { if (o.value.trim()) { if (d.querySelector('input[type=radio]:checked').value === String(i)) cor = keep.length; keep.push(o.value.trim()); } }); return { body: d.querySelector('.qb').value, marks: Number(d.querySelector('.qm').value) || 1, options: keep, correct: cor }; });
+            await api('POST', '/quiz', { title: document.getElementById('qt').value, class_id: Number(document.getElementById('qc').value), subject_id: Number(document.getElementById('qs').value), opens_at: dt('qo'), closes_at: dt('qx'), questions });
+            toast('Quiz saved.'); document.querySelector('.modal, #modal, dialog') && document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); draw();
+          });
+        });
+      };
+      await draw();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'pquiz', label: 'Quizzes', roles: 'p', group: 'My child', feature: 'quiz',
+    view: async (el, { api, esc, toast, table, hint, me }) => {
+      if (!me.child_id) { el.innerHTML = '<p class="muted">No child is linked to this login. Please ask the school office.</p>'; return; }
+      const k = me.child_id, base = '/parent/children/' + k + '/quizzes';
+      const list = async () => {
+        const r = await api('GET', base);
+        el.innerHTML = '<h1>Quizzes</h1>' + hint('Quizzes set by your child\'s teachers. Each can be attempted once while it is open. Correct answers show after it closes.') +
+          (r.length ? table(['Subject', 'Quiz', 'Closes', 'Status', ''], r.map((z) => '<tr data-id="' + z.id + '"><td>' + esc(z.subject) + '</td><td>' + esc(z.title) + '</td><td>' + esc(L(z.closes_at)) + '</td><td>' + (z.score != null ? 'Scored ' + z.score + ' / ' + z.total : z.closed ? 'Missed' : 'Open') + '</td><td><button type="button" class="sec op">' + (z.score != null || z.closed ? 'View' : 'Attempt') + '</button></td></tr>')) : '<p class="muted">No quizzes yet.</p>');
+        el.querySelectorAll('.op').forEach((b) => b.addEventListener('click', () => one(b.closest('tr').dataset.id)));
+      };
+      const one = async (id) => {
+        const z = await api('GET', base + '/' + id), open = !z.closed && !z.attempted;
+        el.innerHTML = '<h1>' + esc(z.title) + '</h1><p class="muted">' + esc(z.subject) + ', closes ' + esc(L(z.closes_at)) + '</p>' + (z.attempted ? '<p><b>Score: ' + z.score + ' / ' + z.total + '</b>' + (z.closed ? '' : ' - correct answers show after the quiz closes.') + '</p>' : '') +
+          z.questions.map((q, i) => '<div class="panel"><b>' + q.pos + '. ' + esc(q.body) + '</b> <span class="muted">(' + q.marks + ' mark' + (q.marks > 1 ? 's' : '') + ')</span>' + q.options.map((o, j) => '<div>' + (open ? '<label><input type="radio" name="a' + i + '" value="' + j + '"> ' + esc(o) + '</label>' : (z.answers && z.answers[i] === j ? '&#9679; ' : '&#9675; ') + esc(o) + (q.correct === j ? ' <span class="tag ok">correct</span>' : '')) + '</div>').join('') + '</div>').join('') +
+          '<div class="bar">' + (open ? '<button type="button" id="sb">Submit (only one attempt)</button> ' : '') + '<button type="button" class="sec" id="bk">Back</button></div>';
+        el.querySelector('#bk').addEventListener('click', list);
+        const sb = el.querySelector('#sb');
+        if (sb) sb.addEventListener('click', async () => {
+          const ans = z.questions.map((q, i) => { const c = el.querySelector('input[name=a' + i + ']:checked'); return c ? Number(c.value) : null; });
+          if (ans.some((a) => a === null) && !confirm('Some questions are unanswered. Submit anyway?')) return;
+          if (!confirm('Submit now? You cannot attempt again.')) return;
+          sb.disabled = true; try { const r = await api('POST', base + '/' + id + '/attempt', { answers: ans }); toast('Submitted. Score ' + r.score + ' / ' + r.total); one(id); } catch (e) { sb.disabled = false; }
+        });
+      };
+      await list();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
   const css = document.createElement('style');
   css.textContent = '.rcbar{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:10px 0}.rcbar label{display:flex;flex-direction:column;font-size:13px;gap:3px}.rcremark{width:100%;min-width:220px}.rcgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:14px 0}.rcbox{border:1px solid #ddd;border-radius:8px;padding:10px;background:#fff}.rcbox h3{margin:0 0 6px;font-size:15px}.rcfail{color:#b00020;font-weight:600}.rcpass{color:#1b7f3b;font-weight:600}.rcscale input{width:80px}';
   document.head.appendChild(css);
@@ -1171,6 +1607,76 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
           w.document.close();
         } catch (x) { toast(x.message || 'Failed'); }
       };
+    } });
+})();
+
+})();
+;(function(){
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '.sh-row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:8px 0}.sh-sheet td,.sh-sheet th{padding:2px 4px;font-size:12px;text-align:center}.sh-P{background:#d4f4dd}.sh-L{background:#fff0c2}.sh-A{background:#f9d6d6}';
+  document.head.appendChild(st);
+  const thisMonth = (t) => t.slice(0, 7);
+
+  window.SCHOOL_PLUGINS.push({ id: 'staffhr-att', label: 'Staff attendance', roles: 'a', group: 'People', feature: 'staffhr',
+    view: async (el, { api, esc, toast, hint, todayIso }) => {
+      const today = todayIso();
+      el.innerHTML = '<h1>Staff attendance</h1>' + hint('Mark each staff member present, late or absent for a day, tick half day if needed. The monthly sheet shows the whole month. Punch times come from the biometric device when one is used.') +
+        '<div class="sh-row"><label>Day<br><input type="date" id="sh-d" max="' + today + '" value="' + today + '"></label><label>Month<br><input type="month" id="sh-m" value="' + thisMonth(today) + '"></label><button id="sh-sheet">Show monthly sheet</button></div><div id="sh-day"></div><div id="sh-month"></div>';
+      const day = async () => {
+        const d = el.querySelector('#sh-d').value; let rows;
+        try { rows = await api('GET', '/staffhr/attendance/day?date=' + d); } catch (e) { return toast(e.message); }
+        el.querySelector('#sh-day').innerHTML = '<table><tr><th>Staff</th><th>Role</th><th>Status</th><th>Half day</th><th>Note</th><th>First in</th><th>Last out</th><th></th></tr>' + rows.map((r) =>
+          '<tr data-id="' + r.id + '"><td>' + esc(r.name) + '</td><td>' + esc(r.role) + '</td><td><select class="s"><option value="">-</option>' + [['P', 'Present'], ['L', 'Late'], ['A', 'Absent']].map((o) => '<option value="' + o[0] + '"' + (r.status === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></td><td><input type="checkbox" class="h"' + (r.half_day ? ' checked' : '') + '></td><td><input class="n" maxlength="120" value="' + esc(r.note || '') + '"></td><td>' + (r.first_in || '-') + '</td><td>' + (r.last_out && r.last_out !== r.first_in ? r.last_out : '-') + '</td><td><button class="sv">Save</button></td></tr>').join('') + '</table>';
+        el.querySelectorAll('#sh-day .sv').forEach((b) => { b.onclick = async () => {
+          const tr = b.closest('tr'), status = tr.querySelector('.s').value; if (!status) return toast('Choose a status first');
+          try { await api('PUT', '/staffhr/attendance', { staff_id: Number(tr.dataset.id), date: d, status, half_day: tr.querySelector('.h').checked, note: tr.querySelector('.n').value }); toast('Saved'); } catch (e) { toast(e.message); }
+        }; });
+      };
+      const sheet = async () => {
+        let d; try { d = await api('GET', '/staffhr/attendance/month?month=' + el.querySelector('#sh-m').value); } catch (e) { return toast(e.message); }
+        const cols = Array.from({ length: d.days }, (_, i) => i + 1);
+        el.querySelector('#sh-month').innerHTML = '<h2>Monthly sheet ' + esc(d.month) + '</h2><div style="overflow:auto"><table class="sh-sheet"><tr><th>Staff</th>' + cols.map((c) => '<th>' + c + '</th>').join('') + '<th>P</th><th>L</th><th>A</th><th>Half</th></tr>' +
+          d.staff.map((s) => '<tr><td style="text-align:left">' + esc(s.name) + '</td>' + cols.map((c) => { const v = s.days[c]; return '<td class="' + (v ? 'sh-' + v[0] : '') + '">' + (v || '') + '</td>'; }).join('') + '<td>' + s.present + '</td><td>' + s.late + '</td><td>' + s.absent + '</td><td>' + s.half + '</td></tr>').join('') + '</table></div>';
+      };
+      el.querySelector('#sh-d').onchange = day; el.querySelector('#sh-sheet').onclick = sheet; day(); sheet();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'staffhr-profile', label: 'Staff profile and appraisal', roles: 'a', group: 'People', feature: 'staffhr',
+    view: async (el, { api, esc, toast, hint, todayIso, money }) => {
+      const today = todayIso(), crit = await api('GET', '/staffhr/criteria');
+      const list = async () => {
+        const rows = await api('GET', '/staffhr/people');
+        el.innerHTML = '<h1>Staff profile and appraisal</h1>' + hint('Open a staff member to keep qualification, joining date, emergency contact, yearly appraisal, increments and to print a salary slip.') +
+          '<table><tr><th>Staff</th><th>Role</th><th>Joined</th><th>Documents</th><th></th></tr>' + rows.map((r) => '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.role) + '</td><td>' + (r.joining_date || '-') + '</td><td>' + r.documents + '</td><td><button data-id="' + r.id + '">Open</button></td></tr>').join('') + '</table>';
+        el.querySelectorAll('button[data-id]').forEach((b) => { b.onclick = () => one(b.dataset.id); });
+      };
+      const one = async (id) => {
+        const d = await api('GET', '/staffhr/profile/' + id), p = d.profile, s = d.staff, m = (x) => (money ? money(x) : x);
+        const go = async (fn, ok) => { try { await fn(); toast(ok); one(id); } catch (e) { toast(e.message); } };
+        el.innerHTML = '<p><a href="#" id="sh-back">&larr; All staff</a></p><h1>' + esc(s.name) + ' <small>' + esc(s.role) + '</small></h1>' +
+          '<h2>Profile</h2><div class="sh-row"><label>Qualification<br><input id="p-q" maxlength="120" value="' + esc(p.qualification || '') + '"></label><label>Joining date<br><input type="date" id="p-j" value="' + (p.joining_date || '') + '"></label><label>Earlier experience (years)<br><input type="number" id="p-x" min="0" max="60" step="0.5" value="' + (p.prior_experience_years || 0) + '"></label></div>' +
+          '<div class="sh-row"><label>Emergency contact<br><input id="p-en" maxlength="60" value="' + esc(p.emergency_name || '') + '"></label><label>Phone<br><input id="p-ep" maxlength="20" value="' + esc(p.emergency_phone || '') + '"></label><label>Relation<br><input id="p-er" maxlength="30" value="' + esc(p.emergency_relation || '') + '"></label><button id="p-save">Save profile</button></div>' +
+          '<p>Total experience: <b>' + (d.total_experience_years == null ? '-' : d.total_experience_years + ' years') + '</b>. Documents on file (see Documents page): ' + (d.documents.length ? d.documents.map((x) => esc(x.name)).join(', ') : 'none') + '.</p>' +
+          '<h2>Appraisal</h2><div class="sh-row"><label>Year<br><input type="number" id="a-y" min="2000" max="2100" value="' + today.slice(0, 4) + '" style="width:80px"></label>' + crit.map((c, i) => '<label>' + esc(c) + '<br><select class="a-r" data-c="' + esc(c) + '">' + [5, 4, 3, 2, 1].map((n) => '<option' + (n === 3 ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>').join('') + '</div><div class="sh-row"><label>Remarks<br><input id="a-m" maxlength="500" size="60"></label><button id="a-save">Save appraisal</button></div>' +
+          '<table><tr><th>Year</th>' + crit.map((c) => '<th>' + esc(c) + '</th>').join('') + '<th>Average</th><th>Remarks</th><th></th></tr>' + (d.appraisals.map((a) => '<tr><td>' + a.year + '</td>' + crit.map((c) => '<td>' + (a.ratings[c] || '-') + '</td>').join('') + '<td>' + a.average + '</td><td>' + esc(a.remarks || '') + '</td><td><a href="#" data-da="' + a.id + '">remove</a></td></tr>').join('') || '<tr><td colspan="' + (crit.length + 4) + '">No appraisals yet.</td></tr>') + '</table>' +
+          '<h2>Increments</h2><div class="sh-row"><label>Effective<br><input type="date" id="i-e" value="' + today + '"></label><label>Old salary<br><input type="number" id="i-o" min="0" value="' + s.salary + '"></label><label>New salary<br><input type="number" id="i-n" min="0"></label><label>Reason<br><input id="i-r" maxlength="200"></label><button id="i-add">Add</button></div>' +
+          '<p class="hint">This list is a record only. Change the salary itself on the Staff page.</p><table><tr><th>Effective</th><th>Old</th><th>New</th><th>Reason</th><th></th></tr>' + (d.increments.map((i) => '<tr><td>' + i.effective + '</td><td>' + m(i.old_salary) + '</td><td>' + m(i.new_salary) + '</td><td>' + esc(i.reason || '') + '</td><td><a href="#" data-di="' + i.id + '">remove</a></td></tr>').join('') || '<tr><td colspan="5">No increments recorded.</td></tr>') + '</table>' +
+          '<h2>Salary slip</h2><div class="sh-row"><label>Month<br><input type="month" id="s-m" value="' + today.slice(0, 7) + '"></label><button id="s-go">Open slip</button></div>';
+        el.querySelector('#sh-back').onclick = (e) => { e.preventDefault(); list(); };
+        el.querySelector('#p-save').onclick = () => go(() => api('PUT', '/staffhr/profile/' + id, { qualification: el.querySelector('#p-q').value, joining_date: el.querySelector('#p-j').value, prior_experience_years: el.querySelector('#p-x').value, emergency_name: el.querySelector('#p-en').value, emergency_phone: el.querySelector('#p-ep').value, emergency_relation: el.querySelector('#p-er').value }), 'Profile saved');
+        el.querySelector('#a-save').onclick = () => { const ratings = {}; el.querySelectorAll('.a-r').forEach((x) => { ratings[x.dataset.c] = Number(x.value); }); go(() => api('PUT', '/staffhr/appraisal/' + id, { year: Number(el.querySelector('#a-y').value), ratings, remarks: el.querySelector('#a-m').value }), 'Appraisal saved'); };
+        el.querySelectorAll('[data-da]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); go(() => api('DELETE', '/staffhr/appraisal/' + a.dataset.da), 'Removed'); }; });
+        el.querySelector('#i-add').onclick = () => go(() => api('POST', '/staffhr/increment/' + id, { effective: el.querySelector('#i-e').value, old_salary: Number(el.querySelector('#i-o').value), new_salary: Number(el.querySelector('#i-n').value), reason: el.querySelector('#i-r').value }), 'Increment recorded');
+        el.querySelectorAll('[data-di]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); go(() => api('DELETE', '/staffhr/increment/' + a.dataset.di), 'Removed'); }; });
+        el.querySelector('#s-go').onclick = async () => {
+          let r; try { r = await api('GET', '/staffhr/slip/' + id + '?month=' + el.querySelector('#s-m').value); } catch (e) { return toast(e.message); }
+          const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print the slip');
+          w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Salary slip</title><style>body{font-family:Arial,sans-serif;margin:24px}.c{max-width:640px;margin:auto;border:2px solid #222;padding:20px}h1,h2{text-align:center;margin:4px 0}table{width:100%;border-collapse:collapse;margin:12px 0}td,th{border:1px solid #444;padding:6px 8px;text-align:left}.sig{display:flex;justify-content:space-between;margin-top:50px}@media print{.no{display:none}}</style></head><body><div class="c"><h1>' + esc(r.school || '') + '</h1><h2>Salary slip for ' + esc(r.month) + '</h2><p>Name: <b>' + esc(r.name) + '</b> &middot; ' + esc(r.role) + (r.subject ? ' (' + esc(r.subject) + ')' : '') + '<br>Joined: ' + esc(r.joining_date || '-') + '</p><table><tr><th>Item</th><th>Amount (Rs)</th></tr><tr><td>Monthly salary</td><td>' + r.salary + '</td></tr><tr><td>Deduction for ' + r.leave_days + ' leave day(s) (salary / 26 per day)</td><td>' + r.deduction + '</td></tr><tr><th>Net pay</th><th>' + r.net + '</th></tr></table><p>Attendance this month: present ' + r.attendance.present + ', late ' + r.attendance.late + ', absent ' + r.attendance.absent + '. Payment status: <b>' + (r.paid ? 'Paid' : 'Not yet paid') + '</b></p><div class="sig"><span>Accountant</span><span>Principal</span></div></div><p class="no" style="text-align:center"><button onclick="window.print()">Print</button></p></body></html>');
+          w.document.close();
+        };
+      };
+      list();
     } });
 })();
 
