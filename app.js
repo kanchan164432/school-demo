@@ -1,7 +1,7 @@
 /* Demo app: everything runs in the browser. State lives in localStorage under "sdemo.v2". */
 (function () {
   const D = window.DEMO;
-  const KEY = 'sdemo.v2';
+  const KEY = 'sdemo.v2.' + D.id;
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -176,7 +176,7 @@
     fillStudents(); drawRc(); drawDf();
     function showReceipt(r) {
       const s = byId(r.sid);
-      openModal('<div class="receipt"><h3>Sunrise Public School</h3><p style="text-align:center;margin:2px 0 10px">Fee receipt (sample)</p><p>Receipt no: <b>' + r.no + '</b> &nbsp; Date: ' + r.date + '</p><p>Student: <b>' + esc(s.name) + '</b> (' + s.id + '), Class ' + esc(s.cls) + '</p><p>Months: ' + r.months.map(monthLabel).join(', ') + '</p><p>Amount: <b>' + money(r.amount) + '</b> by ' + esc(r.mode) + '</p><p class="muted">Sample receipt for demonstration. Not a real payment.</p></div><p><button type="button" onclick="window.print()">Print</button></p>');
+      openModal('<div class="receipt"><h3>' + esc(D.name) + '</h3><p style="text-align:center;margin:2px 0 10px">Fee receipt (sample)</p><p>Receipt no: <b>' + r.no + '</b> &nbsp; Date: ' + r.date + '</p><p>Student: <b>' + esc(s.name) + '</b> (' + s.id + '), Class ' + esc(s.cls) + '</p><p>Months: ' + r.months.map(monthLabel).join(', ') + '</p><p>Amount: <b>' + money(r.amount) + '</b> by ' + esc(r.mode) + '</p><p class="muted">Sample receipt for demonstration. Not a real payment.</p></div><p><button type="button" onclick="window.print()">Print</button></p>');
     }
   };
 
@@ -215,7 +215,7 @@
       const full = D.SUBJECTS.every((x) => m[x] != null);
       const t = D.SUBJECTS.reduce((acc, x) => acc + (Number(m[x]) || 0), 0), pct = t / D.SUBJECTS.length;
       const pass = full && D.SUBJECTS.every((x) => m[x] >= 33);
-      openModal('<div class="receipt"><h3>Sunrise Public School</h3><p style="text-align:center;margin:2px 0 10px">Report card: ' + esc(exam) + ' (sample)</p><p>Name: <b>' + esc(s.name) + '</b> | Class ' + esc(s.cls) + ' | Roll ' + s.roll + ' | ID ' + s.id + '</p><table><thead><tr><th>Subject</th><th>Marks</th><th>Max</th></tr></thead><tbody>' + rows + '</tbody></table><p>Total <b>' + (full ? t + ' / ' + D.SUBJECTS.length * 100 : '-') + '</b> | Percentage <b>' + (full ? pct.toFixed(1) + '%' : '-') + '</b> | Grade <b>' + (full ? grade(pct) : '-') + '</b> | Result <b>' + (full ? (pass ? 'Pass' : 'Needs improvement') : 'Marks incomplete') + '</b></p><p>Attendance this month: ' + attPct(s.id) + '%</p><p class="muted">Sample report card for demonstration.</p></div><p><button type="button" onclick="window.print()">Print</button></p>');
+      openModal('<div class="receipt"><h3>' + esc(D.name) + '</h3><p style="text-align:center;margin:2px 0 10px">Report card: ' + esc(exam) + ' (sample)</p><p>Name: <b>' + esc(s.name) + '</b> | Class ' + esc(s.cls) + ' | Roll ' + s.roll + ' | ID ' + s.id + '</p><table><thead><tr><th>Subject</th><th>Marks</th><th>Max</th></tr></thead><tbody>' + rows + '</tbody></table><p>Total <b>' + (full ? t + ' / ' + D.SUBJECTS.length * 100 : '-') + '</b> | Percentage <b>' + (full ? pct.toFixed(1) + '%' : '-') + '</b> | Grade <b>' + (full ? grade(pct) : '-') + '</b> | Result <b>' + (full ? (pass ? 'Pass' : 'Needs improvement') : 'Marks incomplete') + '</b></p><p>Attendance this month: ' + attPct(s.id) + '%</p><p class="muted">Sample report card for demonstration.</p></div><p><button type="button" onclick="window.print()">Print</button></p>');
     });
     draw();
   };
@@ -247,7 +247,7 @@
       }
       if (tab === 'Homework') body = (D.homework[s.cls] || []).map((h) => '<div class="note"><b>' + esc(h.sub) + '</b><br>' + esc(h.text) + '<br><span class="muted">Due ' + esc(h.due) + '</span></div>').join('');
       if (tab === 'Fees') body = dm.length ? '<div class="note"><b>' + money(dm.length * fee(s)) + ' due</b><br>' + dm.map(monthLabel).join(', ') + '</div><button type="button" id="pay" style="width:100%">Pay now</button><p class="muted">In the real app this opens the payment gateway.</p>' : '<div class="note"><span class="tag ok">Fees are paid up</span></div>';
-      $('#ph').innerHTML = '<div class="ph-top"><b>Sunrise Public School</b><br>' + esc(s.name) + ', Class ' + esc(s.cls) + '</div><div class="ph-tabs">' + ['Home', 'Attendance', 'Homework', 'Fees'].map((t) => '<button type="button" class="' + (t === tab ? 'on' : '') + '">' + t + '</button>').join('') + '</div><div class="ph-body">' + body + '</div>';
+      $('#ph').innerHTML = '<div class="ph-top"><b>' + esc(D.name) + '</b><br>' + esc(s.name) + ', Class ' + esc(s.cls) + '</div><div class="ph-tabs">' + ['Home', 'Attendance', 'Homework', 'Fees'].map((t) => '<button type="button" class="' + (t === tab ? 'on' : '') + '">' + t + '</button>').join('') + '</div><div class="ph-body">' + body + '</div>';
       $$('#ph .ph-tabs button').forEach((b) => b.addEventListener('click', () => { tab = b.textContent; draw(); }));
       const pay = $('#pay'); if (pay) pay.addEventListener('click', () => toast('Demo only: no payment is taken.'));
     };

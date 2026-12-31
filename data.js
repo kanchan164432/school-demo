@@ -1,12 +1,21 @@
 /* Sample data for the demo. All names and numbers are invented. */
 (function () {
-  let seed = 48151623;
+  const SCHOOLS = {
+    sunrise: { id: 'sunrise', name: 'Sunrise Public School', city: 'Pune', seed: 48151623, hidden: [],
+      CLASSES: ['Pre-KG', 'KG-1', 'KG-2', 'Grade 1', 'Grade 2A', 'Grade 2B', 'Grade 3', 'Grade 4', 'Grade 5'],
+      FEE: [950, 1050, 1150, 1350, 1450, 1450, 1550, 1650, 1750], SUBJECTS: ['English', 'Hindi', 'Maths', 'EVS', 'Computer'] },
+    greenfield: { id: 'greenfield', name: 'Greenfield Academy', city: 'Jaipur', seed: 90210117, hidden: ['hostel', 'transport', 'library', 'payroll'],
+      CLASSES: ['Nursery', 'Class 1', 'Class 2', 'Class 3'], FEE: [1200, 1500, 1700, 1900], SUBJECTS: ['English', 'Hindi', 'Maths', 'Science'] },
+  };
+  let which = 'sunrise'; try { which = localStorage.getItem('sdemo.school') || 'sunrise'; } catch (e) { /* ignore */ }
+  const SCH = SCHOOLS[which] || SCHOOLS.sunrise;
+  let seed = SCH.seed;
   function rnd() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
   function pick(a) { return a[Math.floor(rnd() * a.length)]; }
 
-  const CLASSES = ['Pre-KG', 'KG-1', 'KG-2', 'Grade 1', 'Grade 2A', 'Grade 2B', 'Grade 3', 'Grade 4', 'Grade 5'];
-  const MONTHLY_FEE = { 'Pre-KG': 950, 'KG-1': 1050, 'KG-2': 1150, 'Grade 1': 1350, 'Grade 2A': 1450, 'Grade 2B': 1450, 'Grade 3': 1550, 'Grade 4': 1650, 'Grade 5': 1750 };
-  const SUBJECTS = ['English', 'Hindi', 'Maths', 'EVS', 'Computer'];
+  const CLASSES = SCH.CLASSES;
+  const MONTHLY_FEE = {}; CLASSES.forEach((c, i) => { MONTHLY_FEE[c] = SCH.FEE[i]; });
+  const SUBJECTS = SCH.SUBJECTS;
   const FIRST = ['Nitin', 'Charu', 'Lakshya', 'Mahi', 'Parth', 'Esha', 'Tanay', 'Vedika', 'Harsh', 'Sia', 'Om', 'Ritika', 'Neil', 'Anvi', 'Samar', 'Disha', 'Veer', 'Jiya', 'Atharv', 'Kriti', 'Manav', 'Bhumi', 'Lavanya', 'Daksh', 'Ayaan', 'Trisha', 'Rudra', 'Navika', 'Shaurya', 'Ahana'];
   const LAST = ['Pandey', 'Chauhan', 'Tiwari', 'Saxena', 'Bhatt', 'Nair', 'Reddy', 'Iyer', 'Joshi', 'Mehta', 'Ghosh', 'Patil', 'Menon', 'Kulkarni', 'Banerjee', 'Rao', 'Thakur'];
   const GFIRST = ['Deepak', 'Rekha', 'Naveen', 'Shweta', 'Alok', 'Madhu', 'Gaurav', 'Seema', 'Harish', 'Komal', 'Ramesh', 'Geeta', 'Suresh', 'Lata'];
@@ -45,5 +54,9 @@
     ];
   });
 
-  window.DEMO = { CLASSES, MONTHLY_FEE, SUBJECTS, students, notices, homework, rnd };
+  // second school: different fee structure, classes, subjects and features (hidden pages are removed)
+  const brand = document.querySelector('.brand'); if (brand) brand.firstChild.nodeValue = SCH.name;
+  SCH.hidden.forEach((h) => { const a = document.querySelector('.side a[href="#' + h + '"]'); if (a) a.remove(); });
+  const sw = document.getElementById('school'); if (sw) { sw.value = SCH.id; sw.addEventListener('change', () => { try { localStorage.setItem('sdemo.school', sw.value); } catch (e) { /* ignore */ } location.hash = '#dashboard'; location.reload(); }); }
+  window.DEMO = { id: SCH.id, name: SCH.name, CLASSES, MONTHLY_FEE, SUBJECTS, students, notices, homework, rnd };
 })();
