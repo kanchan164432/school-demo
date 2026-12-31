@@ -2074,6 +2074,71 @@ window.SCHOOL_PLUGINS.push({ id: 'dataexport', label: 'Data export', roles: 'a',
 })();
 ;(function(){
 (function () {
+  const P = window.SCHOOL_PLUGINS;
+  const STAT = { booked: 'Booked', attended: 'Attended', missed: 'Did not come' };
+
+  P.push({ id: 'ptm2', label: 'Parent-teacher meetings', roles: 'at', group: 'Daily work', feature: 'ptm2',
+    view: async (el, { api, esc, toast, hint, me, dl }) => {
+      const admin = me.role === 'admin';
+      const fail = (e) => toast(e.message || 'Something went wrong');
+      const g = (i) => el.querySelector('#' + i);
+      let cur = null;
+      async function drawDays() {
+        const days = await api('GET', '/ptm2/days');
+        el.innerHTML = '<h1>Parent-teacher meetings</h1>' + hint('Create a meeting day, add time slots for each teacher, and see which parents have booked. Parents book one slot per teacher.') +
+          '<div class="card"><h3>New meeting day</h3><div class="row"><input id="pt_t" placeholder="Title" maxlength="100"><input id="pt_d" type="date"><input id="pt_v" placeholder="Venue" maxlength="120"><button id="pt_add">Create</button></div></div>' +
+          '<div class="card"><table><tr><th>Meeting</th><th>Date</th><th>Venue</th><th>Slots</th><th>Booked</th><th></th></tr>' + (days.length ? days.map((d) => '<tr><td>' + esc(d.title) + '</td><td>' + esc(d.day) + '</td><td>' + esc(d.venue || '-') + '</td><td>' + d.slots + '</td><td>' + d.booked + '</td><td><button data-pt-o="' + d.id + '">Open</button>' + (admin ? ' <button class="sec" data-pt-x="' + d.id + '">Delete</button>' : '') + '</td></tr>').join('') : '<tr><td colspan="6">No meeting days yet.</td></tr>') + '</table></div>';
+        g('pt_add').onclick = async () => { try { await api('POST', '/ptm2/days', { title: g('pt_t').value, day: g('pt_d').value, venue: g('pt_v').value }); toast('Meeting day created'); drawDays().catch(fail); } catch (e) { fail(e); } };
+        el.querySelectorAll('[data-pt-o]').forEach((b) => b.onclick = () => drawDay(+b.dataset.ptO).catch(fail));
+        el.querySelectorAll('[data-pt-x]').forEach((b) => b.onclick = async () => { if (!confirm('Delete this meeting day with all slots and bookings?')) return; try { await api('DELETE', '/ptm2/days/' + b.dataset.ptX); drawDays().catch(fail); } catch (e) { fail(e); } });
+      }
+      async function drawDay(id) {
+        cur = id;
+        const [r, staff, classes] = await Promise.all([api('GET', '/ptm2/days/' + id + '/slots'), api('GET', '/ptm2/staff'), api('GET', '/classes')]);
+        const sum = admin ? await api('GET', '/ptm2/days/' + id + '/summary') : null;
+        el.innerHTML = '<h1>' + esc(r.day.title) + '</h1>' + hint(esc(r.day.day) + (r.day.venue ? ' at ' + esc(r.day.venue) : '') + '. Add slots, then mark each meeting as attended with a note.') +
+          '<div class="card"><button id="pt_back" class="sec">Back to all meeting days</button>' + (admin ? ' <button id="pt_csv" class="sec">Download CSV</button>' : '') + '</div>' +
+          (sum ? '<div class="card"><h3>Summary</h3><p>Slots ' + sum.totals.slots + ', booked ' + sum.totals.booked + ', open ' + sum.totals.open + ', attended ' + sum.totals.attended + ', did not come ' + sum.totals.missed + '.</p><table><tr><th>Teacher</th><th>Slots</th><th>Booked</th><th>Open</th><th>Attended</th><th>Did not come</th></tr>' + (sum.teachers.length ? sum.teachers.map((t) => '<tr><td>' + esc(t.teacher) + '</td><td>' + t.slots + '</td><td>' + t.booked + '</td><td>' + t.open + '</td><td>' + t.attended + '</td><td>' + t.missed + '</td></tr>').join('') : '<tr><td colspan="6">No slots yet.</td></tr>') + '</table></div>' : '') +
+          '<div class="card"><h3>Add slots</h3><div class="row">' + (admin ? '<select id="pt_st">' + staff.map((s) => '<option value="' + s.id + '">' + esc(s.name) + '</option>').join('') + '</select>' : '') +
+          '<select id="pt_cl">' + classes.map((c) => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join('') + '</select><label>Start<input id="pt_a" type="time" value="09:00"></label><label>End<input id="pt_z" type="time" value="11:00"></label><label>Minutes per slot<input id="pt_m" type="number" min="5" max="120" value="15" style="width:80px"></label><button id="pt_mk">Add slots</button></div></div>' +
+          '<div class="card"><table><tr><th>Teacher</th><th>Class</th><th>Time</th><th>Parent</th><th>Child</th><th>Status</th><th>Note</th><th></th></tr>' + (r.slots.length ? r.slots.map((s) => '<tr><td>' + esc(s.teacher) + '</td><td>' + esc(s.class) + '</td><td>' + esc(s.starts) + ' to ' + esc(s.ends) + '</td><td>' + esc(s.parent || '-') + '</td><td>' + esc(s.student || '-') + '</td><td>' + (s.booking_id ? esc(STAT[s.status]) : 'Open') + '</td><td>' + esc(s.note || '') + '</td><td>' + (s.booking_id ? '<button data-pt-m="' + s.booking_id + '">Mark</button>' : '<button class="sec" data-pt-r="' + s.id + '">Remove</button>') + '</td></tr>').join('') : '<tr><td colspan="8">No slots yet.</td></tr>') + '</table></div>';
+        g('pt_back').onclick = () => drawDays().catch(fail);
+        if (admin) g('pt_csv').onclick = () => dl('/ptm2/days/' + id + '/csv');
+        g('pt_mk').onclick = async () => {
+          try { const o = await api('POST', '/ptm2/days/' + id + '/slots', { staff_id: admin ? +g('pt_st').value : undefined, class_id: +g('pt_cl').value, start: g('pt_a').value, end: g('pt_z').value, slot_minutes: +g('pt_m').value }); toast(o.added + ' slot(s) added' + (o.skipped ? ', ' + o.skipped + ' already existed' : '')); drawDay(id).catch(fail); } catch (e) { fail(e); }
+        };
+        el.querySelectorAll('[data-pt-r]').forEach((b) => b.onclick = async () => { try { await api('DELETE', '/ptm2/slots/' + b.dataset.ptR); drawDay(id).catch(fail); } catch (e) { fail(e); } });
+        el.querySelectorAll('[data-pt-m]').forEach((b) => b.onclick = () => {
+          const s = r.slots.find((x) => x.booking_id === +b.dataset.ptM);
+          const m = document.getElementById('modal'); m.hidden = false;
+          document.getElementById('modal-body').innerHTML = '<div class="box"><h2>' + esc(s.student) + ' with ' + esc(s.teacher) + '</h2><label>Status<select id="pt_ms"><option value="attended">Attended</option><option value="missed">Did not come</option><option value="booked">Still booked</option></select></label><label>Note<textarea id="pt_mn" maxlength="500" rows="3">' + esc(s.note || '') + '</textarea></label><div class="bar"><button id="pt_msv">Save</button> <button id="pt_mx" class="sec">Cancel</button></div></div>';
+          m.querySelector('#pt_ms').value = s.status;
+          m.querySelector('#pt_mx').onclick = () => { m.hidden = true; };
+          m.querySelector('#pt_msv').onclick = async () => { try { await api('PUT', '/ptm2/bookings/' + s.booking_id + '/attend', { status: m.querySelector('#pt_ms').value, note: m.querySelector('#pt_mn').value }); m.hidden = true; toast('Saved'); drawDay(id).catch(fail); } catch (e) { fail(e); } };
+        });
+      }
+      await drawDays();
+    } });
+
+  P.push({ id: 'pptm2', label: 'Meet the teachers', roles: 'p', group: 'School', feature: 'ptm2',
+    view: async (el, { api, esc, toast, hint }) => {
+      const fail = (e) => toast(e.message || 'Something went wrong');
+      async function draw() {
+        const kids = await api('GET', '/parent/ptm2');
+        el.innerHTML = '<h1>Meet the teachers</h1>' + hint('Book one time slot with each of your child\'s teachers on the parent-teacher meeting day. You can cancel and pick another.') +
+          (kids.length ? kids.map((k) => '<div class="panel"><h2>' + esc(k.student) + ' (' + esc(k.class) + ')</h2>' +
+            '<h3>Your bookings</h3>' + (k.mine.length ? '<table><tr><th>Date</th><th>Teacher</th><th>Time</th><th>Status</th><th></th></tr>' + k.mine.map((m) => '<tr><td>' + esc(m.day) + '</td><td>' + esc(m.teacher) + '</td><td>' + esc(m.starts) + ' to ' + esc(m.ends) + '</td><td>' + esc(m.status) + '</td><td>' + (m.status === 'booked' ? '<button class="sec" data-pt-c="' + m.booking_id + '">Cancel</button>' : '') + '</td></tr>').join('') + '</table>' : '<p class="muted">No bookings yet.</p>') +
+            '<h3>Open slots</h3>' + (k.open.length ? '<table><tr><th>Date</th><th>Teacher</th><th>Time</th><th></th></tr>' + k.open.map((o) => '<tr><td>' + esc(o.day) + '</td><td>' + esc(o.teacher) + '</td><td>' + esc(o.starts) + ' to ' + esc(o.ends) + '</td><td>' + (o.teacher_done ? '<span class="muted">Already booked</span>' : '<button data-pt-b="' + o.slot_id + '" data-pt-k="' + k.student_id + '">Book</button>') + '</td></tr>').join('') + '</table>' : '<p class="muted">No open slots.</p>') + '</div>').join('') : '<p class="muted">No meeting days are open.</p>');
+        el.querySelectorAll('[data-pt-b]').forEach((b) => b.onclick = async () => { try { await api('POST', '/parent/ptm2/book', { slot_id: +b.dataset.ptB, student_id: +b.dataset.ptK }); toast('Slot booked'); } catch (e) { fail(e); } draw().catch(fail); });
+        el.querySelectorAll('[data-pt-c]').forEach((b) => b.onclick = async () => { try { await api('DELETE', '/parent/ptm2/bookings/' + b.dataset.ptC); toast('Booking cancelled'); } catch (e) { fail(e); } draw().catch(fail); });
+      }
+      await draw();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
   const KL = { mcq: 'MCQ', short: 'Short', long: 'Long' }, DL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
   const st = document.createElement('style');
   st.textContent = '.qb_row{display:flex;gap:6px;align-items:center;margin:4px 0}.qb_q{border:1px solid #ddd;border-radius:6px;padding:6px 10px;margin:6px 0;display:flex;gap:8px;align-items:flex-start}.qb_q>div{flex:1}.qb_warn{color:#b45309}.qb_fb{border:1px solid #ccc;padding:10px;background:#fff}';
@@ -3161,6 +3226,48 @@ window.SCHOOL_PLUGINS.push({ id: 'staffdob', label: 'Staff birthdays', roles: 'a
         draw();
       };
       draw();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
+  const run = (toast, fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message || 'Failed'); } };
+  const qs = (f, t) => '?' + (f ? 'from=' + encodeURIComponent(f) + '&' : '') + (t ? 'to=' + encodeURIComponent(t) : '');
+  window.SCHOOL_PLUGINS.push({ id: 'visitors', label: 'Visitor log', roles: 'at', group: 'Daily work', feature: 'visitors',
+    view: async (el, { api, esc, toast, table, hint, me, $, dl }) => {
+      const adm = me.role === 'admin';
+      el.innerHTML = '<h1>Visitor log</h1>' + hint('<b>What this is for:</b> the front desk writes down every visitor when they arrive and presses Check out when they leave. Search older days by date and download them as a CSV file.') +
+        '<div class="panel"><h2>Check in a visitor</h2><div class="bar"><label>Name<input id="vs_n" maxlength="80"></label><label>Mobile<input id="vs_m" maxlength="20" placeholder="00000 12345"></label><label>Whom to meet<input id="vs_w" maxlength="80"></label><label>Purpose<input id="vs_p" maxlength="160"></label><label>Badge no<input id="vs_b" maxlength="20"></label><button type="button" id="vs_in">Check in</button></div></div>' +
+        '<div class="panel"><h2>Today</h2><div id="vs_t"></div></div>' +
+        '<div class="panel"><h2>Search by date</h2><div class="bar"><label>From<input type="date" id="vs_f"></label><label>To<input type="date" id="vs_to"></label><button type="button" id="vs_s">Search</button><button type="button" id="vs_c">Download CSV</button></div><div id="vs_r"></div></div>';
+      const R = (fn) => run(toast, fn);
+      const rowsHtml = (l, outBtn) => table(['Name', 'Mobile', 'Whom to meet', 'Purpose', 'Badge', 'In', 'Out', ''], l.map((v) => '<tr><td>' + esc(v.name) + '</td><td>' + esc(v.mobile || '') + '</td><td>' + esc(v.whom) + '</td><td>' + esc(v.purpose) + '</td><td>' + esc(v.badge_no || '') + '</td><td>' + esc(v.in_time) + '</td><td>' + (v.out_time ? esc(v.out_time) : '<span class="tag bad">Inside</span>') + '</td><td>' + (!v.out_time && outBtn ? '<button type="button" class="vs_out" data-id="' + v.id + '">Check out</button> ' : '') + (adm ? '<button type="button" class="vs_del" data-id="' + v.id + '">Delete</button>' : '') + '</td></tr>'));
+      async function today() { const l = await api('GET', '/visitors/log?today=1'); $('#vs_t').innerHTML = (l.length ? rowsHtml(l, true) : '<p class="muted">No visitors yet today.</p>') + '<p class="muted">' + l.filter((v) => !v.out_time).length + ' still inside.</p>'; }
+      async function search() { const l = await api('GET', '/visitors/log' + qs($('#vs_f').value, $('#vs_to').value)); $('#vs_r').innerHTML = l.length ? rowsHtml(l, false) + '<p class="muted">' + l.length + ' visit(s).</p>' : '<p class="muted">No visits found.</p>'; }
+      $('#vs_in').onclick = R(async () => { await api('POST', '/visitors/log', { name: $('#vs_n').value, mobile: $('#vs_m').value, whom: $('#vs_w').value, purpose: $('#vs_p').value, badge_no: $('#vs_b').value }); ['n', 'm', 'w', 'p', 'b'].forEach((k) => { $('#vs_' + k).value = ''; }); toast('Checked in'); await today(); });
+      $('#vs_s').onclick = R(search);
+      $('#vs_c').onclick = () => dl('/visitors/log.csv' + qs($('#vs_f').value, $('#vs_to').value));
+      el.onclick = R(async (e) => { const o = e.target.closest('.vs_out'), d = e.target.closest('.vs_del'); if (o) { await api('POST', '/visitors/log/' + o.dataset.id + '/out'); await today(); } if (d) { await api('DELETE', '/visitors/log/' + d.dataset.id); await today(); if ($('#vs_r').innerHTML) await search(); } });
+      await today();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'gatepass', label: 'Early-leave gate pass', roles: 'at', group: 'Daily work', feature: 'visitors',
+    view: async (el, { api, esc, toast, table, hint, openModal, me, $, dl }) => {
+      const adm = me.role === 'admin';
+      el.innerHTML = '<h1>Early-leave gate pass</h1>' + hint('<b>What this is for:</b> when a student has to leave before school ends, write the pass here, print the slip for the gate, and keep a record of who took the child.') +
+        '<div class="panel"><h2>New gate pass</h2><div class="bar"><label>Student<select id="vs_gs"></select></label><label>Reason<input id="vs_gr" maxlength="160"></label><label>Picked up by<input id="vs_gp" maxlength="80"></label><label>Approved by<input id="vs_ga" maxlength="60"></label><button type="button" id="vs_gok">Create and print slip</button></div></div>' +
+        '<div class="panel"><h2>Record</h2><div class="bar"><label>From<input type="date" id="vs_gf"></label><label>To<input type="date" id="vs_gt"></label><button type="button" id="vs_gse">Search</button><button type="button" id="vs_gcs">Download CSV</button></div><div id="vs_gl"></div></div>';
+      const R = (fn) => run(toast, fn);
+      async function slip(id) { const p = await api('GET', '/visitors/passes/' + id); openModal('<div class="receipt"><h3>' + esc(me.school) + '</h3><p style="text-align:center;margin:2px 0 10px">Early-leave gate pass</p><p>Pass no: <b>' + p.id + '</b> &nbsp; Time out: ' + esc(p.out_time) + '</p><p>Student: <b>' + esc(p.student) + '</b> (' + esc(p.code) + '), Class ' + esc(p.class) + '</p><p>Reason: ' + esc(p.reason) + '</p><p>Picked up by: <b>' + esc(p.picked_by) + '</b></p><p>Approved by: ' + esc(p.approved_by) + '</p><p style="margin-top:24px">Gate signature: ________________</p></div><p><button type="button" onclick="window.print()">Print</button> <button type="button" onclick="document.getElementById(\'modal\').hidden=true">Close</button></p>'); }
+      async function list() { const l = await api('GET', '/visitors/passes' + qs($('#vs_gf').value, $('#vs_gt').value)); $('#vs_gl').innerHTML = l.length ? table(['Student', 'Class', 'Reason', 'Picked up by', 'Approved by', 'Time out', ''], l.map((p) => '<tr><td>' + esc(p.student) + '</td><td>' + esc(p.class) + '</td><td>' + esc(p.reason) + '</td><td>' + esc(p.picked_by) + '</td><td>' + esc(p.approved_by) + '</td><td>' + esc(p.out_time) + '</td><td><button type="button" class="vs_slip" data-id="' + p.id + '">Slip</button> ' + (adm ? '<button type="button" class="vs_pdel" data-id="' + p.id + '">Delete</button>' : '') + '</td></tr>')) : '<p class="muted">No passes found.</p>'; }
+      const st = await api('GET', '/visitors/students');
+      $('#vs_gs').innerHTML = st.map((s) => '<option value="' + s.id + '">' + esc(s.name) + ' (' + esc(s.class) + ')</option>').join('');
+      $('#vs_gok').onclick = R(async () => { const r = await api('POST', '/visitors/passes', { student_id: Number($('#vs_gs').value), reason: $('#vs_gr').value, picked_by: $('#vs_gp').value, approved_by: $('#vs_ga').value }); ['gr', 'gp', 'ga'].forEach((k) => { $('#vs_' + k).value = ''; }); await list(); await slip(r.id); });
+      $('#vs_gse').onclick = R(list);
+      $('#vs_gcs').onclick = () => dl('/visitors/passes.csv' + qs($('#vs_gf').value, $('#vs_gt').value));
+      el.onclick = R(async (e) => { const s = e.target.closest('.vs_slip'), d = e.target.closest('.vs_pdel'); if (s) await slip(s.dataset.id); if (d) { await api('DELETE', '/visitors/passes/' + d.dataset.id); await list(); } });
+      await list();
     } });
 })();
 

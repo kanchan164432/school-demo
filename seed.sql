@@ -3564,6 +3564,115 @@ ALTER SEQUENCE public.ptm_days_id_seq OWNED BY public.ptm_days.id;
 
 
 --
+-- Name: ptm_mt_bookings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ptm_mt_bookings (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    slot_id integer NOT NULL,
+    day_id integer NOT NULL,
+    staff_id integer NOT NULL,
+    student_id integer NOT NULL,
+    user_id integer NOT NULL,
+    status text DEFAULT 'booked'::text NOT NULL,
+    note text DEFAULT ''::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT ptm_mt_bookings_status_check CHECK ((status = ANY (ARRAY['booked'::text, 'attended'::text, 'missed'::text])))
+);
+
+
+--
+-- Name: ptm_mt_bookings_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ptm_mt_bookings_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ptm_mt_bookings_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.ptm_mt_bookings_id_seq OWNED BY public.ptm_mt_bookings.id;
+
+
+--
+-- Name: ptm_mt_days; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ptm_mt_days (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    title text NOT NULL,
+    day date NOT NULL,
+    venue text DEFAULT ''::text NOT NULL,
+    created_by integer,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: ptm_mt_days_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ptm_mt_days_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ptm_mt_days_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.ptm_mt_days_id_seq OWNED BY public.ptm_mt_days.id;
+
+
+--
+-- Name: ptm_mt_slots; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ptm_mt_slots (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    day_id integer NOT NULL,
+    staff_id integer NOT NULL,
+    class_id integer NOT NULL,
+    starts time without time zone NOT NULL,
+    ends time without time zone NOT NULL
+);
+
+
+--
+-- Name: ptm_mt_slots_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ptm_mt_slots_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ptm_mt_slots_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.ptm_mt_slots_id_seq OWNED BY public.ptm_mt_slots.id;
+
+
+--
 -- Name: ptm_slots; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -5271,6 +5380,80 @@ ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
 
 
 --
+-- Name: vis_log; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.vis_log (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    name text NOT NULL,
+    mobile text,
+    whom text NOT NULL,
+    purpose text NOT NULL,
+    badge_no text,
+    in_time timestamp with time zone DEFAULT now() NOT NULL,
+    out_time timestamp with time zone,
+    created_by integer
+);
+
+
+--
+-- Name: vis_log_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.vis_log_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: vis_log_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.vis_log_id_seq OWNED BY public.vis_log.id;
+
+
+--
+-- Name: vis_passes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.vis_passes (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    student_id integer NOT NULL,
+    reason text NOT NULL,
+    picked_by text NOT NULL,
+    approved_by text NOT NULL,
+    out_time timestamp with time zone DEFAULT now() NOT NULL,
+    created_by integer
+);
+
+
+--
+-- Name: vis_passes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.vis_passes_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: vis_passes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.vis_passes_id_seq OWNED BY public.vis_passes.id;
+
+
+--
 -- Name: acc_expenses id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -5866,6 +6049,27 @@ ALTER TABLE ONLY public.ptm_days ALTER COLUMN id SET DEFAULT nextval('public.ptm
 
 
 --
+-- Name: ptm_mt_bookings id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ptm_mt_bookings ALTER COLUMN id SET DEFAULT nextval('public.ptm_mt_bookings_id_seq'::regclass);
+
+
+--
+-- Name: ptm_mt_days id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ptm_mt_days ALTER COLUMN id SET DEFAULT nextval('public.ptm_mt_days_id_seq'::regclass);
+
+
+--
+-- Name: ptm_mt_slots id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ptm_mt_slots ALTER COLUMN id SET DEFAULT nextval('public.ptm_mt_slots_id_seq'::regclass);
+
+
+--
 -- Name: ptm_slots id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -6150,6 +6354,20 @@ ALTER TABLE ONLY public.transport_stops ALTER COLUMN id SET DEFAULT nextval('pub
 --
 
 ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
+
+
+--
+-- Name: vis_log id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vis_log ALTER COLUMN id SET DEFAULT nextval('public.vis_log_id_seq'::regclass);
+
+
+--
+-- Name: vis_passes id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vis_passes ALTER COLUMN id SET DEFAULT nextval('public.vis_passes_id_seq'::regclass);
 
 
 --
@@ -11141,7 +11359,42 @@ INSERT INTO public.audit_log VALUES
 	(591, 3, 102, 'Tmp admin', 'admin', 'PUT', '/api/survey/surveys/16', 404, '2026-12-31 14:51:45.718644-08'),
 	(592, 1, 101, 'Tmp admin', 'admin', 'PUT', '/api/survey/surveys/16', 400, '2026-12-31 14:51:45.731486-08'),
 	(593, 1, 101, 'Tmp admin', 'admin', 'PUT', '/api/survey/surveys/16', 409, '2026-12-31 14:51:45.817703-08'),
-	(594, 1, 101, 'Tmp admin', 'admin', 'DELETE', '/api/survey/surveys/16', 200, '2026-12-31 14:51:45.832537-08');
+	(594, 1, 101, 'Tmp admin', 'admin', 'DELETE', '/api/survey/surveys/16', 200, '2026-12-31 14:51:45.832537-08'),
+	(595, 1, 106, 'VT Teacher', 'teacher', 'POST', '/api/visitors/log', 200, '2026-12-31 14:55:51.181864-08'),
+	(596, 1, 106, 'VT Teacher', 'teacher', 'POST', '/api/visitors/log', 400, '2026-12-31 14:55:51.197102-08'),
+	(597, 1, 106, 'VT Teacher', 'teacher', 'POST', '/api/visitors/log/13/out', 200, '2026-12-31 14:55:51.266231-08'),
+	(598, 1, 106, 'VT Teacher', 'teacher', 'POST', '/api/visitors/log/13/out', 404, '2026-12-31 14:55:51.27897-08'),
+	(599, 3, 107, 'VT Admin2', 'admin', 'DELETE', '/api/visitors/log/13', 404, '2026-12-31 14:55:51.371185-08'),
+	(600, 1, 106, 'VT Teacher', 'teacher', 'DELETE', '/api/visitors/log/13', 403, '2026-12-31 14:55:51.383531-08'),
+	(601, 1, 106, 'VT Teacher', 'teacher', 'POST', '/api/visitors/passes', 200, '2026-12-31 14:55:51.451052-08'),
+	(602, 1, 106, 'VT Teacher', 'teacher', 'POST', '/api/visitors/passes', 400, '2026-12-31 14:55:51.465003-08'),
+	(603, 1, 105, 'VT Admin', 'admin', 'DELETE', '/api/visitors/log/13', 200, '2026-12-31 14:55:51.576116-08'),
+	(604, 1, 105, 'VT Admin', 'admin', 'DELETE', '/api/visitors/passes/7', 200, '2026-12-31 14:55:51.585386-08'),
+	(605, 1, 108, 'T Admin', 'admin', 'POST', '/api/ptm2/days/1/slots', 400, '2026-12-31 14:56:47.256175-08'),
+	(606, 1, 110, 'T Teach', 'teacher', 'POST', '/api/ptm2/days/1/slots', 200, '2026-12-31 14:56:47.267982-08'),
+	(607, 1, 111, 'T P1', 'parent', 'POST', '/api/parent/ptm2/book', 200, '2026-12-31 14:56:54.543781-08'),
+	(608, 1, 112, 'T P2', 'parent', 'POST', '/api/parent/ptm2/book', 409, '2026-12-31 14:56:54.560056-08'),
+	(609, 1, 111, 'T P1', 'parent', 'POST', '/api/parent/ptm2/book', 409, '2026-12-31 14:56:54.577252-08'),
+	(610, 1, 111, 'T P1', 'parent', 'POST', '/api/parent/ptm2/book', 403, '2026-12-31 14:56:54.591265-08'),
+	(611, 1, 111, 'T P1', 'parent', 'POST', '/api/parent/ptm2/book', 404, '2026-12-31 14:56:54.603108-08'),
+	(612, 1, 112, 'T P2', 'parent', 'POST', '/api/parent/ptm2/book', 200, '2026-12-31 14:56:54.617379-08'),
+	(613, 1, 111, 'T P1', 'parent', 'DELETE', '/api/parent/ptm2/bookings/2', 404, '2026-12-31 14:56:54.650772-08'),
+	(614, 1, 110, 'T Teach', 'teacher', 'DELETE', '/api/ptm2/slots/1', 409, '2026-12-31 14:56:58.682064-08'),
+	(615, 1, 110, 'T Teach', 'teacher', 'PUT', '/api/ptm2/bookings/1/attend', 200, '2026-12-31 14:56:58.694017-08'),
+	(616, 1, 111, 'T P1', 'parent', 'DELETE', '/api/parent/ptm2/bookings/1', 404, '2026-12-31 14:56:58.704293-08'),
+	(617, 1, 112, 'T P2', 'parent', 'DELETE', '/api/parent/ptm2/bookings/2', 404, '2026-12-31 14:56:58.714664-08'),
+	(618, 1, 112, 'T P2', 'parent', 'POST', '/api/parent/ptm2/book', 409, '2026-12-31 14:56:58.728402-08'),
+	(619, 1, 111, 'T P1', 'parent', 'POST', '/api/ptm2/days', 403, '2026-12-31 14:56:58.791883-08'),
+	(620, 1, 108, 'T Admin', 'admin', 'POST', '/api/ptm2/days', 400, '2026-12-31 14:56:58.801325-08'),
+	(621, 1, 108, 'T Admin', 'admin', 'POST', '/api/ptm2/days/1/slots', 400, '2026-12-31 14:56:58.812058-08'),
+	(622, 1, 108, 'T Admin', 'admin', 'PUT', '/api/ptm2/bookings/2/attend', 400, '2026-12-31 14:56:58.822134-08'),
+	(623, 1, 111, 'T P1', 'parent', 'DELETE', '/api/parent/ptm2/bookings/3', 404, '2026-12-31 14:57:06.496069-08');
+INSERT INTO public.audit_log VALUES
+	(624, 1, 112, 'T P2', 'parent', 'DELETE', '/api/parent/ptm2/bookings/3', 404, '2026-12-31 14:57:06.514932-08'),
+	(625, 1, 112, 'T P2', 'parent', 'POST', '/api/parent/ptm2/book', 409, '2026-12-31 14:57:06.53388-08'),
+	(626, 1, 111, 'T P1', 'parent', 'DELETE', '/api/parent/ptm2/bookings/4', 404, '2026-12-31 14:57:13.393164-08'),
+	(627, 1, 112, 'T P2', 'parent', 'DELETE', '/api/parent/ptm2/bookings/4', 200, '2026-12-31 14:57:13.406403-08'),
+	(628, 1, 112, 'T P2', 'parent', 'POST', '/api/parent/ptm2/book', 200, '2026-12-31 14:57:13.419461-08');
 
 
 --
@@ -15173,6 +15426,76 @@ INSERT INTO public.ptm_days VALUES
 
 
 --
+-- Data for Name: ptm_mt_bookings; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: ptm_mt_days; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.ptm_mt_days VALUES
+	(1, 1, 'Term 2 parent-teacher meeting', '2027-01-16', 'Classrooms, ground floor', NULL, '2026-12-31 14:56:30.156803-08'),
+	(2, 3, 'Term 2 parent-teacher meeting', '2027-01-16', 'Classrooms, ground floor', NULL, '2026-12-31 14:56:30.162446-08');
+
+
+--
+-- Data for Name: ptm_mt_slots; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.ptm_mt_slots VALUES
+	(1, 1, 1, 1, 1, '09:00:00', '09:15:00'),
+	(2, 1, 1, 1, 1, '09:15:00', '09:30:00'),
+	(3, 1, 1, 1, 1, '09:30:00', '09:45:00'),
+	(4, 1, 1, 1, 1, '09:45:00', '10:00:00'),
+	(5, 1, 1, 1, 1, '10:00:00', '10:15:00'),
+	(6, 1, 1, 1, 1, '10:15:00', '10:30:00'),
+	(7, 1, 1, 1, 1, '10:30:00', '10:45:00'),
+	(8, 1, 1, 1, 1, '10:45:00', '11:00:00'),
+	(9, 1, 1, 2, 2, '09:00:00', '09:15:00'),
+	(10, 1, 1, 2, 2, '09:15:00', '09:30:00'),
+	(11, 1, 1, 2, 2, '09:30:00', '09:45:00'),
+	(12, 1, 1, 2, 2, '09:45:00', '10:00:00'),
+	(13, 1, 1, 2, 2, '10:00:00', '10:15:00'),
+	(14, 1, 1, 2, 2, '10:15:00', '10:30:00'),
+	(15, 1, 1, 2, 2, '10:30:00', '10:45:00'),
+	(16, 1, 1, 2, 2, '10:45:00', '11:00:00'),
+	(17, 1, 1, 3, 3, '09:00:00', '09:15:00'),
+	(18, 1, 1, 3, 3, '09:15:00', '09:30:00'),
+	(19, 1, 1, 3, 3, '09:30:00', '09:45:00'),
+	(20, 1, 1, 3, 3, '09:45:00', '10:00:00'),
+	(21, 1, 1, 3, 3, '10:00:00', '10:15:00'),
+	(22, 1, 1, 3, 3, '10:15:00', '10:30:00'),
+	(23, 1, 1, 3, 3, '10:30:00', '10:45:00'),
+	(24, 1, 1, 3, 3, '10:45:00', '11:00:00'),
+	(25, 3, 2, 13, 21, '09:00:00', '09:15:00'),
+	(26, 3, 2, 13, 21, '09:15:00', '09:30:00'),
+	(27, 3, 2, 13, 21, '09:30:00', '09:45:00'),
+	(28, 3, 2, 13, 21, '09:45:00', '10:00:00'),
+	(29, 3, 2, 13, 21, '10:00:00', '10:15:00'),
+	(30, 3, 2, 13, 21, '10:15:00', '10:30:00'),
+	(31, 3, 2, 13, 21, '10:30:00', '10:45:00'),
+	(32, 3, 2, 13, 21, '10:45:00', '11:00:00'),
+	(33, 3, 2, 14, 22, '09:00:00', '09:15:00'),
+	(34, 3, 2, 14, 22, '09:15:00', '09:30:00'),
+	(35, 3, 2, 14, 22, '09:30:00', '09:45:00'),
+	(36, 3, 2, 14, 22, '09:45:00', '10:00:00'),
+	(37, 3, 2, 14, 22, '10:00:00', '10:15:00'),
+	(38, 3, 2, 14, 22, '10:15:00', '10:30:00'),
+	(39, 3, 2, 14, 22, '10:30:00', '10:45:00'),
+	(40, 3, 2, 14, 22, '10:45:00', '11:00:00'),
+	(41, 3, 2, 15, 23, '09:00:00', '09:15:00'),
+	(42, 3, 2, 15, 23, '09:15:00', '09:30:00'),
+	(43, 3, 2, 15, 23, '09:30:00', '09:45:00'),
+	(44, 3, 2, 15, 23, '09:45:00', '10:00:00'),
+	(45, 3, 2, 15, 23, '10:00:00', '10:15:00'),
+	(46, 3, 2, 15, 23, '10:15:00', '10:30:00'),
+	(47, 3, 2, 15, 23, '10:30:00', '10:45:00'),
+	(48, 3, 2, 15, 23, '10:45:00', '11:00:00');
+
+
+--
 -- Data for Name: ptm_slots; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -16882,7 +17205,9 @@ INSERT INTO public.schema_migrations VALUES
 	('350_counsel.sql', '2026-12-31 13:49:30.184011-08'),
 	('360_recruit.sql', '2026-12-31 14:00:03.966923-08'),
 	('370_reconcile.sql', '2026-12-31 14:00:03.981094-08'),
-	('390_staffdob.sql', '2026-12-31 14:51:29.75172-08');
+	('390_staffdob.sql', '2026-12-31 14:51:29.75172-08'),
+	('400_visitors.sql', '2026-12-31 14:55:20.156556-08'),
+	('410_ptm.sql', '2026-12-31 14:56:30.066076-08');
 
 
 --
@@ -18135,16 +18460,48 @@ INSERT INTO public.transport_stops VALUES
 --
 
 INSERT INTO public.users VALUES
-	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$Xlz9Hv9o4sh818qyBnEXIetce.q.e7KutLQ2wEotvy9gswUz5nmzm', 'admin', true, NULL),
-	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$Xlz9Hv9o4sh818qyBnEXIetce.q.e7KutLQ2wEotvy9gswUz5nmzm', 'parent', true, NULL),
-	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$Xlz9Hv9o4sh818qyBnEXIetce.q.e7KutLQ2wEotvy9gswUz5nmzm', 'owner', true, NULL),
-	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$Xlz9Hv9o4sh818qyBnEXIetce.q.e7KutLQ2wEotvy9gswUz5nmzm', 'teacher', true, 4),
-	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$Xlz9Hv9o4sh818qyBnEXIetce.q.e7KutLQ2wEotvy9gswUz5nmzm', 'teacher', true, 10),
-	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$Xlz9Hv9o4sh818qyBnEXIetce.q.e7KutLQ2wEotvy9gswUz5nmzm', 'teacher', true, 11),
-	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$Xlz9Hv9o4sh818qyBnEXIetce.q.e7KutLQ2wEotvy9gswUz5nmzm', 'admin', true, NULL),
-	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$Xlz9Hv9o4sh818qyBnEXIetce.q.e7KutLQ2wEotvy9gswUz5nmzm', 'teacher', true, 14),
-	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$Xlz9Hv9o4sh818qyBnEXIetce.q.e7KutLQ2wEotvy9gswUz5nmzm', 'teacher', true, 15),
-	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$Xlz9Hv9o4sh818qyBnEXIetce.q.e7KutLQ2wEotvy9gswUz5nmzm', 'parent', true, NULL);
+	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$/lxpAUktyLNHZPEEU9me6ec1DmElB5ETEe7unswExDdLdbGlSsXTm', 'admin', true, NULL),
+	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$/lxpAUktyLNHZPEEU9me6ec1DmElB5ETEe7unswExDdLdbGlSsXTm', 'parent', true, NULL),
+	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$/lxpAUktyLNHZPEEU9me6ec1DmElB5ETEe7unswExDdLdbGlSsXTm', 'owner', true, NULL),
+	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$/lxpAUktyLNHZPEEU9me6ec1DmElB5ETEe7unswExDdLdbGlSsXTm', 'teacher', true, 4),
+	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$/lxpAUktyLNHZPEEU9me6ec1DmElB5ETEe7unswExDdLdbGlSsXTm', 'teacher', true, 10),
+	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$/lxpAUktyLNHZPEEU9me6ec1DmElB5ETEe7unswExDdLdbGlSsXTm', 'teacher', true, 11),
+	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$/lxpAUktyLNHZPEEU9me6ec1DmElB5ETEe7unswExDdLdbGlSsXTm', 'admin', true, NULL),
+	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$/lxpAUktyLNHZPEEU9me6ec1DmElB5ETEe7unswExDdLdbGlSsXTm', 'teacher', true, 14),
+	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$/lxpAUktyLNHZPEEU9me6ec1DmElB5ETEe7unswExDdLdbGlSsXTm', 'teacher', true, 15),
+	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$/lxpAUktyLNHZPEEU9me6ec1DmElB5ETEe7unswExDdLdbGlSsXTm', 'parent', true, NULL);
+
+
+--
+-- Data for Name: vis_log; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.vis_log VALUES
+	(1, 1, 'Ramesh Agarwal', '00000 10000', 'Principal', 'Admission enquiry', 'B-10', '2026-12-31 09:55:20.250435-08', '2026-12-31 10:45:20.250435-08', NULL),
+	(2, 1, 'Sunita Devi', '00000 11110', 'Accounts office', 'Fee payment query', 'B-11', '2026-12-31 10:40:20.251181-08', '2026-12-31 11:30:20.251181-08', NULL),
+	(3, 1, 'Anil Choudhary', '00000 12220', 'Mr. Verma', 'Book supplier delivery', 'B-12', '2026-12-31 11:25:20.251451-08', '2026-12-31 12:15:20.251451-08', NULL),
+	(4, 1, 'Pooja Malhotra', '00000 13330', 'Class teacher', 'Meeting about progress', 'B-13', '2026-12-31 12:10:20.251704-08', '2026-12-31 13:00:20.251704-08', NULL),
+	(5, 1, 'Imran Qureshi', '00000 14440', 'Office', 'Repair of projector', 'B-14', '2026-12-31 12:55:20.252063-08', NULL, NULL),
+	(6, 1, 'Kavita Joshi', '00000 15550', 'Principal', 'Interview for teacher post', 'B-15', '2026-12-31 13:40:20.252241-08', NULL, NULL),
+	(7, 3, 'Ramesh Agarwal', '00000 10000', 'Principal', 'Admission enquiry', 'B-10', '2026-12-31 09:55:20.254421-08', '2026-12-31 10:45:20.254421-08', NULL),
+	(8, 3, 'Sunita Devi', '00000 11110', 'Accounts office', 'Fee payment query', 'B-11', '2026-12-31 10:40:20.254566-08', '2026-12-31 11:30:20.254566-08', NULL),
+	(9, 3, 'Anil Choudhary', '00000 12220', 'Mr. Verma', 'Book supplier delivery', 'B-12', '2026-12-31 11:25:20.254703-08', '2026-12-31 12:15:20.254703-08', NULL),
+	(10, 3, 'Pooja Malhotra', '00000 13330', 'Class teacher', 'Meeting about progress', 'B-13', '2026-12-31 12:10:20.254834-08', '2026-12-31 13:00:20.254834-08', NULL),
+	(11, 3, 'Imran Qureshi', '00000 14440', 'Office', 'Repair of projector', 'B-14', '2026-12-31 12:55:20.254964-08', NULL, NULL),
+	(12, 3, 'Kavita Joshi', '00000 15550', 'Principal', 'Interview for teacher post', 'B-15', '2026-12-31 13:40:20.255092-08', NULL, NULL);
+
+
+--
+-- Data for Name: vis_passes; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.vis_passes VALUES
+	(1, 1, 1, 'Fever, feeling unwell', 'Madhu Kulkarni (Father)', 'Class teacher', '2026-12-31 12:55:20.253634-08', NULL),
+	(2, 1, 2, 'Family function', 'Gaurav Pandey (Uncle)', 'Principal', '2026-12-30 12:55:20.253898-08', NULL),
+	(3, 1, 3, 'Doctor appointment', 'Harish Saxena (Mother)', 'Class teacher', '2026-12-29 12:55:20.254092-08', NULL),
+	(4, 3, 105, 'Fever, feeling unwell', 'Anil Pillai (Father)', 'Class teacher', '2026-12-31 12:55:20.255438-08', NULL),
+	(5, 3, 106, 'Family function', 'Sunil Singh (Uncle)', 'Principal', '2026-12-30 12:55:20.255743-08', NULL),
+	(6, 3, 107, 'Doctor appointment', 'Meena Bose (Mother)', 'Class teacher', '2026-12-29 12:55:20.255883-08', NULL);
 
 
 --
@@ -18277,7 +18634,7 @@ SELECT pg_catalog.setval('public.att_publish_id_seq', 1, true);
 -- Name: audit_log_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.audit_log_id_seq', 594, true);
+SELECT pg_catalog.setval('public.audit_log_id_seq', 628, true);
 
 
 --
@@ -18743,6 +19100,27 @@ SELECT pg_catalog.setval('public.ptm_days_id_seq', 3, true);
 
 
 --
+-- Name: ptm_mt_bookings_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.ptm_mt_bookings_id_seq', 7, true);
+
+
+--
+-- Name: ptm_mt_days_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.ptm_mt_days_id_seq', 2, true);
+
+
+--
+-- Name: ptm_mt_slots_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.ptm_mt_slots_id_seq', 50, true);
+
+
+--
 -- Name: ptm_slots_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
@@ -19026,7 +19404,21 @@ SELECT pg_catalog.setval('public.transport_stops_id_seq', 15, true);
 -- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.users_id_seq', 104, true);
+SELECT pg_catalog.setval('public.users_id_seq', 112, true);
+
+
+--
+-- Name: vis_log_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.vis_log_id_seq', 13, true);
+
+
+--
+-- Name: vis_passes_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.vis_passes_id_seq', 7, true);
 
 
 --
@@ -20214,6 +20606,54 @@ ALTER TABLE ONLY public.ptm_days
 
 
 --
+-- Name: ptm_mt_bookings ptm_mt_bookings_day_id_staff_id_student_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ptm_mt_bookings
+    ADD CONSTRAINT ptm_mt_bookings_day_id_staff_id_student_id_key UNIQUE (day_id, staff_id, student_id);
+
+
+--
+-- Name: ptm_mt_bookings ptm_mt_bookings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ptm_mt_bookings
+    ADD CONSTRAINT ptm_mt_bookings_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: ptm_mt_bookings ptm_mt_bookings_slot_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ptm_mt_bookings
+    ADD CONSTRAINT ptm_mt_bookings_slot_id_key UNIQUE (slot_id);
+
+
+--
+-- Name: ptm_mt_days ptm_mt_days_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ptm_mt_days
+    ADD CONSTRAINT ptm_mt_days_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: ptm_mt_slots ptm_mt_slots_day_id_staff_id_class_id_starts_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ptm_mt_slots
+    ADD CONSTRAINT ptm_mt_slots_day_id_staff_id_class_id_starts_key UNIQUE (day_id, staff_id, class_id, starts);
+
+
+--
+-- Name: ptm_mt_slots ptm_mt_slots_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ptm_mt_slots
+    ADD CONSTRAINT ptm_mt_slots_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: ptm_slots ptm_slots_day_id_staff_id_starts_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -20798,6 +21238,22 @@ ALTER TABLE ONLY public.users
 
 
 --
+-- Name: vis_log vis_log_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vis_log
+    ADD CONSTRAINT vis_log_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: vis_passes vis_passes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vis_passes
+    ADD CONSTRAINT vis_passes_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: acc_expenses_day; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -21134,6 +21590,41 @@ CREATE INDEX notifications_school ON public.notifications USING btree (school_id
 
 
 --
+-- Name: ptm_days_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ptm_days_school ON public.ptm_days USING btree (school_id, day);
+
+
+--
+-- Name: ptm_mt_bookings_user; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ptm_mt_bookings_user ON public.ptm_mt_bookings USING btree (user_id);
+
+
+--
+-- Name: ptm_mt_days_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ptm_mt_days_school ON public.ptm_mt_days USING btree (school_id, day);
+
+
+--
+-- Name: ptm_mt_slots_day; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ptm_mt_slots_day ON public.ptm_mt_slots USING btree (day_id, staff_id);
+
+
+--
+-- Name: ptm_slots_day; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ptm_slots_day ON public.ptm_slots USING btree (day_id, staff_id);
+
+
+--
 -- Name: qb_paper_scope; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -21257,6 +21748,20 @@ CREATE INDEX syl_plan_cs ON public.syl_plan USING btree (school_id, class_id, su
 --
 
 CREATE INDEX syl_topic_cs ON public.syl_topic USING btree (school_id, class_id, subject_id);
+
+
+--
+-- Name: vis_log_school_in; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX vis_log_school_in ON public.vis_log USING btree (school_id, in_time);
+
+
+--
+-- Name: vis_passes_school_out; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX vis_passes_school_out ON public.vis_passes USING btree (school_id, out_time);
 
 
 --
@@ -23100,6 +23605,94 @@ ALTER TABLE ONLY public.ptm_days
 
 
 --
+-- Name: ptm_mt_bookings ptm_mt_bookings_day_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ptm_mt_bookings
+    ADD CONSTRAINT ptm_mt_bookings_day_id_fkey FOREIGN KEY (day_id) REFERENCES public.ptm_mt_days(id) ON DELETE CASCADE;
+
+
+--
+-- Name: ptm_mt_bookings ptm_mt_bookings_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ptm_mt_bookings
+    ADD CONSTRAINT ptm_mt_bookings_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: ptm_mt_bookings ptm_mt_bookings_slot_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ptm_mt_bookings
+    ADD CONSTRAINT ptm_mt_bookings_slot_id_fkey FOREIGN KEY (slot_id) REFERENCES public.ptm_mt_slots(id) ON DELETE CASCADE;
+
+
+--
+-- Name: ptm_mt_bookings ptm_mt_bookings_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ptm_mt_bookings
+    ADD CONSTRAINT ptm_mt_bookings_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id) ON DELETE CASCADE;
+
+
+--
+-- Name: ptm_mt_bookings ptm_mt_bookings_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ptm_mt_bookings
+    ADD CONSTRAINT ptm_mt_bookings_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
+
+
+--
+-- Name: ptm_mt_bookings ptm_mt_bookings_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ptm_mt_bookings
+    ADD CONSTRAINT ptm_mt_bookings_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: ptm_mt_days ptm_mt_days_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ptm_mt_days
+    ADD CONSTRAINT ptm_mt_days_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: ptm_mt_slots ptm_mt_slots_class_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ptm_mt_slots
+    ADD CONSTRAINT ptm_mt_slots_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: ptm_mt_slots ptm_mt_slots_day_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ptm_mt_slots
+    ADD CONSTRAINT ptm_mt_slots_day_id_fkey FOREIGN KEY (day_id) REFERENCES public.ptm_mt_days(id) ON DELETE CASCADE;
+
+
+--
+-- Name: ptm_mt_slots ptm_mt_slots_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ptm_mt_slots
+    ADD CONSTRAINT ptm_mt_slots_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: ptm_mt_slots ptm_mt_slots_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ptm_mt_slots
+    ADD CONSTRAINT ptm_mt_slots_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id) ON DELETE CASCADE;
+
+
+--
 -- Name: ptm_slots ptm_slots_day_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -24081,6 +24674,30 @@ ALTER TABLE ONLY public.users
 
 ALTER TABLE ONLY public.users
     ADD CONSTRAINT users_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id) ON DELETE SET NULL;
+
+
+--
+-- Name: vis_log vis_log_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vis_log
+    ADD CONSTRAINT vis_log_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: vis_passes vis_passes_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vis_passes
+    ADD CONSTRAINT vis_passes_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: vis_passes vis_passes_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vis_passes
+    ADD CONSTRAINT vis_passes_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
 
 
 --
