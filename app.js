@@ -256,14 +256,18 @@
   };
 
   // ---------- router ----------
+  const api = { V, S, save, D, $, $$, esc, money, toast, openModal, byId, dueMonths, clsOptions, iso, TODAY, CM, today, monthLabel, MN, guard: null };
   function route() {
-    const name = (location.hash || '#dashboard').slice(1);
-    const view = V[name] ? name : 'dashboard';
+    let name = (location.hash || '#dashboard').slice(1);
+    if (!V[name]) name = 'dashboard';
+    if (api.guard) { const g = api.guard(name); if (g !== name) { name = g; history.replaceState(null, '', '#' + g); } }
+    const view = name;
     $$('.side a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + view));
     $('#modal').hidden = true;
     V[view]($('#view'));
     $('#view').focus({ preventScroll: true });
   }
+  if (window.DEMOMODS) window.DEMOMODS(api);
   window.addEventListener('hashchange', route);
   route();
 })();

@@ -8,23 +8,43 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="demo-banner">Demo with sample data only. Nothing you enter leaves your browser. <button id="reset" type="button">Reset demo</button></div>
+<div class="demo-banner">Demo with sample data only. Nothing you enter leaves your browser. <button id="reset" type="button">Reset demo</button> <label>View as <select id="role"><option value="a">Admin</option><option value="t">Teacher</option><option value="p">Parent</option></select></label></div>
 <div class="layout">
   <nav class="side" aria-label="Main">
     <div class="brand">Sunrise Public School<small>Session <span id="sess"></span></small></div>
-    <a href="#dashboard">Dashboard</a>
-    <a href="#students">Students</a>
-    <a href="#attendance">Attendance</a>
-    <a href="#fees">Fees</a>
-    <a href="#exams">Exams and report cards</a>
-    <a href="#notices">Notices</a>
-    <a href="#app">Parent app</a>
+    <a href="#dashboard" data-r="a t">Dashboard</a>
+    <h4>People</h4>
+    <a href="#students" data-r="a t">Students</a>
+    <a href="#admissions" data-r="a">Admissions</a>
+    <a href="#staff" data-r="a">Staff</a>
+    <h4>Academics</h4>
+    <a href="#attendance" data-r="a t">Attendance</a>
+    <a href="#homework" data-r="a t">Homework</a>
+    <a href="#timetable" data-r="a t">Timetable</a>
+    <a href="#exams" data-r="a t">Exams and report cards</a>
+    <a href="#certificates" data-r="a">Certificates</a>
+    <h4>Money</h4>
+    <a href="#fees" data-r="a">Fees</a>
+    <a href="#feestructure" data-r="a">Fee structure</a>
+    <a href="#payroll" data-r="a">Payroll</a>
+    <h4>Facilities</h4>
+    <a href="#library" data-r="a t">Library</a>
+    <a href="#transport" data-r="a">Transport</a>
+    <a href="#hostel" data-r="a">Hostel</a>
+    <a href="#inventory" data-r="a">Inventory</a>
+    <h4>Communication</h4>
+    <a href="#notices" data-r="a t">Notices</a>
+    <a href="#app" data-r="a p">Parent app</a>
+    <h4>Admin</h4>
+    <a href="#setup" data-r="a">School setup</a>
+    <a href="#reports" data-r="a">Reports</a>
   </nav>
   <main id="view" tabindex="-1"></main>
 </div>
 <div id="modal" class="modal" hidden><div class="modal-box"><button class="close" type="button" aria-label="Close">&times;</button><div id="modal-body"></div></div></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <script src="data.js"></script>
+<script src="modules.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

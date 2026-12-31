@@ -61,3 +61,9 @@ input[type=number]{width:70px}
 .muted{color:#667;font-size:13px}
 @media(max-width:760px){.layout{flex-direction:column}.side{width:100%;display:flex;overflow:auto;padding:0}.brand{display:none}.side a{white-space:nowrap}}
 @media print{body *{visibility:hidden}.receipt,.receipt *{visibility:visible}.receipt{position:absolute;left:0;top:0;width:100%}}
+
+.side h4{margin:12px 16px 2px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.side a[hidden],.side h4[hidden]{display:none}
+.cert{border:3px double #345;padding:22px;text-align:center;line-height:1.7}
+input[type=number]{width:90px}
+.tw table input[type=number]{width:70px}
