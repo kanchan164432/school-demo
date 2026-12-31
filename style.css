@@ -67,3 +67,6 @@ input[type=number]{width:70px}
 .cert{border:3px double #345;padding:22px;text-align:center;line-height:1.7}
 input[type=number]{width:90px}
 .tw table input[type=number]{width:70px}
+
+.hint{background:#eef6ff;border-left:4px solid #2b6cb0;padding:8px 12px;margin:0 0 14px;font-size:13px;color:#234}
+.guide h2{margin-top:22px}.guide ol li{margin:5px 0}

@@ -269,6 +269,32 @@ window.DEMOMODS = function (A) {
     el.addEventListener('click', (e) => { const b = e.target.closest('button[data-k]'); if (b) download(R[b.dataset.k][0], R[b.dataset.k][1]()); });
   };
 
+
+  // ---------- guidance: a hint under each title, and a Guide page ----------
+  V.guide = function (el) {
+    const g = window.GUIDE[role === 'p' ? 'parent' : role === 't' ? 'teacher' : 'admin'];
+    const sect = (t, l) => '<h2>' + t + '</h2><ol>' + l.map((s) => '<li><b>' + esc(s[0]) + ':</b> ' + esc(s[1]) + ' <a href="#' + (role === 'p' ? 'app' : s[2]) + '">Open</a></li>').join('') + '</ol>';
+    el.innerHTML = '<div class="guide"><h1>' + esc(g.title) + '</h1><p>' + esc(g.intro) + '</p>' + sect('Once, when you start', g.setup) + sect('Every day', g.daily) + sect('Weekly, monthly or yearly', g.periodic) + '</div>';
+  };
+  const HINTS = {
+    dashboard: 'Start here each morning. <b>Needs attention</b> shows classes without attendance and students with fees overdue. New to the app? Open the <a href="#guide">Guide</a> for a day-in-the-life checklist.',
+    students: '<b>Find a student:</b> type part of a name, ID or guardian, or pick a class. Click a row for the profile.',
+    attendance: '<b>Daily, first period:</b> pick the class, press <b>Mark all present</b>, then tap <b>Absent</b> for children who are away. A child left unmarked is never counted as absent.',
+    fees: '<b>At the counter:</b> pick the class and student, check the months due, choose the payment mode and collect. A receipt opens to print.',
+    feestructure: '<b>One-time setup, then yearly:</b> each row is a fee head, each column a class. Tick <b>Monthly</b> only for fees charged every month. The Monthly total row is what parents are billed. Zero means free.',
+    exams: '<b>After each test:</b> pick the exam and class, type marks out of 100. Totals and grades fill in themselves. Click a name for the report card.',
+    homework: '<b>After class:</b> pick the class, subject and task, and say when it is due. Parents see it in the Parent app.',
+    notices: '<b>When to send:</b> holidays, events, fee due dates. Tick Urgent only for closures and safety alerts.',
+    staff: '<b>Add teachers first</b>, then pick class teachers in School setup. Mark staff attendance each morning.',
+    setup: '<b>Once, at the start of the year:</b> add classes, pick a class teacher for each, and list your subjects.',
+    payroll: '<b>Monthly:</b> enter leave days for each person, then mark paid. Open a payslip to print it.',
+    timetable: '<b>Once per term:</b> pick a subject for each period. A warning shows if one teacher is in two classes at once.',
+  };
+  Object.keys(HINTS).forEach((k) => {
+    const f = V[k]; if (!f) return;
+    V[k] = function (el) { f(el); const h1 = el.querySelector('h1'); if (h1 && !el.querySelector('.hint')) h1.insertAdjacentHTML('afterend', '<div class="hint">' + HINTS[k] + '</div>'); };
+  });
+
   // ---------- roles ----------
   const sel = $('#role'); let role = 'a';
   try { role = localStorage.getItem('sdemo.role') || 'a'; } catch (e) { role = 'a'; }
