@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>School Management System: Demo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="demo-banner">Demo with sample data only. Nothing you enter leaves your browser. <button id="reset" type="button">Reset demo</button></div>
+<div class="layout">
+  <nav class="side" aria-label="Main">
+    <div class="brand">Sunrise Public School<small>Session <span id="sess"></span></small></div>
+    <a href="#dashboard">Dashboard</a>
+    <a href="#students">Students</a>
+    <a href="#attendance">Attendance</a>
+    <a href="#fees">Fees</a>
+    <a href="#exams">Exams and report cards</a>
+    <a href="#notices">Notices</a>
+    <a href="#app">Parent app</a>
+  </nav>
+  <main id="view" tabindex="-1"></main>
+</div>
+<div id="modal" class="modal" hidden><div class="modal-box"><button class="close" type="button" aria-label="Close">&times;</button><div id="modal-body"></div></div></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
