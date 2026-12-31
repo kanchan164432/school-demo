@@ -1832,6 +1832,44 @@ window.SCHOOL_PLUGINS.push({ id: 'dataexport', label: 'Data export', roles: 'a',
 })();
 ;(function(){
 (function () {
+  const run = (toast, fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message || 'Failed'); } };
+  window.SCHOOL_PLUGINS.push({ id: 'lostfound', label: 'Lost and found', roles: 'at', group: 'Daily work', feature: 'lostfound',
+    view: async (el, { api, esc, toast, table, hint, openModal, me, $, dl }) => {
+      const adm = me.role === 'admin';
+      el.innerHTML = '<h1>Lost and found</h1>' + hint('<b>What this is for:</b> write down every item found around school and mark it claimed when a student collects it. Items unclaimed for over 30 days are flagged so you can clear them.') +
+        '<div class="panel"><h2>Log a found item</h2><div class="bar"><label>Item<input id="lfd_d" maxlength="200"></label><label>Found where<input id="lfd_w" maxlength="120"></label><label>Date found<input type="date" id="lfd_o"></label><button type="button" id="lfd_add">Add</button></div></div>' +
+        '<div class="panel"><h2>Items</h2><div class="bar"><label>Show<select id="lfd_v"><option value="">All</option><option value="unclaimed">Unclaimed</option><option value="overdue">Unclaimed over 30 days</option><option value="claimed">Claimed</option></select></label><button type="button" id="lfd_csv">Download CSV</button></div><div id="lfd_l"></div></div>';
+      const R = (fn) => run(toast, fn);
+      const vq = () => ($('#lfd_v').value ? '?view=' + $('#lfd_v').value : '');
+      async function list() {
+        const l = await api('GET', '/lostfound/items' + vq());
+        $('#lfd_l').innerHTML = l.length ? table(['Item', 'Found where', 'Found on', 'Status', ''], l.map((i) => '<tr><td>' + esc(i.description) + '</td><td>' + esc(i.found_where) + '</td><td>' + esc(i.found_on) + '</td><td>' + (i.claimed ? 'Claimed by ' + esc(i.claimed_by || '-') + ' on ' + esc(i.claimed_on || '') + (i.claim_note ? ' (' + esc(i.claim_note) + ')' : '') : i.overdue ? '<span class="tag bad">Unclaimed over 30 days</span>' : 'Unclaimed') + '</td><td>' + (i.claimed ? '' : '<button type="button" class="lfd_claim" data-id="' + i.id + '">Mark claimed</button> ') + (adm ? '<button type="button" class="lfd_del" data-id="' + i.id + '">Delete</button>' : '') + '</td></tr>')) : '<p class="muted">No items.</p>';
+      }
+      async function claim(id) {
+        const st = await api('GET', '/lostfound/students');
+        openModal('<h3>Mark claimed</h3><div class="bar"><label>Claimed by<select id="lfd_cs">' + st.map((s) => '<option value="' + s.id + '">' + esc(s.name) + ' (' + esc(s.class) + ')</option>').join('') + '</select></label><label>Date<input type="date" id="lfd_cd"></label><label>Note<input id="lfd_cn" maxlength="200"></label></div><p><button type="button" id="lfd_cok">Save</button> <button type="button" id="lfd_cx">Cancel</button></p>');
+        document.getElementById('lfd_cx').onclick = () => { document.getElementById('modal').hidden = true; };
+        document.getElementById('lfd_cok').onclick = R(async () => { await api('POST', '/lostfound/items/' + id + '/claim', { student_id: Number($('#lfd_cs').value), claimed_on: $('#lfd_cd').value || null, note: $('#lfd_cn').value }); document.getElementById('modal').hidden = true; toast('Marked claimed'); await list(); });
+      }
+      $('#lfd_add').onclick = R(async () => { await api('POST', '/lostfound/items', { description: $('#lfd_d').value, found_where: $('#lfd_w').value, found_on: $('#lfd_o').value || null }); ['d', 'w', 'o'].forEach((k) => { $('#lfd_' + k).value = ''; }); toast('Added'); await list(); });
+      $('#lfd_v').onchange = R(list);
+      $('#lfd_csv').onclick = () => dl('/lostfound/items.csv' + vq());
+      el.onclick = R(async (e) => { const c = e.target.closest('.lfd_claim'), d = e.target.closest('.lfd_del'); if (c) await claim(c.dataset.id); if (d) { await api('DELETE', '/lostfound/items/' + d.dataset.id); await list(); } });
+      await list();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'plostfound', label: 'Lost and found', roles: 'p', group: 'School', feature: 'lostfound',
+    view: async (el, { api, esc, toast, table, hint }) => {
+      try {
+        const l = await api('GET', '/parent/lostfound-items');
+        el.innerHTML = '<h1>Lost and found</h1>' + hint('Items found at school in the last 60 days that nobody has claimed yet. If something is your child\'s, please visit the school office.') + (l.length ? table(['Item', 'Found where', 'Found on'], l.map((i) => '<tr><td>' + esc(i.description) + '</td><td>' + esc(i.found_where) + '</td><td>' + esc(i.found_on) + '</td></tr>')) : '<p class="muted">Nothing is waiting to be claimed.</p>');
+      } catch (e) { toast(e.message || 'Failed'); }
+    } });
+})();
+
+})();
+;(function(){
+(function () {
   const st = document.createElement('style');
   st.textContent = '.msgb{padding:8px 10px;margin:6px 0;border-radius:8px;background:#f1f3f8;max-width:80%}.msgb.me{background:#dfe9ff;margin-left:auto}.msgb small{color:#667}.ubadge{background:#c0392b;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:4px}.ptmgrid td button{padding:2px 8px}';
   document.head.appendChild(st);

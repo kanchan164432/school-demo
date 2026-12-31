@@ -3110,6 +3110,44 @@ ALTER SEQUENCE public.leave_requests_id_seq OWNED BY public.leave_requests.id;
 
 
 --
+-- Name: lfd_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lfd_items (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    description text NOT NULL,
+    found_where text NOT NULL,
+    found_on date DEFAULT CURRENT_DATE NOT NULL,
+    claimed boolean DEFAULT false NOT NULL,
+    claimed_student_id integer,
+    claimed_on date,
+    claim_note text,
+    created_by integer
+);
+
+
+--
+-- Name: lfd_items_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lfd_items_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: lfd_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lfd_items_id_seq OWNED BY public.lfd_items.id;
+
+
+--
 -- Name: lib2_book_info; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -5976,6 +6014,13 @@ ALTER TABLE ONLY public.learn_material ALTER COLUMN id SET DEFAULT nextval('publ
 --
 
 ALTER TABLE ONLY public.leave_requests ALTER COLUMN id SET DEFAULT nextval('public.leave_requests_id_seq'::regclass);
+
+
+--
+-- Name: lfd_items id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lfd_items ALTER COLUMN id SET DEFAULT nextval('public.lfd_items_id_seq'::regclass);
 
 
 --
@@ -11394,7 +11439,16 @@ INSERT INTO public.audit_log VALUES
 	(625, 1, 112, 'T P2', 'parent', 'POST', '/api/parent/ptm2/book', 409, '2026-12-31 14:57:06.53388-08'),
 	(626, 1, 111, 'T P1', 'parent', 'DELETE', '/api/parent/ptm2/bookings/4', 404, '2026-12-31 14:57:13.393164-08'),
 	(627, 1, 112, 'T P2', 'parent', 'DELETE', '/api/parent/ptm2/bookings/4', 200, '2026-12-31 14:57:13.406403-08'),
-	(628, 1, 112, 'T P2', 'parent', 'POST', '/api/parent/ptm2/book', 200, '2026-12-31 14:57:13.419461-08');
+	(628, 1, 112, 'T P2', 'parent', 'POST', '/api/parent/ptm2/book', 200, '2026-12-31 14:57:13.419461-08'),
+	(629, 1, 114, 'LFD teacher', 'teacher', 'POST', '/api/lostfound/items', 200, '2026-12-31 15:01:00.170779-08'),
+	(630, 1, 114, 'LFD teacher', 'teacher', 'POST', '/api/lostfound/items', 400, '2026-12-31 15:01:00.183919-08'),
+	(631, 1, 114, 'LFD teacher', 'teacher', 'POST', '/api/lostfound/items', 400, '2026-12-31 15:01:00.196213-08'),
+	(632, 1, 114, 'LFD teacher', 'teacher', 'POST', '/api/lostfound/items/17/claim', 200, '2026-12-31 15:01:00.243984-08'),
+	(633, 1, 114, 'LFD teacher', 'teacher', 'POST', '/api/lostfound/items/17/claim', 404, '2026-12-31 15:01:00.25488-08'),
+	(634, 1, 114, 'LFD teacher', 'teacher', 'DELETE', '/api/lostfound/items/17', 403, '2026-12-31 15:01:00.264731-08'),
+	(635, 3, 116, 'LFD admin', 'admin', 'DELETE', '/api/lostfound/items/17', 404, '2026-12-31 15:01:00.275074-08'),
+	(636, 1, 115, 'LFD parent', 'parent', 'POST', '/api/lostfound/items', 403, '2026-12-31 15:01:00.311697-08'),
+	(637, 1, 113, 'LFD admin', 'admin', 'DELETE', '/api/lostfound/items/17', 200, '2026-12-31 15:01:00.347397-08');
 
 
 --
@@ -14578,6 +14632,29 @@ INSERT INTO public.leave_requests VALUES
 
 
 --
+-- Data for Name: lfd_items; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.lfd_items VALUES
+	(1, 1, 'Blue water bottle with a dented lid', 'Playground', '2026-12-29', false, NULL, NULL, NULL, NULL),
+	(2, 1, 'Red woollen sweater, size 30', 'Class corridor', '2026-12-26', false, NULL, NULL, NULL, NULL),
+	(3, 1, 'Geometry box with a name scratched off', 'Library', '2026-12-19', false, NULL, NULL, NULL, NULL),
+	(4, 1, 'Black umbrella', 'Main gate', '2026-12-11', false, NULL, NULL, NULL, NULL),
+	(5, 1, 'Grey school cap', 'Canteen', '2026-11-16', false, NULL, NULL, NULL, NULL),
+	(6, 1, 'Yellow lunch box', 'Assembly hall', '2026-10-22', false, NULL, NULL, NULL, NULL),
+	(7, 1, 'Pair of spectacles in a green case', 'Science lab', '2026-12-23', false, NULL, NULL, NULL, NULL),
+	(8, 1, 'Brown leather school shoes, size 5', 'Changing room', '2026-12-21', true, 1, '2026-12-23', 'Collected by mother', NULL),
+	(9, 3, 'Blue water bottle with a dented lid', 'Playground', '2026-12-29', false, NULL, NULL, NULL, NULL),
+	(10, 3, 'Red woollen sweater, size 30', 'Class corridor', '2026-12-26', false, NULL, NULL, NULL, NULL),
+	(11, 3, 'Geometry box with a name scratched off', 'Library', '2026-12-19', false, NULL, NULL, NULL, NULL),
+	(12, 3, 'Black umbrella', 'Main gate', '2026-12-11', false, NULL, NULL, NULL, NULL),
+	(13, 3, 'Grey school cap', 'Canteen', '2026-11-16', false, NULL, NULL, NULL, NULL),
+	(14, 3, 'Yellow lunch box', 'Assembly hall', '2026-10-22', false, NULL, NULL, NULL, NULL),
+	(15, 3, 'Pair of spectacles in a green case', 'Science lab', '2026-12-23', false, NULL, NULL, NULL, NULL),
+	(16, 3, 'Brown leather school shoes, size 5', 'Changing room', '2026-12-21', true, 105, '2026-12-23', 'Collected by mother', NULL);
+
+
+--
 -- Data for Name: lib2_book_info; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -17207,7 +17284,8 @@ INSERT INTO public.schema_migrations VALUES
 	('370_reconcile.sql', '2026-12-31 14:00:03.981094-08'),
 	('390_staffdob.sql', '2026-12-31 14:51:29.75172-08'),
 	('400_visitors.sql', '2026-12-31 14:55:20.156556-08'),
-	('410_ptm.sql', '2026-12-31 14:56:30.066076-08');
+	('410_ptm.sql', '2026-12-31 14:56:30.066076-08'),
+	('420_lostfound.sql', '2026-12-31 15:00:48.578501-08');
 
 
 --
@@ -18460,16 +18538,16 @@ INSERT INTO public.transport_stops VALUES
 --
 
 INSERT INTO public.users VALUES
-	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$/lxpAUktyLNHZPEEU9me6ec1DmElB5ETEe7unswExDdLdbGlSsXTm', 'admin', true, NULL),
-	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$/lxpAUktyLNHZPEEU9me6ec1DmElB5ETEe7unswExDdLdbGlSsXTm', 'parent', true, NULL),
-	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$/lxpAUktyLNHZPEEU9me6ec1DmElB5ETEe7unswExDdLdbGlSsXTm', 'owner', true, NULL),
-	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$/lxpAUktyLNHZPEEU9me6ec1DmElB5ETEe7unswExDdLdbGlSsXTm', 'teacher', true, 4),
-	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$/lxpAUktyLNHZPEEU9me6ec1DmElB5ETEe7unswExDdLdbGlSsXTm', 'teacher', true, 10),
-	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$/lxpAUktyLNHZPEEU9me6ec1DmElB5ETEe7unswExDdLdbGlSsXTm', 'teacher', true, 11),
-	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$/lxpAUktyLNHZPEEU9me6ec1DmElB5ETEe7unswExDdLdbGlSsXTm', 'admin', true, NULL),
-	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$/lxpAUktyLNHZPEEU9me6ec1DmElB5ETEe7unswExDdLdbGlSsXTm', 'teacher', true, 14),
-	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$/lxpAUktyLNHZPEEU9me6ec1DmElB5ETEe7unswExDdLdbGlSsXTm', 'teacher', true, 15),
-	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$/lxpAUktyLNHZPEEU9me6ec1DmElB5ETEe7unswExDdLdbGlSsXTm', 'parent', true, NULL);
+	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$MbHrnFWCW4iXXn9JAvUXFeFXFnlRjJiz.MWdXttcBJU8htB5tLVLm', 'admin', true, NULL),
+	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$MbHrnFWCW4iXXn9JAvUXFeFXFnlRjJiz.MWdXttcBJU8htB5tLVLm', 'parent', true, NULL),
+	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$MbHrnFWCW4iXXn9JAvUXFeFXFnlRjJiz.MWdXttcBJU8htB5tLVLm', 'owner', true, NULL),
+	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$MbHrnFWCW4iXXn9JAvUXFeFXFnlRjJiz.MWdXttcBJU8htB5tLVLm', 'teacher', true, 4),
+	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$MbHrnFWCW4iXXn9JAvUXFeFXFnlRjJiz.MWdXttcBJU8htB5tLVLm', 'teacher', true, 10),
+	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$MbHrnFWCW4iXXn9JAvUXFeFXFnlRjJiz.MWdXttcBJU8htB5tLVLm', 'teacher', true, 11),
+	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$MbHrnFWCW4iXXn9JAvUXFeFXFnlRjJiz.MWdXttcBJU8htB5tLVLm', 'admin', true, NULL),
+	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$MbHrnFWCW4iXXn9JAvUXFeFXFnlRjJiz.MWdXttcBJU8htB5tLVLm', 'teacher', true, 14),
+	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$MbHrnFWCW4iXXn9JAvUXFeFXFnlRjJiz.MWdXttcBJU8htB5tLVLm', 'teacher', true, 15),
+	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$MbHrnFWCW4iXXn9JAvUXFeFXFnlRjJiz.MWdXttcBJU8htB5tLVLm', 'parent', true, NULL);
 
 
 --
@@ -18634,7 +18712,7 @@ SELECT pg_catalog.setval('public.att_publish_id_seq', 1, true);
 -- Name: audit_log_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.audit_log_id_seq', 628, true);
+SELECT pg_catalog.setval('public.audit_log_id_seq', 637, true);
 
 
 --
@@ -19030,6 +19108,13 @@ SELECT pg_catalog.setval('public.leave_requests_id_seq', 12, true);
 
 
 --
+-- Name: lfd_items_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.lfd_items_id_seq', 17, true);
+
+
+--
 -- Name: lib2_fines_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
@@ -19404,7 +19489,7 @@ SELECT pg_catalog.setval('public.transport_stops_id_seq', 15, true);
 -- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.users_id_seq', 112, true);
+SELECT pg_catalog.setval('public.users_id_seq', 116, true);
 
 
 --
@@ -20467,6 +20552,14 @@ ALTER TABLE ONLY public.learn_material
 
 ALTER TABLE ONLY public.leave_requests
     ADD CONSTRAINT leave_requests_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: lfd_items lfd_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lfd_items
+    ADD CONSTRAINT lfd_items_pkey PRIMARY KEY (id);
 
 
 --
@@ -21552,6 +21645,13 @@ CREATE INDEX iv_duty_ix ON public.iv_duty USING btree (school_id, exam_id, duty_
 --
 
 CREATE INDEX leave_school_status ON public.leave_requests USING btree (school_id, status);
+
+
+--
+-- Name: lfd_items_school_found; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX lfd_items_school_found ON public.lfd_items USING btree (school_id, found_on);
 
 
 --
@@ -23322,6 +23422,22 @@ ALTER TABLE ONLY public.leave_requests
 
 ALTER TABLE ONLY public.leave_requests
     ADD CONSTRAINT leave_requests_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: lfd_items lfd_items_claimed_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lfd_items
+    ADD CONSTRAINT lfd_items_claimed_student_id_fkey FOREIGN KEY (claimed_student_id) REFERENCES public.students(id) ON DELETE SET NULL;
+
+
+--
+-- Name: lfd_items lfd_items_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lfd_items
+    ADD CONSTRAINT lfd_items_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
 
 
 --
