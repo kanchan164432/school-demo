@@ -509,6 +509,11 @@
   };
 
   // ---------- shell ----------
+  // Feature plug-ins (public/feat_*.js) register screens here.
+  (window.SCHOOL_PLUGINS || []).forEach((p) => {
+    NAV.push([p.id, p.label, p.roles, p.group, p.feature]);
+    V[p.id] = (el) => Promise.resolve(p.view(el, { api, esc, toast, table, opts, hint, openModal, money, mlabel, todayIso, me, $, $$, dl, myCls }));
+  });
   function route() {
     if (!me) return; let name = (location.hash || '#dashboard').slice(1); if (!V[name] || !allowed(name)) name = me.role === 'owner' ? 'platform' : 'dashboard';
     $$('.side a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + name)); $('#modal').hidden = true;

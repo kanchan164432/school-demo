@@ -4,7 +4,7 @@
   var CK = 'demo.cookies', jarData = {};
   try { jarData = JSON.parse(sessionStorage.getItem(CK) || '{}'); } catch (e) {}
   var jar = { get: function () { return jarData; }, set: function (k, v) { jarData[k] = v; sessionStorage.setItem(CK, JSON.stringify(jarData)); }, clear: function (k) { delete jarData[k]; sessionStorage.setItem(CK, JSON.stringify(jarData)); } };
-  var DB = 'school-demo-v1', engine = null, resolveReady, ready = new Promise(function (r) { resolveReady = r; });
+  var BUILD = 'bmyc226ge', DB = 'school-demo-' + BUILD, engine = null, resolveReady, ready = new Promise(function (r) { resolveReady = r; });
   var status = document.createElement('div');
   status.id = 'demo-loading';
   status.style.cssText = 'position:fixed;inset:0;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:16px system-ui;z-index:9999;text-align:center;padding:20px';
@@ -13,6 +13,7 @@
 
   (async function () {
     try {
+      try { if (indexedDB.databases) (await indexedDB.databases()).forEach(function (d) { if (d.name && d.name.indexOf('school-demo') >= 0 && d.name.indexOf(BUILD) < 0) indexedDB.deleteDatabase(d.name); }); } catch (e) {}
       var mod = await import('./engine.js');
       var wasm = WebAssembly.compileStreaming(realFetch('pglite.wasm'));
       var initdb = WebAssembly.compileStreaming(realFetch('initdb.wasm'));
@@ -73,6 +74,7 @@
     ['Maths teacher', 'maths@school.local'],
     ['English teacher', 'english@school.local'],
     ['Parent', 'parent@school.local'],
+    ['Greenfield parent', 'parent@greenfield.local'],
     ['Greenfield admin', 'admin@greenfield.local'],
     ['Greenfield class teacher', 'classteacher@greenfield.local'],
     ['Greenfield science teacher', 'science@greenfield.local'],
