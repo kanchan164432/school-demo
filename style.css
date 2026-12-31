@@ -67,6 +67,21 @@ input[type=number]{width:70px}
 .cert{border:3px double #345;padding:22px;text-align:center;line-height:1.7}
 input[type=number]{width:90px}
 .tw table input[type=number]{width:70px}
-
 .hint{background:#eef6ff;border-left:4px solid #2b6cb0;padding:8px 12px;margin:0 0 14px;font-size:13px;color:#234}
-.guide h2{margin-top:22px}.guide ol li{margin:5px 0}
+.hint b{color:#12407a}
+.login{max-width:340px;margin:12vh auto;background:#fff;padding:22px;border-radius:10px;box-shadow:0 2px 12px #0002}
+.login label{display:flex;flex-direction:column;gap:3px;margin:10px 0;font-size:13px}
+.login input,.login button{width:100%;box-sizing:border-box}
+.err{color:#b02a2a;min-height:1.2em}
+.steps li{margin:6px 0}
+.steps .done{color:#2a7a3b}
+.steps .done::before{content:"\2713 "}
+.guide h2{margin-top:22px}
+.guide ol li{margin:5px 0}
+.who{margin-left:auto;padding:0 14px;color:#fff;font-size:12px}
+.hidden{display:none!important}
+
+.side details.grp{border-top:1px solid #ffffff22}.side summary{cursor:pointer;padding:9px 16px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.85;list-style:none}.side summary::before{content:'\25B8  '}.side details[open]>summary::before{content:'\25BE  '}.side details a{padding-left:28px}
+.ph { border-radius: 8px; object-fit: cover; vertical-align: middle; background: #eee; }
+.ph0 { display: inline-block; font-size: 11px; color: #777; padding: 14px 6px; border: 1px dashed #bbb; border-radius: 8px; }
+.pbx { margin: 6px 0 10px; }
