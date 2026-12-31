@@ -144,3 +144,31 @@ window.GUIDE = {
   function add(w, r) { var g = window.GUIDE[w]; if (g && g.periodic) r.forEach(function (x) { g.periodic.push(x); }); }
   add('admin', A.concat(T)); add('teacher', T); add('parent', P);
 })();
+
+/* More feature rows (approvals, question bank, fee analytics and others). */
+(function () {
+  var A = [
+    ['Alumni network', 'Keep in touch with past students (admin). 1) Add alumni with contact details. 2) Search or filter the list. 3) Use it for events and reunions.', 'alumninet'],
+    ['Counselling notes', 'Private counselling records (admin). 1) Pick the student. 2) Add a dated note. 3) Review the history before the next meeting.', 'counsel'],
+    ['Fee analytics', 'How fees are coming in (admin). 1) Open the page. 2) Read collected against due by month, class and payment mode. 3) See who owes the most.', 'feeanalytics'],
+    ['Payment reconciliation', 'Match online payments to the bank (admin). 1) Open the payments. 2) Mark each reconciled against the statement. 3) Record the settlement batch.', 'reconcile'],
+    ['Recruitment', 'Hiring teachers and staff (admin). 1) Add the opening and applicants. 2) Move each applicant through the stages. 3) Record the decision.', 'recruit'],
+    ['Teacher workload', 'Periods per teacher (admin). 1) Open the page. 2) Compare teachers\' weekly periods. 3) Rebalance in School setup.', 'workload'],
+    ['Class comparison', 'Compare classes (admin). 1) Open the page. 2) Read attendance, marks and fees side by side. 3) Follow up with weaker classes.', 'classcmp'],
+  ];
+  var T = [
+    ['Requests and approvals', 'Ask for and approve things (admin, teacher). 1) Teacher sends a request. 2) The admin approves or rejects. 3) The requester reads the answer.', 'approvals'],
+    ['Homework submissions', 'Review children\'s homework (admin, teacher). 1) Open a homework item. 2) See who sent an answer and check the photo. 3) Mark it seen or complete with a remark.', 'hwsub'],
+    ['Invigilation duty', 'Exam room duty (admin, teacher). 1) Admin assigns teachers to rooms and papers. 2) Teachers check their duty. 3) Print the roster.', 'invigil'],
+    ['Marks entry deadlines', 'Marks due dates (admin, teacher). 1) Open the page. 2) See each exam and which class-subjects are done. 3) Enter any marks still missing.', 'marks_deadline'],
+    ['Question bank', 'Store questions (admin, teacher). 1) Pick class and subject. 2) Add questions by kind. 3) Use them in the Paper builder.', 'qbank'],
+    ['Paper builder', 'Make a question paper (admin, teacher). 1) Pick class and subject and how many of each kind. 2) Let it pick at random; reorder. 3) Save and print.', 'qbpaper'],
+  ];
+  var Tc = T.concat([['My day', 'Your day at a glance (teacher). 1) Open My day. 2) See today\'s periods and duties. 3) Go to attendance or homework from there.', 'myday']]);
+  var P = [
+    ['School events (parent)', 'Events and alumni news from the school (parent). 1) Open School events. 2) Read what is coming. 3) Note the date.', 'palumni'],
+    ['Submit homework (parent)', 'Send your child\'s homework (parent). 1) Open Submit homework. 2) Pick the item and add the notebook photo. 3) Send and read the teacher\'s remark.', 'phwsub'],
+  ];
+  function add(w, r) { var g = window.GUIDE[w]; if (g && g.periodic) r.forEach(function (x) { g.periodic.push(x); }); }
+  add('admin', A.concat(T)); add('teacher', Tc); add('parent', P);
+})();

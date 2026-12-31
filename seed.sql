@@ -4604,7 +4604,8 @@ CREATE TABLE public.staff (
     subject text,
     mobile text,
     salary integer DEFAULT 0 NOT NULL,
-    extra jsonb DEFAULT '{}'::jsonb NOT NULL
+    extra jsonb DEFAULT '{}'::jsonb NOT NULL,
+    dob date
 );
 
 
@@ -11129,7 +11130,18 @@ INSERT INTO public.audit_log VALUES
 	(580, 1, 96, 'RC Test', 'admin', 'DELETE', '/api/recruit/applicants/25', 400, '2026-12-31 14:00:52.184659-08'),
 	(581, 1, 96, 'RC Test', 'admin', 'DELETE', '/api/recruit/vacancies/7', 400, '2026-12-31 14:00:52.197756-08'),
 	(582, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/applicants/25/convert', 200, '2026-12-31 14:00:52.232088-08'),
-	(583, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/applicants/25/convert', 400, '2026-12-31 14:00:52.245771-08');
+	(583, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/applicants/25/convert', 400, '2026-12-31 14:00:52.245771-08'),
+	(584, 1, 101, 'Tmp admin', 'admin', 'PUT', '/api/staffdob/4', 200, '2026-12-31 14:51:45.554554-08'),
+	(585, 1, 101, 'Tmp admin', 'admin', 'PUT', '/api/staffdob/4', 400, '2026-12-31 14:51:45.567451-08'),
+	(586, 1, 101, 'Tmp admin', 'admin', 'PUT', '/api/staffdob/4', 400, '2026-12-31 14:51:45.582765-08'),
+	(587, 3, 102, 'Tmp admin', 'admin', 'PUT', '/api/staffdob/4', 404, '2026-12-31 14:51:45.596075-08'),
+	(588, 1, 103, 'Tmp teacher', 'teacher', 'PUT', '/api/staffdob/4', 403, '2026-12-31 14:51:45.609007-08'),
+	(589, 1, 101, 'Tmp admin', 'admin', 'POST', '/api/survey/surveys', 200, '2026-12-31 14:51:45.636195-08'),
+	(590, 1, 101, 'Tmp admin', 'admin', 'PUT', '/api/survey/surveys/16', 200, '2026-12-31 14:51:45.689504-08'),
+	(591, 3, 102, 'Tmp admin', 'admin', 'PUT', '/api/survey/surveys/16', 404, '2026-12-31 14:51:45.718644-08'),
+	(592, 1, 101, 'Tmp admin', 'admin', 'PUT', '/api/survey/surveys/16', 400, '2026-12-31 14:51:45.731486-08'),
+	(593, 1, 101, 'Tmp admin', 'admin', 'PUT', '/api/survey/surveys/16', 409, '2026-12-31 14:51:45.817703-08'),
+	(594, 1, 101, 'Tmp admin', 'admin', 'DELETE', '/api/survey/surveys/16', 200, '2026-12-31 14:51:45.832537-08');
 
 
 --
@@ -16869,7 +16881,8 @@ INSERT INTO public.schema_migrations VALUES
 	('340_invigil.sql', '2026-12-31 13:49:30.174545-08'),
 	('350_counsel.sql', '2026-12-31 13:49:30.184011-08'),
 	('360_recruit.sql', '2026-12-31 14:00:03.966923-08'),
-	('370_reconcile.sql', '2026-12-31 14:00:03.981094-08');
+	('370_reconcile.sql', '2026-12-31 14:00:03.981094-08'),
+	('390_staffdob.sql', '2026-12-31 14:51:29.75172-08');
 
 
 --
@@ -17028,24 +17041,24 @@ INSERT INTO public.sl_types VALUES
 --
 
 INSERT INTO public.staff VALUES
-	(1, 1, 'Mamta Kulkarni', 'Teacher', 'English', '00000 20000', 22000, '{}'),
-	(2, 1, 'Pallavi Menon', 'Teacher', 'Hindi', '00000 20053', 24500, '{}'),
-	(3, 1, 'Pallavi Reddy', 'Teacher', 'Maths', '00000 20106', 27000, '{}'),
-	(4, 1, 'Anita Patil', 'Teacher', 'EVS', '00000 20159', 29500, '{}'),
-	(5, 1, 'Kunal Kulkarni', 'Teacher', 'Computer', '00000 20212', 32000, '{}'),
-	(6, 1, 'Rahul Tiwari', 'Teacher', 'English', '00000 20265', 22000, '{}'),
-	(7, 1, 'Sandeep Saxena', 'Teacher', 'Hindi', '00000 20318', 24500, '{}'),
-	(8, 1, 'Sheetal Pandey', 'Teacher', 'Maths', '00000 20371', 27000, '{}'),
-	(9, 1, 'Sandeep Thakur', 'Teacher', 'EVS', '00000 20424', 29500, '{}'),
-	(10, 1, 'Kunal Rao', 'Teacher', 'Computer', '00000 20477', 32000, '{}'),
-	(11, 1, 'Arvind Joshi', 'Teacher', 'English', '00000 20530', 22000, '{}'),
-	(12, 1, 'Vikram Chauhan', 'Teacher', 'Hindi', '00000 20583', 24500, '{}'),
-	(13, 3, 'Kavita Rao', 'Teacher', 'Maths', '00000 50000', 26000, '{}'),
-	(14, 3, 'Imran Ali', 'Teacher', 'Science', '00000 50001', 25000, '{}'),
-	(15, 3, 'Sunita Verma', 'Teacher', 'English', '00000 50002', 24000, '{}'),
-	(16, 3, 'Rajat Mishra', 'Teacher', 'Hindi', '00000 50003', 23000, '{}'),
-	(17, 3, 'Pooja Nair', 'Teacher', 'Maths', '00000 50004', 24500, '{}'),
-	(18, 3, 'Manoj Kale', 'Accountant', NULL, '00000 50005', 21000, '{}');
+	(1, 1, 'Mamta Kulkarni', 'Teacher', 'English', '00000 20000', 22000, '{}', '1994-06-12'),
+	(2, 1, 'Pallavi Menon', 'Teacher', 'Hindi', '00000 20053', 24500, '{}', '1987-11-23'),
+	(3, 1, 'Pallavi Reddy', 'Teacher', 'Maths', '00000 20106', 27000, '{}', '1980-04-06'),
+	(5, 1, 'Kunal Kulkarni', 'Teacher', 'Computer', '00000 20212', 32000, '{}', '1997-02-28'),
+	(6, 1, 'Rahul Tiwari', 'Teacher', 'English', '00000 20265', 22000, '{}', '1990-07-11'),
+	(7, 1, 'Sandeep Saxena', 'Teacher', 'Hindi', '00000 20318', 24500, '{}', '1983-12-22'),
+	(8, 1, 'Sheetal Pandey', 'Teacher', 'Maths', '00000 20371', 27000, '{}', '1976-05-05'),
+	(9, 1, 'Sandeep Thakur', 'Teacher', 'EVS', '00000 20424', 29500, '{}', '2000-10-16'),
+	(10, 1, 'Kunal Rao', 'Teacher', 'Computer', '00000 20477', 32000, '{}', '1993-03-27'),
+	(11, 1, 'Arvind Joshi', 'Teacher', 'English', '00000 20530', 22000, '{}', '1986-08-10'),
+	(12, 1, 'Vikram Chauhan', 'Teacher', 'Hindi', '00000 20583', 24500, '{}', '1979-01-21'),
+	(13, 3, 'Kavita Rao', 'Teacher', 'Maths', '00000 50000', 26000, '{}', '1972-06-04'),
+	(14, 3, 'Imran Ali', 'Teacher', 'Science', '00000 50001', 25000, '{}', '1996-11-15'),
+	(15, 3, 'Sunita Verma', 'Teacher', 'English', '00000 50002', 24000, '{}', '1989-04-26'),
+	(16, 3, 'Rajat Mishra', 'Teacher', 'Hindi', '00000 50003', 23000, '{}', '1982-09-09'),
+	(17, 3, 'Pooja Nair', 'Teacher', 'Maths', '00000 50004', 24500, '{}', '1975-02-20'),
+	(18, 3, 'Manoj Kale', 'Accountant', NULL, '00000 50005', 21000, '{}', '1999-07-03'),
+	(4, 1, 'Anita Patil', 'Teacher', 'EVS', '00000 20159', 29500, '{}', '1990-05-05');
 
 
 --
@@ -18122,16 +18135,16 @@ INSERT INTO public.transport_stops VALUES
 --
 
 INSERT INTO public.users VALUES
-	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$5wR1oJMrZN3QVVs8566MkOSxRcu7VkU0FdEcMenO6v1N5XamROY1K', 'admin', true, NULL),
-	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$5wR1oJMrZN3QVVs8566MkOSxRcu7VkU0FdEcMenO6v1N5XamROY1K', 'parent', true, NULL),
-	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$5wR1oJMrZN3QVVs8566MkOSxRcu7VkU0FdEcMenO6v1N5XamROY1K', 'owner', true, NULL),
-	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$5wR1oJMrZN3QVVs8566MkOSxRcu7VkU0FdEcMenO6v1N5XamROY1K', 'teacher', true, 4),
-	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$5wR1oJMrZN3QVVs8566MkOSxRcu7VkU0FdEcMenO6v1N5XamROY1K', 'teacher', true, 10),
-	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$5wR1oJMrZN3QVVs8566MkOSxRcu7VkU0FdEcMenO6v1N5XamROY1K', 'teacher', true, 11),
-	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$5wR1oJMrZN3QVVs8566MkOSxRcu7VkU0FdEcMenO6v1N5XamROY1K', 'admin', true, NULL),
-	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$5wR1oJMrZN3QVVs8566MkOSxRcu7VkU0FdEcMenO6v1N5XamROY1K', 'teacher', true, 14),
-	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$5wR1oJMrZN3QVVs8566MkOSxRcu7VkU0FdEcMenO6v1N5XamROY1K', 'teacher', true, 15),
-	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$5wR1oJMrZN3QVVs8566MkOSxRcu7VkU0FdEcMenO6v1N5XamROY1K', 'parent', true, NULL);
+	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$Xlz9Hv9o4sh818qyBnEXIetce.q.e7KutLQ2wEotvy9gswUz5nmzm', 'admin', true, NULL),
+	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$Xlz9Hv9o4sh818qyBnEXIetce.q.e7KutLQ2wEotvy9gswUz5nmzm', 'parent', true, NULL),
+	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$Xlz9Hv9o4sh818qyBnEXIetce.q.e7KutLQ2wEotvy9gswUz5nmzm', 'owner', true, NULL),
+	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$Xlz9Hv9o4sh818qyBnEXIetce.q.e7KutLQ2wEotvy9gswUz5nmzm', 'teacher', true, 4),
+	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$Xlz9Hv9o4sh818qyBnEXIetce.q.e7KutLQ2wEotvy9gswUz5nmzm', 'teacher', true, 10),
+	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$Xlz9Hv9o4sh818qyBnEXIetce.q.e7KutLQ2wEotvy9gswUz5nmzm', 'teacher', true, 11),
+	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$Xlz9Hv9o4sh818qyBnEXIetce.q.e7KutLQ2wEotvy9gswUz5nmzm', 'admin', true, NULL),
+	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$Xlz9Hv9o4sh818qyBnEXIetce.q.e7KutLQ2wEotvy9gswUz5nmzm', 'teacher', true, 14),
+	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$Xlz9Hv9o4sh818qyBnEXIetce.q.e7KutLQ2wEotvy9gswUz5nmzm', 'teacher', true, 15),
+	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$Xlz9Hv9o4sh818qyBnEXIetce.q.e7KutLQ2wEotvy9gswUz5nmzm', 'parent', true, NULL);
 
 
 --
@@ -18173,7 +18186,7 @@ SELECT pg_catalog.setval('public.acc_vendors_id_seq', 12, true);
 -- Name: act_clubs_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.act_clubs_id_seq', 12, true);
+SELECT pg_catalog.setval('public.act_clubs_id_seq', 13, true);
 
 
 --
@@ -18187,7 +18200,7 @@ SELECT pg_catalog.setval('public.act_events_id_seq', 7, true);
 -- Name: act_sessions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.act_sessions_id_seq', 42, true);
+SELECT pg_catalog.setval('public.act_sessions_id_seq', 44, true);
 
 
 --
@@ -18264,7 +18277,7 @@ SELECT pg_catalog.setval('public.att_publish_id_seq', 1, true);
 -- Name: audit_log_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.audit_log_id_seq', 583, true);
+SELECT pg_catalog.setval('public.audit_log_id_seq', 594, true);
 
 
 --
@@ -18656,7 +18669,7 @@ SELECT pg_catalog.setval('public.learn_material_id_seq', 19, true);
 -- Name: leave_requests_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.leave_requests_id_seq', 10, true);
+SELECT pg_catalog.setval('public.leave_requests_id_seq', 12, true);
 
 
 --
@@ -18929,21 +18942,21 @@ SELECT pg_catalog.setval('public.subjects_id_seq', 11, true);
 -- Name: survey_questions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.survey_questions_id_seq', 45, true);
+SELECT pg_catalog.setval('public.survey_questions_id_seq', 48, true);
 
 
 --
 -- Name: survey_responses_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.survey_responses_id_seq', 10, true);
+SELECT pg_catalog.setval('public.survey_responses_id_seq', 11, true);
 
 
 --
 -- Name: surveys_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.surveys_id_seq', 15, true);
+SELECT pg_catalog.setval('public.surveys_id_seq', 16, true);
 
 
 --
@@ -19013,7 +19026,7 @@ SELECT pg_catalog.setval('public.transport_stops_id_seq', 15, true);
 -- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.users_id_seq', 98, true);
+SELECT pg_catalog.setval('public.users_id_seq', 104, true);
 
 
 --

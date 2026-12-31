@@ -1312,6 +1312,40 @@ window.SCHOOL_PLUGINS.push({ id: 'dataexport', label: 'Data export', roles: 'a',
 })();
 ;(function(){
 (function () {
+  const st = document.createElement('style');
+  st.textContent = '.hs_row{display:block;border:1px solid #d8dde6;border-radius:8px;padding:8px 12px;margin:6px 0;background:#fff;color:inherit;text-decoration:none}.hs_row:hover{border-color:#2f6fed}.hs_row b{display:block}.hs_tag{font-size:12px;color:#667}';
+  document.head.appendChild(st);
+  window.SCHOOL_PLUGINS.push({ id: 'helpsearch', label: 'Help search', roles: 'at', group: 'Help',
+    view: async (el, { esc, hint, me }) => {
+      const G = window.GUIDE || {};
+      const g = G[me.role === 'admin' ? 'admin' : 'teacher'] || {};
+      const secs = [['setup', 'Set up'], ['daily', 'Every day'], ['periodic', 'Now and then']];
+      const help = [];
+      secs.forEach((s) => (g[s[0]] || []).forEach((r) => help.push({ title: r[0], text: r[1], route: r[2], sec: s[1] })));
+      // Menu entries: read from the menu the shell drew for this user (already filtered by role and switches).
+      const menu = [];
+      document.querySelectorAll('.side a[href^="#"]').forEach((a) => {
+        const d = a.closest('details'), s = d && d.querySelector('summary');
+        menu.push({ label: a.textContent.trim(), route: a.getAttribute('href').slice(1), group: s ? s.textContent.trim() : 'Home' });
+      });
+      el.innerHTML = '<h1>Help search</h1>' + hint('Type a word to find help steps and screens. Click a result to open that screen.') +
+        '<input id="hs_q" type="search" placeholder="Search help and menu, for example fees" style="width:100%;max-width:480px"><div id="hs_out"></div>';
+      const box = el.querySelector('#hs_q'), out = el.querySelector('#hs_out');
+      const draw = () => {
+        const t = box.value.trim().toLowerCase();
+        const m = menu.filter((x) => !t || (x.label + ' ' + x.group + ' ' + x.route).toLowerCase().includes(t));
+        const h = t ? help.filter((x) => (x.title + ' ' + x.text).toLowerCase().includes(t)) : [];
+        let s = '<h2>Screens (' + m.length + ')</h2>' + (m.length ? m.map((x) => '<a class="hs_row" href="#' + esc(x.route) + '"><b>' + esc(x.label) + '</b><span class="hs_tag">' + esc(x.group) + '</span></a>').join('') : '<p class="muted">No screen matches.</p>');
+        if (t) s += '<h2>Help steps (' + h.length + ')</h2>' + (h.length ? h.map((x) => '<a class="hs_row" href="#' + esc(x.route || 'guide') + '"><b>' + esc(x.title) + '</b>' + esc(x.text) + ' <span class="hs_tag">' + esc(x.sec) + '</span></a>').join('') : '<p class="muted">No help step matches.</p>');
+        out.innerHTML = s;
+      };
+      box.oninput = draw; draw(); box.focus();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
   const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const run = (toast, fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message || 'Failed'); } };
   window.SCHOOL_PLUGINS.push({ id: 'hostel-rooms', label: 'Hostel rooms', roles: 'a', group: 'Facilities', feature: 'hostel',
@@ -2017,6 +2051,28 @@ window.SCHOOL_PLUGINS.push({ id: 'dataexport', label: 'Data export', roles: 'a',
 
 })();
 ;(function(){
+// Parent pages: clubs and activities, absence alerts.
+(function () {
+  const noKid = (el, me) => { if (me.child_id) return false; el.innerHTML = '<p class="muted">No child is linked to this login. Please ask the school office.</p>'; return true; };
+  window.SCHOOL_PLUGINS.push({ id: 'pclubs', label: 'Clubs and activities', roles: 'p', group: 'My child', feature: 'parentclubs',
+    view: async (el, { api, esc, table, hint, me }) => {
+      if (noKid(el, me)) return;
+      const r = await api('GET', '/parent/children/' + me.child_id + '/clubs');
+      el.innerHTML = '<h1>Clubs and activities</h1>' + hint('The clubs and sports ' + esc(r.child) + ' has joined, and their coming sessions.') +
+        '<div class="panel"><h2>Clubs</h2>' + (r.clubs.length ? table(['Club', 'Type', 'Schedule', 'In charge', 'Joined', 'Attended'], r.clubs.map((c) => '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.kind) + '</td><td>' + esc(c.schedule || '-') + '</td><td>' + esc(c.in_charge || '-') + '</td><td>' + esc(c.joined_on) + '</td><td>' + c.present + ' / ' + c.marked + '</td></tr>')) : '<p class="muted">Not in any club yet.</p>') + '</div>' +
+        '<div class="panel"><h2>Upcoming sessions</h2>' + (r.upcoming.length ? table(['Date', 'Club', 'Topic'], r.upcoming.map((s) => '<tr><td>' + esc(s.day) + '</td><td>' + esc(s.club) + '</td><td>' + esc(s.topic || '-') + '</td></tr>')) : '<p class="muted">No sessions planned.</p>') + '</div>';
+    } });
+  window.SCHOOL_PLUGINS.push({ id: 'pabsence', label: 'Absence alerts', roles: 'p', group: 'My child', feature: 'parentclubs',
+    view: async (el, { api, esc, table, hint, me }) => {
+      if (noKid(el, me)) return;
+      const r = await api('GET', '/parent/children/' + me.child_id + '/absences');
+      el.innerHTML = '<h1>Absence alerts</h1>' + hint('Days in the last 60 days when ' + esc(r.child) + ' was marked absent. A reason shows if you sent a leave request for that day.') +
+        (r.days.length ? '<p><b>' + r.days.length + '</b> day(s) absent.</p>' + table(['Date', 'Reason'], r.days.map((d) => '<tr><td>' + esc(d.day) + '</td><td>' + esc(d.reason || 'No reason on record') + '</td></tr>')) : '<p class="muted">No absences in the last 60 days.</p>');
+    } });
+})();
+
+})();
+;(function(){
 (function () {
   const KL = { mcq: 'MCQ', short: 'Short', long: 'Long' }, DL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
   const st = document.createElement('style');
@@ -2613,6 +2669,21 @@ window.SCHOOL_PLUGINS.push({ id: 'dataexport', label: 'Data export', roles: 'a',
 
 })();
 ;(function(){
+// Staff birthdays: edit each staff member's date of birth and see who has a birthday soon.
+window.SCHOOL_PLUGINS.push({ id: 'staffdob', label: 'Staff birthdays', roles: 'a', group: 'People', feature: 'staffdob',
+  view: async (el, { api, esc, toast, hint, table }) => {
+    const draw = async () => {
+      const r = await api('GET', '/staffdob');
+      el.innerHTML = '<h1>Staff birthdays</h1>' + hint('Record each staff member\'s date of birth and see whose birthday is in the next 30 days.') +
+        '<div class="panel"><h2>Coming up in 30 days</h2>' + (r.upcoming.length ? table(['Name', 'Role', 'Birthday', 'In'], r.upcoming.map((u) => '<tr><td>' + esc(u.name) + '</td><td>' + esc(u.role) + '</td><td>' + esc(u.next_birthday) + '</td><td>' + (u.days === 0 ? 'Today' : u.days + ' days') + '</td></tr>')) : '<p class="muted">No birthdays in the next 30 days.</p>') + '</div>' +
+        '<div class="panel"><h2>Date of birth</h2>' + (r.staff.length ? table(['Name', 'Role', 'Date of birth', ''], r.staff.map((s) => '<tr><td>' + esc(s.name) + '</td><td>' + esc(s.role) + '</td><td><input type="date" class="sdbv" value="' + esc(s.dob || '') + '"></td><td><button type="button" class="sdbs" data-id="' + s.id + '">Save</button></td></tr>')) : '<p class="muted">No staff yet.</p>') + '</div>';
+      el.querySelectorAll('.sdbs').forEach((b) => { b.onclick = async () => { try { await api('PUT', '/staffdob/' + b.dataset.id, { dob: b.closest('tr').querySelector('.sdbv').value || null }); toast('Saved.'); draw(); } catch (e) { /* toast shown */ } }; });
+    };
+    await draw();
+  } });
+
+})();
+;(function(){
 (function () {
   const st = document.createElement('style');
   st.textContent = '.sh-row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:8px 0}.sh-sheet td,.sh-sheet th{padding:2px 4px;font-size:12px;text-align:center}.sh-P{background:#d4f4dd}.sh-L{background:#fff0c2}.sh-A{background:#f9d6d6}';
@@ -2843,7 +2914,7 @@ window.SCHOOL_PLUGINS.push({ id: 'dataexport', label: 'Data export', roles: 'a',
         const r = await api('GET', '/survey/surveys');
         el.innerHTML = '<h1>Surveys</h1>' + hint('Ask parents questions (rating 1-5, choose one, or free text) and see the answers added up. Each parent can answer once, until the closing date.') +
           '<div class="panel"><h2>New survey</h2><div class="bar"><label>Title<input id="st" maxlength="120"></label><label>For<select id="sc"><option value="">Whole school</option>' + classes.map((c) => '<option value="' + c.id + '">Class ' + esc(c.name) + '</option>').join('') + '</select></label><label>Closes on<input id="sd" type="date"></label></div><div id="sq">' + qrow() + '</div><div class="bar"><button type="button" class="sec" id="sqa">Add question</button><button type="button" id="ssv">Create survey</button></div></div>' +
-          '<div class="panel"><h2>All surveys</h2>' + (r.length ? table(['Title', 'For', 'Closes', 'Questions', 'Answers', '', ''], r.map((s) => '<tr><td>' + esc(s.title) + '</td><td>' + esc(s.class ? 'Class ' + s.class : 'Whole school') + '</td><td>' + esc(s.closes) + (s.closed ? ' <span class="tag">closed</span>' : ' <span class="tag warn">open</span>') + '</td><td>' + s.questions + '</td><td>' + s.responses + '</td><td><button type="button" class="sec sres" data-id="' + s.id + '">Results</button></td><td><button type="button" class="sec sdel" data-id="' + s.id + '">Delete</button></td></tr>')) : '<p class="muted">No surveys yet.</p>') + '</div>';
+          '<div class="panel"><h2>All surveys</h2>' + (r.length ? table(['Title', 'For', 'Closes', 'Questions', 'Answers', '', '', ''], r.map((s) => '<tr><td>' + esc(s.title) + '</td><td>' + esc(s.class ? 'Class ' + s.class : 'Whole school') + '</td><td>' + esc(s.closes) + (s.closed ? ' <span class="tag">closed</span>' : ' <span class="tag warn">open</span>') + '</td><td>' + s.questions + '</td><td>' + s.responses + '</td><td><button type="button" class="sec sres" data-id="' + s.id + '">Results</button></td><td><button type="button" class="sec sedt" data-id="' + s.id + '" data-n="' + s.responses + '">Edit</button></td><td><button type="button" class="sec sdel" data-id="' + s.id + '">Delete</button></td></tr>')) : '<p class="muted">No surveys yet.</p>') + '</div>';
         const box = el.querySelector('#sq'), wire = () => { box.querySelectorAll('.svq').forEach((d) => { const k = d.querySelector('.qk'); k.onchange = () => { d.querySelector('.qo').style.display = k.value === 'choice' ? '' : 'none'; }; d.querySelector('.qx').onclick = () => { if (box.children.length > 1) d.remove(); }; }); };
         wire(); el.querySelector('#sqa').addEventListener('click', () => { box.insertAdjacentHTML('beforeend', qrow()); wire(); });
         el.querySelector('#ssv').addEventListener('click', async () => {
@@ -2851,7 +2922,22 @@ window.SCHOOL_PLUGINS.push({ id: 'dataexport', label: 'Data export', roles: 'a',
           try { await api('POST', '/survey/surveys', { title: el.querySelector('#st').value.trim(), class_id: el.querySelector('#sc').value || null, closes: el.querySelector('#sd').value, questions }); toast('Survey created.'); list(); } catch (e) { /* toast shown */ }
         });
         el.querySelectorAll('.sres').forEach((b) => b.addEventListener('click', () => res(b.dataset.id)));
+        el.querySelectorAll('.sedt').forEach((b) => { b.onclick = () => { if (Number(b.dataset.n) > 0) { toast('This survey already has answers, so it can no longer be edited.'); return; } edit(b.dataset.id); }; });
         el.querySelectorAll('.sdel').forEach((b) => b.addEventListener('click', async () => { if (!confirm('Delete this survey and all its answers?')) return; try { await api('DELETE', '/survey/surveys/' + b.dataset.id); list(); } catch (e) { /* toast */ } }));
+      };
+      const edit = async (id) => {
+        const r = await api('GET', '/survey/surveys/' + id), s = r.survey;
+        el.innerHTML = '<h1>Edit survey</h1>' + hint('You can change the title, closing date and questions until the first parent answers.') + '<div class="panel"><div class="bar"><label>Title<input id="set" maxlength="120"></label><label>Closes on<input id="sed" type="date"></label></div><div id="seq"></div><div class="bar"><button type="button" class="sec" id="seqa">Add question</button><button type="button" id="sesv">Save changes</button><button type="button" class="sec" id="secx">Cancel</button></div></div>';
+        el.querySelector('#set').value = s.title; el.querySelector('#sed').value = s.closes;
+        const box = el.querySelector('#seq'), wire = (d) => { const k = d.querySelector('.qk'); k.onchange = () => { d.querySelector('.qo').style.display = k.value === 'choice' ? '' : 'none'; }; d.querySelector('.qx').onclick = () => { if (box.children.length > 1) d.remove(); }; };
+        const add = (x) => { box.insertAdjacentHTML('beforeend', qrow()); const d = box.lastElementChild; if (x) { d.querySelector('.qk').value = x.kind; d.querySelector('.qp').value = x.prompt; d.querySelector('.qop').value = x.options.join(', '); d.querySelector('.qo').style.display = x.kind === 'choice' ? '' : 'none'; } wire(d); };
+        r.questions.forEach(add);
+        el.querySelector('#seqa').onclick = () => add(null);
+        el.querySelector('#secx').onclick = list;
+        el.querySelector('#sesv').onclick = async () => {
+          const questions = [...box.querySelectorAll('.svq')].map((d) => ({ kind: d.querySelector('.qk').value, prompt: d.querySelector('.qp').value.trim(), options: d.querySelector('.qop').value.split(',').map((x) => x.trim()).filter(Boolean) }));
+          try { await api('PUT', '/survey/surveys/' + id, { title: el.querySelector('#set').value.trim(), closes: el.querySelector('#sed').value, questions }); toast('Survey updated.'); list(); } catch (e) { /* toast shown */ }
+        };
       };
       const res = async (id) => {
         const r = await api('GET', '/survey/surveys/' + id + '/results'), s = r.survey;
