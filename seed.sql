@@ -3791,6 +3791,127 @@ ALTER SEQUENCE public.quiz_question_id_seq OWNED BY public.quiz_question.id;
 
 
 --
+-- Name: rc_applicant; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.rc_applicant (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    vacancy_id integer NOT NULL,
+    name text NOT NULL,
+    mobile text NOT NULL,
+    email text DEFAULT ''::text NOT NULL,
+    qualification text DEFAULT ''::text NOT NULL,
+    exp_years numeric(4,1) DEFAULT 0 NOT NULL,
+    expected_salary integer DEFAULT 0 NOT NULL,
+    source text DEFAULT ''::text NOT NULL,
+    notes text DEFAULT ''::text NOT NULL,
+    stage text DEFAULT 'applied'::text NOT NULL,
+    staff_id integer,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT rc_applicant_exp_years_check CHECK ((exp_years >= (0)::numeric)),
+    CONSTRAINT rc_applicant_expected_salary_check CHECK ((expected_salary >= 0)),
+    CONSTRAINT rc_applicant_stage_check CHECK ((stage = ANY (ARRAY['applied'::text, 'shortlisted'::text, 'interview'::text, 'selected'::text, 'offered'::text, 'joined'::text, 'rejected'::text])))
+);
+
+
+--
+-- Name: rc_applicant_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.rc_applicant_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: rc_applicant_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.rc_applicant_id_seq OWNED BY public.rc_applicant.id;
+
+
+--
+-- Name: rc_history; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.rc_history (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    applicant_id integer NOT NULL,
+    from_stage text,
+    to_stage text NOT NULL,
+    note text DEFAULT ''::text NOT NULL,
+    by_name text DEFAULT ''::text NOT NULL,
+    at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: rc_history_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.rc_history_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: rc_history_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.rc_history_id_seq OWNED BY public.rc_history.id;
+
+
+--
+-- Name: rc_interview; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.rc_interview (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    applicant_id integer NOT NULL,
+    day date NOT NULL,
+    at_time text NOT NULL,
+    panel jsonb DEFAULT '[]'::jsonb NOT NULL,
+    result text DEFAULT 'pending'::text NOT NULL,
+    score integer,
+    feedback text DEFAULT ''::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT rc_interview_result_check CHECK ((result = ANY (ARRAY['pending'::text, 'pass'::text, 'fail'::text, 'hold'::text]))),
+    CONSTRAINT rc_interview_score_check CHECK (((score >= 0) AND (score <= 10)))
+);
+
+
+--
+-- Name: rc_interview_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.rc_interview_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: rc_interview_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.rc_interview_id_seq OWNED BY public.rc_interview.id;
+
+
+--
 -- Name: rc_remarks; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -3849,6 +3970,44 @@ CREATE TABLE public.rc_settings (
 
 
 --
+-- Name: rc_vacancy; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.rc_vacancy (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    title text NOT NULL,
+    department text DEFAULT ''::text NOT NULL,
+    openings integer DEFAULT 1 NOT NULL,
+    last_date date NOT NULL,
+    status text DEFAULT 'open'::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT rc_vacancy_openings_check CHECK ((openings > 0)),
+    CONSTRAINT rc_vacancy_status_check CHECK ((status = ANY (ARRAY['open'::text, 'closed'::text])))
+);
+
+
+--
+-- Name: rc_vacancy_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.rc_vacancy_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: rc_vacancy_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.rc_vacancy_id_seq OWNED BY public.rc_vacancy.id;
+
+
+--
 -- Name: receipt_months; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -3892,6 +4051,79 @@ CREATE SEQUENCE public.receipts_id_seq
 --
 
 ALTER SEQUENCE public.receipts_id_seq OWNED BY public.receipts.id;
+
+
+--
+-- Name: recon_batches; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.recon_batches (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    settled_on date NOT NULL,
+    gross integer NOT NULL,
+    fee integer NOT NULL,
+    net integer NOT NULL,
+    reference text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT recon_batches_fee_check CHECK ((fee >= 0)),
+    CONSTRAINT recon_batches_gross_check CHECK ((gross >= 0)),
+    CONSTRAINT recon_batches_net_check CHECK ((net >= 0))
+);
+
+
+--
+-- Name: recon_batches_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.recon_batches_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: recon_batches_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.recon_batches_id_seq OWNED BY public.recon_batches.id;
+
+
+--
+-- Name: recon_marks; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.recon_marks (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    payment_id integer NOT NULL,
+    note text DEFAULT ''::text NOT NULL,
+    marked_by integer,
+    marked_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: recon_marks_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.recon_marks_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: recon_marks_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.recon_marks_id_seq OWNED BY public.recon_marks.id;
 
 
 --
@@ -5675,6 +5907,27 @@ ALTER TABLE ONLY public.quiz_question ALTER COLUMN id SET DEFAULT nextval('publi
 
 
 --
+-- Name: rc_applicant id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rc_applicant ALTER COLUMN id SET DEFAULT nextval('public.rc_applicant_id_seq'::regclass);
+
+
+--
+-- Name: rc_history id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rc_history ALTER COLUMN id SET DEFAULT nextval('public.rc_history_id_seq'::regclass);
+
+
+--
+-- Name: rc_interview id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rc_interview ALTER COLUMN id SET DEFAULT nextval('public.rc_interview_id_seq'::regclass);
+
+
+--
 -- Name: rc_scale id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -5682,10 +5935,31 @@ ALTER TABLE ONLY public.rc_scale ALTER COLUMN id SET DEFAULT nextval('public.rc_
 
 
 --
+-- Name: rc_vacancy id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rc_vacancy ALTER COLUMN id SET DEFAULT nextval('public.rc_vacancy_id_seq'::regclass);
+
+
+--
 -- Name: receipts id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.receipts ALTER COLUMN id SET DEFAULT nextval('public.receipts_id_seq'::regclass);
+
+
+--
+-- Name: recon_batches id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recon_batches ALTER COLUMN id SET DEFAULT nextval('public.recon_batches_id_seq'::regclass);
+
+
+--
+-- Name: recon_marks id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recon_marks ALTER COLUMN id SET DEFAULT nextval('public.recon_marks_id_seq'::regclass);
 
 
 --
@@ -10808,7 +11082,54 @@ INSERT INTO public.audit_log VALUES
 	(511, 1, 79, 'T Admin1', 'admin', 'PUT', '/api/invigil/deadlines/1', 400, '2026-12-31 13:50:34.008674-08'),
 	(512, 1, 79, 'T Admin1', 'admin', 'PUT', '/api/invigil/deadlines/5', 404, '2026-12-31 13:50:34.022576-08'),
 	(513, 1, 81, 'T Teach1', 'teacher', 'PUT', '/api/invigil/deadlines/1', 403, '2026-12-31 13:50:34.036971-08'),
-	(523, 1, 79, 'T Admin1', 'admin', 'POST', '/api/invigil/duty', 400, '2026-12-31 13:50:46.837888-08');
+	(523, 1, 79, 'T Admin1', 'admin', 'POST', '/api/invigil/duty', 400, '2026-12-31 13:50:46.837888-08'),
+	(538, 1, 93, 'Reconcile Test', 'admin', 'POST', '/api/reconcile/match', 200, '2026-12-31 14:00:23.181797-08'),
+	(539, 1, 93, 'Reconcile Test', 'admin', 'POST', '/api/reconcile/match', 400, '2026-12-31 14:00:23.191155-08'),
+	(540, 1, 93, 'Reconcile Test', 'admin', 'POST', '/api/reconcile/match', 400, '2026-12-31 14:00:23.202393-08'),
+	(541, 1, 93, 'Reconcile Test', 'admin', 'POST', '/api/reconcile/match', 400, '2026-12-31 14:00:23.21268-08'),
+	(542, 1, 93, 'Reconcile Test', 'admin', 'POST', '/api/reconcile/match', 400, '2026-12-31 14:00:23.253983-08'),
+	(543, 1, 93, 'Reconcile Test', 'admin', 'POST', '/api/reconcile/match', 400, '2026-12-31 14:00:23.290266-08'),
+	(544, 1, 94, 'Reconcile Test', 'teacher', 'POST', '/api/reconcile/match', 403, '2026-12-31 14:00:23.300927-08'),
+	(545, 3, 95, 'Reconcile Test', 'admin', 'POST', '/api/reconcile/match', 200, '2026-12-31 14:00:23.315266-08'),
+	(546, 3, 95, 'Reconcile Test', 'admin', 'POST', '/api/reconcile/marks', 404, '2026-12-31 14:00:23.397738-08'),
+	(547, 1, 93, 'Reconcile Test', 'admin', 'POST', '/api/reconcile/marks', 200, '2026-12-31 14:00:23.409227-08'),
+	(548, 1, 93, 'Reconcile Test', 'admin', 'DELETE', '/api/reconcile/marks/4', 200, '2026-12-31 14:00:23.419599-08'),
+	(549, 1, 93, 'Reconcile Test', 'admin', 'DELETE', '/api/reconcile/marks/4', 404, '2026-12-31 14:00:23.429422-08'),
+	(550, 1, 93, 'Reconcile Test', 'admin', 'POST', '/api/reconcile/batches', 200, '2026-12-31 14:00:23.439291-08'),
+	(551, 1, 93, 'Reconcile Test', 'admin', 'POST', '/api/reconcile/batches', 400, '2026-12-31 14:00:23.454755-08'),
+	(552, 1, 93, 'Reconcile Test', 'admin', 'POST', '/api/reconcile/batches', 400, '2026-12-31 14:00:23.463867-08'),
+	(553, 1, 93, 'Reconcile Test', 'admin', 'POST', '/api/reconcile/batches', 400, '2026-12-31 14:00:23.474613-08'),
+	(554, 1, 97, 'RC Test', 'teacher', 'POST', '/api/recruit/vacancies', 403, '2026-12-31 14:00:51.763894-08'),
+	(555, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/vacancies', 400, '2026-12-31 14:00:51.774643-08'),
+	(556, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/vacancies', 400, '2026-12-31 14:00:51.784213-08'),
+	(557, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/vacancies', 200, '2026-12-31 14:00:51.795982-08'),
+	(558, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/vacancies/7/applicants', 200, '2026-12-31 14:00:51.811608-08'),
+	(559, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/vacancies/7/applicants', 400, '2026-12-31 14:00:51.826487-08'),
+	(560, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/vacancies/7/applicants', 400, '2026-12-31 14:00:51.838394-08'),
+	(561, 3, 98, 'RC Test', 'admin', 'POST', '/api/recruit/applicants/25/stage', 404, '2026-12-31 14:00:51.877289-08'),
+	(562, 3, 98, 'RC Test', 'admin', 'DELETE', '/api/recruit/vacancies/7', 404, '2026-12-31 14:00:51.889536-08'),
+	(563, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/applicants/25/stage', 400, '2026-12-31 14:00:51.900706-08'),
+	(564, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/applicants/25/stage', 400, '2026-12-31 14:00:51.911117-08'),
+	(565, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/applicants/25/interviews', 400, '2026-12-31 14:00:51.923008-08'),
+	(566, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/applicants/25/stage', 400, '2026-12-31 14:00:51.941923-08'),
+	(567, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/applicants/25/stage', 200, '2026-12-31 14:00:51.972849-08'),
+	(568, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/applicants/25/interviews', 400, '2026-12-31 14:00:51.994591-08'),
+	(569, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/applicants/25/interviews', 400, '2026-12-31 14:00:52.010113-08'),
+	(570, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/applicants/25/interviews', 200, '2026-12-31 14:00:52.037846-08'),
+	(571, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/applicants/25/stage', 400, '2026-12-31 14:00:52.072944-08'),
+	(572, 3, 98, 'RC Test', 'admin', 'PUT', '/api/recruit/interviews/11', 404, '2026-12-31 14:00:52.082944-08'),
+	(573, 1, 96, 'RC Test', 'admin', 'PUT', '/api/recruit/interviews/11', 400, '2026-12-31 14:00:52.09327-08');
+INSERT INTO public.audit_log VALUES
+	(574, 1, 96, 'RC Test', 'admin', 'PUT', '/api/recruit/interviews/11', 200, '2026-12-31 14:00:52.106701-08'),
+	(575, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/applicants/25/convert', 400, '2026-12-31 14:00:52.119277-08'),
+	(576, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/applicants/25/stage', 200, '2026-12-31 14:00:52.133656-08'),
+	(577, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/applicants/25/stage', 200, '2026-12-31 14:00:52.146459-08'),
+	(578, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/applicants/25/stage', 200, '2026-12-31 14:00:52.16023-08'),
+	(579, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/applicants/25/stage', 400, '2026-12-31 14:00:52.173622-08'),
+	(580, 1, 96, 'RC Test', 'admin', 'DELETE', '/api/recruit/applicants/25', 400, '2026-12-31 14:00:52.184659-08'),
+	(581, 1, 96, 'RC Test', 'admin', 'DELETE', '/api/recruit/vacancies/7', 400, '2026-12-31 14:00:52.197756-08'),
+	(582, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/applicants/25/convert', 200, '2026-12-31 14:00:52.232088-08'),
+	(583, 1, 96, 'RC Test', 'admin', 'POST', '/api/recruit/applicants/25/convert', 400, '2026-12-31 14:00:52.245771-08');
 
 
 --
@@ -15149,6 +15470,132 @@ INSERT INTO public.quiz_question VALUES
 
 
 --
+-- Data for Name: rc_applicant; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.rc_applicant VALUES
+	(1, 1, 1, 'Anita Sharma', '0000011101', 'anita.s@example.invalid', 'M.Sc Maths, B.Ed', 6.0, 38000, 'Newspaper ad', '', 'offered', NULL, '2026-12-31 14:00:36.394004-08'),
+	(2, 1, 1, 'Rakesh Pillai', '0000011102', 'rakesh.p@example.invalid', 'M.Sc Maths', 3.0, 32000, 'Referral', '', 'interview', NULL, '2026-12-31 14:00:36.398082-08'),
+	(3, 1, 1, 'Farhan Qureshi', '0000011103', '', 'B.Sc Maths, B.Ed', 2.0, 28000, 'Job portal', '', 'shortlisted', NULL, '2026-12-31 14:00:36.398768-08'),
+	(4, 1, 1, 'Deepa Menon', '0000011104', 'deepa.m@example.invalid', 'M.A. Maths', 1.0, 26000, 'Job portal', '', 'applied', NULL, '2026-12-31 14:00:36.399172-08'),
+	(5, 1, 1, 'Suresh Yadav', '0000011105', '', 'B.Sc', 0.0, 20000, 'Walk-in', '', 'rejected', NULL, '2026-12-31 14:00:36.399542-08'),
+	(6, 1, 2, 'Lakshmi Narayanan', '0000011201', 'lakshmi.n@example.invalid', 'B.El.Ed', 5.0, 30000, 'Referral', '', 'joined', NULL, '2026-12-31 14:00:36.399899-08'),
+	(7, 1, 2, 'Pallavi Joshi', '0000011202', 'pallavi.j@example.invalid', 'D.El.Ed', 4.0, 27000, 'Newspaper ad', '', 'selected', NULL, '2026-12-31 14:00:36.401108-08'),
+	(8, 1, 2, 'Neha Kapoor', '0000011203', 'neha.k@example.invalid', 'B.A., B.Ed', 2.0, 25000, 'Job portal', '', 'shortlisted', NULL, '2026-12-31 14:00:36.402099-08'),
+	(9, 1, 2, 'Imran Sheikh', '0000011204', '', 'B.Ed', 1.0, 24000, 'Walk-in', '', 'applied', NULL, '2026-12-31 14:00:36.40254-08'),
+	(10, 1, 2, 'Gauri Patil', '0000011205', 'gauri.p@example.invalid', 'D.El.Ed', 7.0, 34000, 'Referral', '', 'applied', NULL, '2026-12-31 14:00:36.402897-08'),
+	(11, 1, 3, 'Mohan Das', '0000011301', '', 'B.Sc Chemistry', 2.0, 18000, 'Walk-in', '', 'joined', NULL, '2026-12-31 14:00:36.403183-08'),
+	(12, 1, 3, 'Kavita Reddy', '0000011302', 'kavita.r@example.invalid', 'B.Sc Physics', 1.0, 17000, 'Job portal', '', 'rejected', NULL, '2026-12-31 14:00:36.4044-08'),
+	(13, 3, 4, 'Anita Sharma', '0000011101', 'anita.s@example.invalid', 'M.Sc Maths, B.Ed', 6.0, 38000, 'Newspaper ad', '', 'offered', NULL, '2026-12-31 14:00:36.405553-08'),
+	(14, 3, 4, 'Rakesh Pillai', '0000011102', 'rakesh.p@example.invalid', 'M.Sc Maths', 3.0, 32000, 'Referral', '', 'interview', NULL, '2026-12-31 14:00:36.406478-08'),
+	(15, 3, 4, 'Farhan Qureshi', '0000011103', '', 'B.Sc Maths, B.Ed', 2.0, 28000, 'Job portal', '', 'shortlisted', NULL, '2026-12-31 14:00:36.407067-08'),
+	(16, 3, 4, 'Deepa Menon', '0000011104', 'deepa.m@example.invalid', 'M.A. Maths', 1.0, 26000, 'Job portal', '', 'applied', NULL, '2026-12-31 14:00:36.407397-08'),
+	(17, 3, 4, 'Suresh Yadav', '0000011105', '', 'B.Sc', 0.0, 20000, 'Walk-in', '', 'rejected', NULL, '2026-12-31 14:00:36.407618-08'),
+	(18, 3, 5, 'Lakshmi Narayanan', '0000011201', 'lakshmi.n@example.invalid', 'B.El.Ed', 5.0, 30000, 'Referral', '', 'joined', NULL, '2026-12-31 14:00:36.407974-08'),
+	(19, 3, 5, 'Pallavi Joshi', '0000011202', 'pallavi.j@example.invalid', 'D.El.Ed', 4.0, 27000, 'Newspaper ad', '', 'selected', NULL, '2026-12-31 14:00:36.408833-08'),
+	(20, 3, 5, 'Neha Kapoor', '0000011203', 'neha.k@example.invalid', 'B.A., B.Ed', 2.0, 25000, 'Job portal', '', 'shortlisted', NULL, '2026-12-31 14:00:36.409942-08'),
+	(21, 3, 5, 'Imran Sheikh', '0000011204', '', 'B.Ed', 1.0, 24000, 'Walk-in', '', 'applied', NULL, '2026-12-31 14:00:36.410348-08'),
+	(22, 3, 5, 'Gauri Patil', '0000011205', 'gauri.p@example.invalid', 'D.El.Ed', 7.0, 34000, 'Referral', '', 'applied', NULL, '2026-12-31 14:00:36.410846-08'),
+	(23, 3, 6, 'Mohan Das', '0000011301', '', 'B.Sc Chemistry', 2.0, 18000, 'Walk-in', '', 'joined', NULL, '2026-12-31 14:00:36.411816-08'),
+	(24, 3, 6, 'Kavita Reddy', '0000011302', 'kavita.r@example.invalid', 'B.Sc Physics', 1.0, 17000, 'Job portal', '', 'rejected', NULL, '2026-12-31 14:00:36.413257-08');
+
+
+--
+-- Data for Name: rc_history; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.rc_history VALUES
+	(1, 1, 1, NULL, 'applied', '', 'Demo', '2026-12-26 14:00:36.395391-08'),
+	(2, 1, 1, 'applied', 'shortlisted', '', 'Demo', '2026-12-27 14:00:36.39648-08'),
+	(3, 1, 1, 'shortlisted', 'interview', '', 'Demo', '2026-12-28 14:00:36.397051-08'),
+	(4, 1, 1, 'interview', 'selected', '', 'Demo', '2026-12-29 14:00:36.397295-08'),
+	(5, 1, 1, 'selected', 'offered', '', 'Demo', '2026-12-30 14:00:36.397466-08'),
+	(6, 1, 2, NULL, 'applied', '', 'Demo', '2026-12-28 14:00:36.398284-08'),
+	(7, 1, 2, 'applied', 'shortlisted', '', 'Demo', '2026-12-29 14:00:36.398421-08'),
+	(8, 1, 2, 'shortlisted', 'interview', '', 'Demo', '2026-12-30 14:00:36.39853-08'),
+	(9, 1, 3, NULL, 'applied', '', 'Demo', '2026-12-29 14:00:36.39895-08'),
+	(10, 1, 3, 'applied', 'shortlisted', '', 'Demo', '2026-12-30 14:00:36.399064-08'),
+	(11, 1, 4, NULL, 'applied', '', 'Demo', '2026-12-30 14:00:36.399323-08'),
+	(12, 1, 5, NULL, 'applied', '', 'Demo', '2026-12-29 14:00:36.399675-08'),
+	(13, 1, 5, 'applied', 'rejected', 'Did not meet requirements', 'Demo', '2026-12-30 14:00:36.39979-08'),
+	(14, 1, 6, NULL, 'applied', '', 'Demo', '2026-12-25 14:00:36.400037-08'),
+	(15, 1, 6, 'applied', 'shortlisted', '', 'Demo', '2026-12-26 14:00:36.400191-08'),
+	(16, 1, 6, 'shortlisted', 'interview', '', 'Demo', '2026-12-27 14:00:36.400321-08'),
+	(17, 1, 6, 'interview', 'selected', '', 'Demo', '2026-12-28 14:00:36.400493-08'),
+	(18, 1, 6, 'selected', 'offered', '', 'Demo', '2026-12-29 14:00:36.400638-08'),
+	(19, 1, 6, 'offered', 'joined', '', 'Demo', '2026-12-30 14:00:36.400768-08'),
+	(20, 1, 7, NULL, 'applied', '', 'Demo', '2026-12-27 14:00:36.4013-08'),
+	(21, 1, 7, 'applied', 'shortlisted', '', 'Demo', '2026-12-28 14:00:36.401593-08'),
+	(22, 1, 7, 'shortlisted', 'interview', '', 'Demo', '2026-12-29 14:00:36.401721-08'),
+	(23, 1, 7, 'interview', 'selected', '', 'Demo', '2026-12-30 14:00:36.40184-08'),
+	(24, 1, 8, NULL, 'applied', '', 'Demo', '2026-12-29 14:00:36.402247-08'),
+	(25, 1, 8, 'applied', 'shortlisted', '', 'Demo', '2026-12-30 14:00:36.402371-08'),
+	(26, 1, 9, NULL, 'applied', '', 'Demo', '2026-12-30 14:00:36.402734-08'),
+	(27, 1, 10, NULL, 'applied', '', 'Demo', '2026-12-30 14:00:36.403073-08'),
+	(28, 1, 11, NULL, 'applied', '', 'Demo', '2026-12-25 14:00:36.403313-08'),
+	(29, 1, 11, 'applied', 'shortlisted', '', 'Demo', '2026-12-26 14:00:36.403431-08'),
+	(30, 1, 11, 'shortlisted', 'interview', '', 'Demo', '2026-12-27 14:00:36.403538-08'),
+	(31, 1, 11, 'interview', 'selected', '', 'Demo', '2026-12-28 14:00:36.40379-08'),
+	(32, 1, 11, 'selected', 'offered', '', 'Demo', '2026-12-29 14:00:36.403918-08'),
+	(33, 1, 11, 'offered', 'joined', '', 'Demo', '2026-12-30 14:00:36.404068-08'),
+	(34, 1, 12, NULL, 'applied', '', 'Demo', '2026-12-29 14:00:36.404531-08'),
+	(35, 1, 12, 'applied', 'rejected', 'Did not meet requirements', 'Demo', '2026-12-30 14:00:36.404662-08'),
+	(36, 3, 13, NULL, 'applied', '', 'Demo', '2026-12-26 14:00:36.405693-08'),
+	(37, 3, 13, 'applied', 'shortlisted', '', 'Demo', '2026-12-27 14:00:36.405799-08'),
+	(38, 3, 13, 'shortlisted', 'interview', '', 'Demo', '2026-12-28 14:00:36.405898-08'),
+	(39, 3, 13, 'interview', 'selected', '', 'Demo', '2026-12-29 14:00:36.405995-08'),
+	(40, 3, 13, 'selected', 'offered', '', 'Demo', '2026-12-30 14:00:36.40612-08'),
+	(41, 3, 14, NULL, 'applied', '', 'Demo', '2026-12-28 14:00:36.406595-08'),
+	(42, 3, 14, 'applied', 'shortlisted', '', 'Demo', '2026-12-29 14:00:36.406696-08'),
+	(43, 3, 14, 'shortlisted', 'interview', '', 'Demo', '2026-12-30 14:00:36.406828-08'),
+	(44, 3, 15, NULL, 'applied', '', 'Demo', '2026-12-29 14:00:36.40719-08'),
+	(45, 3, 15, 'applied', 'shortlisted', '', 'Demo', '2026-12-30 14:00:36.40729-08'),
+	(46, 3, 16, NULL, 'applied', '', 'Demo', '2026-12-30 14:00:36.407514-08'),
+	(47, 3, 17, NULL, 'applied', '', 'Demo', '2026-12-29 14:00:36.407749-08'),
+	(48, 3, 17, 'applied', 'rejected', 'Did not meet requirements', 'Demo', '2026-12-30 14:00:36.407868-08'),
+	(49, 3, 18, NULL, 'applied', '', 'Demo', '2026-12-25 14:00:36.408111-08'),
+	(50, 3, 18, 'applied', 'shortlisted', '', 'Demo', '2026-12-26 14:00:36.408229-08');
+INSERT INTO public.rc_history VALUES
+	(51, 3, 18, 'shortlisted', 'interview', '', 'Demo', '2026-12-27 14:00:36.408337-08'),
+	(52, 3, 18, 'interview', 'selected', '', 'Demo', '2026-12-28 14:00:36.408437-08'),
+	(53, 3, 18, 'selected', 'offered', '', 'Demo', '2026-12-29 14:00:36.408532-08'),
+	(54, 3, 18, 'offered', 'joined', '', 'Demo', '2026-12-30 14:00:36.408627-08'),
+	(55, 3, 19, NULL, 'applied', '', 'Demo', '2026-12-27 14:00:36.409121-08'),
+	(56, 3, 19, 'applied', 'shortlisted', '', 'Demo', '2026-12-28 14:00:36.40927-08'),
+	(57, 3, 19, 'shortlisted', 'interview', '', 'Demo', '2026-12-29 14:00:36.409396-08'),
+	(58, 3, 19, 'interview', 'selected', '', 'Demo', '2026-12-30 14:00:36.409651-08'),
+	(59, 3, 20, NULL, 'applied', '', 'Demo', '2026-12-29 14:00:36.410084-08'),
+	(60, 3, 20, 'applied', 'shortlisted', '', 'Demo', '2026-12-30 14:00:36.410208-08'),
+	(61, 3, 21, NULL, 'applied', '', 'Demo', '2026-12-30 14:00:36.410732-08'),
+	(62, 3, 22, NULL, 'applied', '', 'Demo', '2026-12-30 14:00:36.411212-08'),
+	(63, 3, 23, NULL, 'applied', '', 'Demo', '2026-12-25 14:00:36.412133-08'),
+	(64, 3, 23, 'applied', 'shortlisted', '', 'Demo', '2026-12-26 14:00:36.412441-08'),
+	(65, 3, 23, 'shortlisted', 'interview', '', 'Demo', '2026-12-27 14:00:36.412601-08'),
+	(66, 3, 23, 'interview', 'selected', '', 'Demo', '2026-12-28 14:00:36.412736-08'),
+	(67, 3, 23, 'selected', 'offered', '', 'Demo', '2026-12-29 14:00:36.412886-08'),
+	(68, 3, 23, 'offered', 'joined', '', 'Demo', '2026-12-30 14:00:36.413003-08'),
+	(69, 3, 24, NULL, 'applied', '', 'Demo', '2026-12-29 14:00:36.413397-08'),
+	(70, 3, 24, 'applied', 'rejected', 'Did not meet requirements', 'Demo', '2026-12-30 14:00:36.413598-08');
+
+
+--
+-- Data for Name: rc_interview; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.rc_interview VALUES
+	(1, 1, 1, '2026-12-27', '11:00', '[1, 2]', 'pass', 8, 'Good subject knowledge', '2026-12-31 14:00:36.397657-08'),
+	(2, 1, 2, '2027-01-03', '11:00', '[1, 2]', 'pending', NULL, '', '2026-12-31 14:00:36.398644-08'),
+	(3, 1, 6, '2026-12-27', '11:00', '[1, 2]', 'pass', 9, 'Good subject knowledge', '2026-12-31 14:00:36.40095-08'),
+	(4, 1, 7, '2026-12-27', '11:00', '[1, 2]', 'pass', 7, 'Good subject knowledge', '2026-12-31 14:00:36.401954-08'),
+	(5, 1, 11, '2026-12-27', '11:00', '[1, 2]', 'pass', 7, 'Good subject knowledge', '2026-12-31 14:00:36.404242-08'),
+	(6, 3, 13, '2026-12-27', '11:00', '[13, 14]', 'pass', 8, 'Good subject knowledge', '2026-12-31 14:00:36.406225-08'),
+	(7, 3, 14, '2027-01-03', '11:00', '[13, 14]', 'pending', NULL, '', '2026-12-31 14:00:36.406949-08'),
+	(8, 3, 18, '2026-12-27', '11:00', '[13, 14]', 'pass', 9, 'Good subject knowledge', '2026-12-31 14:00:36.408722-08'),
+	(9, 3, 19, '2026-12-27', '11:00', '[13, 14]', 'pass', 7, 'Good subject knowledge', '2026-12-31 14:00:36.409796-08'),
+	(10, 3, 23, '2026-12-27', '11:00', '[13, 14]', 'pass', 7, 'Good subject knowledge', '2026-12-31 14:00:36.413119-08');
+
+
+--
 -- Data for Name: rc_remarks; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -15313,6 +15760,19 @@ INSERT INTO public.rc_scale VALUES
 INSERT INTO public.rc_settings VALUES
 	(1, 33),
 	(3, 33);
+
+
+--
+-- Data for Name: rc_vacancy; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.rc_vacancy VALUES
+	(1, 1, 'Mathematics Teacher (Secondary)', 'Mathematics', 2, '2027-01-20', 'open', '2026-12-31 14:00:36.392864-08'),
+	(2, 1, 'Primary Class Teacher', 'Primary', 3, '2027-01-12', 'open', '2026-12-31 14:00:36.393468-08'),
+	(3, 1, 'Lab Assistant', 'Science', 1, '2026-12-21', 'closed', '2026-12-31 14:00:36.393722-08'),
+	(4, 3, 'Mathematics Teacher (Secondary)', 'Mathematics', 2, '2027-01-20', 'open', '2026-12-31 14:00:36.405115-08'),
+	(5, 3, 'Primary Class Teacher', 'Primary', 3, '2027-01-12', 'open', '2026-12-31 14:00:36.405279-08'),
+	(6, 3, 'Lab Assistant', 'Science', 1, '2026-12-21', 'closed', '2026-12-31 14:00:36.405395-08');
 
 
 --
@@ -16304,6 +16764,25 @@ INSERT INTO public.receipts VALUES
 
 
 --
+-- Data for Name: recon_batches; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.recon_batches VALUES
+	(1, 1, '2026-12-17', 24000, 480, 23520, 'SETL-1-1001', '2026-12-31 14:00:04.06977-08'),
+	(2, 1, '2026-12-24', 18500, 370, 18130, 'SETL-1-1002', '2026-12-31 14:00:04.070429-08'),
+	(3, 1, '2026-12-29', 31000, 620, 30380, 'SETL-1-1003', '2026-12-31 14:00:04.070672-08'),
+	(4, 3, '2026-12-17', 24000, 480, 23520, 'SETL-3-1001', '2026-12-31 14:00:04.07256-08'),
+	(5, 3, '2026-12-24', 18500, 370, 18130, 'SETL-3-1002', '2026-12-31 14:00:04.072729-08'),
+	(6, 3, '2026-12-29', 31000, 620, 30380, 'SETL-3-1003', '2026-12-31 14:00:04.072866-08');
+
+
+--
+-- Data for Name: recon_marks; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
 -- Data for Name: ro_batches; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -16388,7 +16867,9 @@ INSERT INTO public.schema_migrations VALUES
 	('320_approvals.sql', '2026-12-31 13:37:20.896612-08'),
 	('330_alumni.sql', '2026-12-31 13:37:20.903426-08'),
 	('340_invigil.sql', '2026-12-31 13:49:30.174545-08'),
-	('350_counsel.sql', '2026-12-31 13:49:30.184011-08');
+	('350_counsel.sql', '2026-12-31 13:49:30.184011-08'),
+	('360_recruit.sql', '2026-12-31 14:00:03.966923-08'),
+	('370_reconcile.sql', '2026-12-31 14:00:03.981094-08');
 
 
 --
@@ -17641,16 +18122,16 @@ INSERT INTO public.transport_stops VALUES
 --
 
 INSERT INTO public.users VALUES
-	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$yfQNimnPFzbaMiOVqRGMYuwJR4CdefgyGxHZ545BbZtaUdfBGpmAS', 'admin', true, NULL),
-	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$yfQNimnPFzbaMiOVqRGMYuwJR4CdefgyGxHZ545BbZtaUdfBGpmAS', 'parent', true, NULL),
-	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$yfQNimnPFzbaMiOVqRGMYuwJR4CdefgyGxHZ545BbZtaUdfBGpmAS', 'owner', true, NULL),
-	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$yfQNimnPFzbaMiOVqRGMYuwJR4CdefgyGxHZ545BbZtaUdfBGpmAS', 'teacher', true, 4),
-	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$yfQNimnPFzbaMiOVqRGMYuwJR4CdefgyGxHZ545BbZtaUdfBGpmAS', 'teacher', true, 10),
-	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$yfQNimnPFzbaMiOVqRGMYuwJR4CdefgyGxHZ545BbZtaUdfBGpmAS', 'teacher', true, 11),
-	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$yfQNimnPFzbaMiOVqRGMYuwJR4CdefgyGxHZ545BbZtaUdfBGpmAS', 'admin', true, NULL),
-	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$yfQNimnPFzbaMiOVqRGMYuwJR4CdefgyGxHZ545BbZtaUdfBGpmAS', 'teacher', true, 14),
-	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$yfQNimnPFzbaMiOVqRGMYuwJR4CdefgyGxHZ545BbZtaUdfBGpmAS', 'teacher', true, 15),
-	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$yfQNimnPFzbaMiOVqRGMYuwJR4CdefgyGxHZ545BbZtaUdfBGpmAS', 'parent', true, NULL);
+	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$5wR1oJMrZN3QVVs8566MkOSxRcu7VkU0FdEcMenO6v1N5XamROY1K', 'admin', true, NULL),
+	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$5wR1oJMrZN3QVVs8566MkOSxRcu7VkU0FdEcMenO6v1N5XamROY1K', 'parent', true, NULL),
+	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$5wR1oJMrZN3QVVs8566MkOSxRcu7VkU0FdEcMenO6v1N5XamROY1K', 'owner', true, NULL),
+	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$5wR1oJMrZN3QVVs8566MkOSxRcu7VkU0FdEcMenO6v1N5XamROY1K', 'teacher', true, 4),
+	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$5wR1oJMrZN3QVVs8566MkOSxRcu7VkU0FdEcMenO6v1N5XamROY1K', 'teacher', true, 10),
+	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$5wR1oJMrZN3QVVs8566MkOSxRcu7VkU0FdEcMenO6v1N5XamROY1K', 'teacher', true, 11),
+	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$5wR1oJMrZN3QVVs8566MkOSxRcu7VkU0FdEcMenO6v1N5XamROY1K', 'admin', true, NULL),
+	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$5wR1oJMrZN3QVVs8566MkOSxRcu7VkU0FdEcMenO6v1N5XamROY1K', 'teacher', true, 14),
+	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$5wR1oJMrZN3QVVs8566MkOSxRcu7VkU0FdEcMenO6v1N5XamROY1K', 'teacher', true, 15),
+	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$5wR1oJMrZN3QVVs8566MkOSxRcu7VkU0FdEcMenO6v1N5XamROY1K', 'parent', true, NULL);
 
 
 --
@@ -17769,7 +18250,7 @@ SELECT pg_catalog.setval('public.ap_requests_id_seq', 17, true);
 -- Name: ap_tasks_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.ap_tasks_id_seq', 7, true);
+SELECT pg_catalog.setval('public.ap_tasks_id_seq', 8, true);
 
 
 --
@@ -17783,7 +18264,7 @@ SELECT pg_catalog.setval('public.att_publish_id_seq', 1, true);
 -- Name: audit_log_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.audit_log_id_seq', 537, true);
+SELECT pg_catalog.setval('public.audit_log_id_seq', 583, true);
 
 
 --
@@ -18238,7 +18719,7 @@ SELECT pg_catalog.setval('public.notifications_id_seq', 3, true);
 -- Name: payments_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.payments_id_seq', 3, true);
+SELECT pg_catalog.setval('public.payments_id_seq', 6, true);
 
 
 --
@@ -18291,6 +18772,27 @@ SELECT pg_catalog.setval('public.quiz_question_id_seq', 32, true);
 
 
 --
+-- Name: rc_applicant_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.rc_applicant_id_seq', 26, true);
+
+
+--
+-- Name: rc_history_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.rc_history_id_seq', 77, true);
+
+
+--
+-- Name: rc_interview_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.rc_interview_id_seq', 11, true);
+
+
+--
 -- Name: rc_scale_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
@@ -18298,10 +18800,31 @@ SELECT pg_catalog.setval('public.rc_scale_id_seq', 48, true);
 
 
 --
+-- Name: rc_vacancy_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.rc_vacancy_id_seq', 7, true);
+
+
+--
 -- Name: receipts_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
 SELECT pg_catalog.setval('public.receipts_id_seq', 131, true);
+
+
+--
+-- Name: recon_batches_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.recon_batches_id_seq', 20, true);
+
+
+--
+-- Name: recon_marks_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.recon_marks_id_seq', 7, true);
 
 
 --
@@ -18371,7 +18894,7 @@ SELECT pg_catalog.setval('public.sl_requests_id_seq', 22, true);
 -- Name: sl_subs_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.sl_subs_id_seq', 1, true);
+SELECT pg_catalog.setval('public.sl_subs_id_seq', 3, true);
 
 
 --
@@ -18385,7 +18908,7 @@ SELECT pg_catalog.setval('public.sl_types_id_seq', 12, true);
 -- Name: staff_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.staff_id_seq', 22, true);
+SELECT pg_catalog.setval('public.staff_id_seq', 23, true);
 
 
 --
@@ -18490,7 +19013,7 @@ SELECT pg_catalog.setval('public.transport_stops_id_seq', 15, true);
 -- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.users_id_seq', 88, true);
+SELECT pg_catalog.setval('public.users_id_seq', 98, true);
 
 
 --
@@ -19742,6 +20265,38 @@ ALTER TABLE ONLY public.quiz_question
 
 
 --
+-- Name: rc_applicant rc_applicant_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rc_applicant
+    ADD CONSTRAINT rc_applicant_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: rc_applicant rc_applicant_vacancy_id_mobile_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rc_applicant
+    ADD CONSTRAINT rc_applicant_vacancy_id_mobile_key UNIQUE (vacancy_id, mobile);
+
+
+--
+-- Name: rc_history rc_history_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rc_history
+    ADD CONSTRAINT rc_history_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: rc_interview rc_interview_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rc_interview
+    ADD CONSTRAINT rc_interview_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: rc_remarks rc_remarks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -19774,6 +20329,14 @@ ALTER TABLE ONLY public.rc_settings
 
 
 --
+-- Name: rc_vacancy rc_vacancy_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rc_vacancy
+    ADD CONSTRAINT rc_vacancy_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: receipt_months receipt_months_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -19795,6 +20358,38 @@ ALTER TABLE ONLY public.receipts
 
 ALTER TABLE ONLY public.receipts
     ADD CONSTRAINT receipts_school_id_no_key UNIQUE (school_id, no);
+
+
+--
+-- Name: recon_batches recon_batches_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recon_batches
+    ADD CONSTRAINT recon_batches_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: recon_batches recon_batches_school_id_reference_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recon_batches
+    ADD CONSTRAINT recon_batches_school_id_reference_key UNIQUE (school_id, reference);
+
+
+--
+-- Name: recon_marks recon_marks_payment_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recon_marks
+    ADD CONSTRAINT recon_marks_payment_id_key UNIQUE (payment_id);
+
+
+--
+-- Name: recon_marks recon_marks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recon_marks
+    ADD CONSTRAINT recon_marks_pkey PRIMARY KEY (id);
 
 
 --
@@ -20551,6 +21146,27 @@ CREATE INDEX quiz_question_quiz ON public.quiz_question USING btree (quiz_id);
 --
 
 CREATE INDEX quiz_school_class ON public.quiz USING btree (school_id, class_id);
+
+
+--
+-- Name: rc_applicant_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX rc_applicant_school ON public.rc_applicant USING btree (school_id, vacancy_id);
+
+
+--
+-- Name: recon_batches_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX recon_batches_school ON public.recon_batches USING btree (school_id, settled_on);
+
+
+--
+-- Name: recon_marks_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX recon_marks_school ON public.recon_marks USING btree (school_id);
 
 
 --
@@ -22623,6 +23239,62 @@ ALTER TABLE ONLY public.quiz
 
 
 --
+-- Name: rc_applicant rc_applicant_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rc_applicant
+    ADD CONSTRAINT rc_applicant_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: rc_applicant rc_applicant_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rc_applicant
+    ADD CONSTRAINT rc_applicant_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id) ON DELETE SET NULL;
+
+
+--
+-- Name: rc_applicant rc_applicant_vacancy_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rc_applicant
+    ADD CONSTRAINT rc_applicant_vacancy_id_fkey FOREIGN KEY (vacancy_id) REFERENCES public.rc_vacancy(id) ON DELETE CASCADE;
+
+
+--
+-- Name: rc_history rc_history_applicant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rc_history
+    ADD CONSTRAINT rc_history_applicant_id_fkey FOREIGN KEY (applicant_id) REFERENCES public.rc_applicant(id) ON DELETE CASCADE;
+
+
+--
+-- Name: rc_history rc_history_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rc_history
+    ADD CONSTRAINT rc_history_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: rc_interview rc_interview_applicant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rc_interview
+    ADD CONSTRAINT rc_interview_applicant_id_fkey FOREIGN KEY (applicant_id) REFERENCES public.rc_applicant(id) ON DELETE CASCADE;
+
+
+--
+-- Name: rc_interview rc_interview_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rc_interview
+    ADD CONSTRAINT rc_interview_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
 -- Name: rc_remarks rc_remarks_exam_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -22663,6 +23335,14 @@ ALTER TABLE ONLY public.rc_settings
 
 
 --
+-- Name: rc_vacancy rc_vacancy_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rc_vacancy
+    ADD CONSTRAINT rc_vacancy_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
 -- Name: receipt_months receipt_months_receipt_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -22692,6 +23372,30 @@ ALTER TABLE ONLY public.receipts
 
 ALTER TABLE ONLY public.receipts
     ADD CONSTRAINT receipts_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id);
+
+
+--
+-- Name: recon_batches recon_batches_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recon_batches
+    ADD CONSTRAINT recon_batches_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: recon_marks recon_marks_payment_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recon_marks
+    ADD CONSTRAINT recon_marks_payment_id_fkey FOREIGN KEY (payment_id) REFERENCES public.payments(id) ON DELETE CASCADE;
+
+
+--
+-- Name: recon_marks recon_marks_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recon_marks
+    ADD CONSTRAINT recon_marks_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
 
 
 --

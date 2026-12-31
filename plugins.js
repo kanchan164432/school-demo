@@ -247,7 +247,7 @@ window.SCHOOL_PLUGINS = window.SCHOOL_PLUGINS || [];
   const KINDS = { reunion: 'Reunion', parent_day: 'Parent day', sports_day: 'Sports day', other: 'Other' };
   const kindOpts = (esc, sel) => Object.keys(KINDS).map((k) => '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(KINDS[k]) + '</option>').join('');
 
-  P.push({ id: 'alumni', label: 'Alumni network', roles: 'a', group: 'People', feature: 'alumni',
+  P.push({ id: 'alumninet', label: 'Alumni network', roles: 'a', group: 'People', feature: 'alumni',
     view: async (el, { api, esc, toast, hint, dl }) => {
       let tab = 'dir';
       const fail = (e) => toast(e.message || 'Something went wrong');
@@ -275,7 +275,7 @@ window.SCHOOL_PLUGINS = window.SCHOOL_PLUGINS || [];
         function form(a) {
           a = a || { name: '', batch_year: new Date().getFullYear(), city: '', occupation: '', contact: '', consent: false, notes: '' };
           const m = document.getElementById('modal'); m.hidden = false;
-          m.innerHTML = '<div class="box"><h2>' + (a.id ? 'Edit' : 'Add') + ' alumnus</h2><label>Name<input id="al_n" maxlength="100" value="' + esc(a.name) + '"></label><label>Batch year<input id="al_y" type="number" value="' + esc(a.batch_year) + '"></label><label>Current city<input id="al_c" maxlength="80" value="' + esc(a.city) + '"></label><label>Occupation or college<input id="al_o" maxlength="120" value="' + esc(a.occupation) + '"></label><label>Contact (phone or email)<input id="al_p" maxlength="100" value="' + esc(a.contact) + '"></label><label><input id="al_k" type="checkbox"' + (a.consent ? ' checked' : '') + '> Agreed to share contact details</label><label>Notes<textarea id="al_t" maxlength="400" rows="2">' + esc(a.notes) + '</textarea></label><div class="bar"><button id="al_s">Save</button> <button id="al_x" class="sec">Cancel</button></div></div>';
+          document.getElementById('modal-body').innerHTML = '<div class="box"><h2>' + (a.id ? 'Edit' : 'Add') + ' alumnus</h2><label>Name<input id="al_n" maxlength="100" value="' + esc(a.name) + '"></label><label>Batch year<input id="al_y" type="number" value="' + esc(a.batch_year) + '"></label><label>Current city<input id="al_c" maxlength="80" value="' + esc(a.city) + '"></label><label>Occupation or college<input id="al_o" maxlength="120" value="' + esc(a.occupation) + '"></label><label>Contact (phone or email)<input id="al_p" maxlength="100" value="' + esc(a.contact) + '"></label><label><input id="al_k" type="checkbox"' + (a.consent ? ' checked' : '') + '> Agreed to share contact details</label><label>Notes<textarea id="al_t" maxlength="400" rows="2">' + esc(a.notes) + '</textarea></label><div class="bar"><button id="al_s">Save</button> <button id="al_x" class="sec">Cancel</button></div></div>';
           const g = (i) => m.querySelector('#' + i);
           g('al_x').onclick = () => { m.hidden = true; };
           g('al_s').onclick = async () => {
@@ -305,7 +305,7 @@ window.SCHOOL_PLUGINS = window.SCHOOL_PLUGINS || [];
       }
       function edit(e) {
         const m = document.getElementById('modal'); m.hidden = false;
-        m.innerHTML = '<div class="box"><h2>Edit event</h2><label>Title<input id="al_mt" maxlength="100" value="' + esc(e.title) + '"></label><label>Type<select id="al_mk">' + kindOpts(esc, e.kind) + '</select></label><label>Date<input id="al_md" type="date" value="' + esc(e.day) + '"></label><label>Venue<input id="al_mv" maxlength="120" value="' + esc(e.venue) + '"></label><label>Capacity<input id="al_mc" type="number" min="1" value="' + e.capacity + '"></label><label>Staff coming<input id="al_ms" type="number" min="0" value="' + e.staff_count + '"></label><div class="bar"><button id="al_msave">Save</button> <button id="al_mx" class="sec">Cancel</button></div></div>';
+        document.getElementById('modal-body').innerHTML = '<div class="box"><h2>Edit event</h2><label>Title<input id="al_mt" maxlength="100" value="' + esc(e.title) + '"></label><label>Type<select id="al_mk">' + kindOpts(esc, e.kind) + '</select></label><label>Date<input id="al_md" type="date" value="' + esc(e.day) + '"></label><label>Venue<input id="al_mv" maxlength="120" value="' + esc(e.venue) + '"></label><label>Capacity<input id="al_mc" type="number" min="1" value="' + e.capacity + '"></label><label>Staff coming<input id="al_ms" type="number" min="0" value="' + e.staff_count + '"></label><div class="bar"><button id="al_msave">Save</button> <button id="al_mx" class="sec">Cancel</button></div></div>';
         const g = (i) => m.querySelector('#' + i);
         g('al_mx').onclick = () => { m.hidden = true; };
         g('al_msave').onclick = async () => { try { await api('PUT', '/alumni-events/' + e.id, { title: g('al_mt').value, kind: g('al_mk').value, day: g('al_md').value, venue: g('al_mv').value, capacity: g('al_mc').value, staff_count: g('al_ms').value }); m.hidden = true; drawEv(); } catch (er) { fail(er); } };
@@ -1855,6 +1855,37 @@ window.SCHOOL_PLUGINS.push({ id: 'dataexport', label: 'Data export', roles: 'a',
 
 })();
 ;(function(){
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '.md_grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.md_tile{display:block;border:1px solid #d8dde6;border-radius:8px;padding:12px;background:#fff;color:inherit;text-decoration:none}.md_tile:hover{border-color:#2f6fed}.md_tile h3{margin:0 0 6px;font-size:15px}.md_tile ul{margin:0;padding-left:18px}.md_big{font-size:26px;font-weight:600}';
+  document.head.appendChild(st);
+  window.SCHOOL_PLUGINS.push({ id: 'myday', label: 'My day', roles: 't', group: 'Home', feature: 'myday',
+    view: async (el, { api, esc, hint }) => {
+      el.innerHTML = '<h1>My day</h1>';
+      const r = await api('GET', '/myday');
+      const tile = (route, title, body) => '<a class="md_tile" href="#' + route + '"><h3>' + esc(title) + '</h3>' + body + '</a>';
+      const ul = (items) => '<ul>' + items.map((x) => '<li>' + x + '</li>').join('') + '</ul>';
+      const none = (t) => '<span class="muted">' + esc(t) + '</span>';
+      let h = '<h1>My day</h1>' + hint('Everything that needs you today in one place: your periods, duties, attendance, approvals and messages. Click a box to open that screen.') + '<p class="muted">' + esc(r.date) + (r.school_day ? '' : ' (not a school day)') + '</p>';
+      if (!r.staff) { el.innerHTML = h + '<p>Your login is not linked to a staff record yet, so your timetable cannot be shown. Ask the school office to link it.</p>' + (r.tasks && r.tasks.length ? '<div class="md_grid">' + tile('approvals', 'Tasks for me', ul(r.tasks.map((t) => esc(t.title)))) + '</div>' : ''); return; }
+      const T = [];
+      if (r.periods) T.push(tile('timetable', 'My periods today', r.periods.length ? ul(r.periods.map((p) => esc(p.period_name) + ' ' + esc(p.time) + ': ' + esc(p.class) + ', ' + esc(p.subject) + (p.kind === 'sub' ? ' (cover)' : '') + (p.covered_by ? ' (covered by ' + esc(p.covered_by) + ')' : ''))) : none('No periods today.')));
+      if (r.duties) T.push(tile('invigil', 'Invigilation today', r.duties.length ? ul(r.duties.map((d) => esc(d.exam) + ' ' + esc(d.start_time) + '-' + esc(d.end_time) + ', room ' + esc(d.room))) : none('No duty today.')));
+      if (r.attendance && r.attendance.length) T.push(tile('attendance', 'Attendance to mark', ul(r.attendance.map((a) => esc(a.name) + ': ' + (a.marked >= a.total && a.total ? 'done' : a.marked ? 'partly done (' + a.marked + ' of ' + a.total + ')' : 'not done')))));
+      if (r.homework) T.push(tile(r.homework.review ? 'hwsub' : 'homework', 'Homework', (r.homework.review ? '<div class="md_big">' + r.homework.review + '</div><div>answers waiting for review</div>' : '') + (r.homework.recent.length ? ul(r.homework.recent.slice(0, 4).map((w) => esc(w.class) + ' ' + esc(w.subject) + ', due ' + esc(w.due))) : none('Nothing posted in the last 7 days.'))));
+      if (r.leaves && r.leaves.length) T.push(tile('leave', 'Leave requests to approve', ul(r.leaves.map((l) => esc(l.student) + ' (' + esc(l.class) + ') ' + esc(l.from_day) + ' to ' + esc(l.to_day)))));
+      if (r.requests) T.push(tile('approvals', 'My pending requests', r.requests.length ? ul(r.requests.map((x) => esc(x.title))) : none('None waiting.')));
+      if (r.tasks) T.push(tile('approvals', 'Tasks for me', r.tasks.length ? ul(r.tasks.map((x) => esc(x.title) + (x.due ? ', due ' + esc(x.due) : ''))) : none('No open tasks.')));
+      if (r.deadlines) T.push(tile('marks_deadline', 'Marks entry deadlines', r.deadlines.length ? ul(r.deadlines.map((d) => esc(d.exam) + ': ' + esc(d.deadline))) : none('None in the next 14 days.')));
+      if (r.birthdays) T.push(tile('students', 'Birthdays today', r.birthdays.length ? ul(r.birthdays.map((b) => esc(b.name) + ' (' + esc(b.class) + ')')) : none('None today.')));
+      if (r.events) T.push(tile('calendar', 'This week', r.events.length ? ul(r.events.map((e) => esc(e.title) + ' (' + esc(e.kind) + ') ' + esc(e.start_day) + (e.end_day !== e.start_day ? ' to ' + esc(e.end_day) : ''))) : none('No holidays or events this week.')));
+      if (r.messages) T.push(tile('messages', 'Messages', '<div class="md_big">' + r.messages.messages + '</div><div>unread in ' + r.messages.threads + ' conversation(s)</div>'));
+      el.innerHTML = h + '<div class="md_grid">' + T.join('') + '</div>';
+    } });
+})();
+
+})();
+;(function(){
 // Parent portal: pages for role 'p' (parent). Child chosen in the sidebar switcher (me.child_id).
 (function () {
   const st = document.createElement('style');
@@ -2061,7 +2092,7 @@ window.SCHOOL_PLUGINS.push({ id: 'dataexport', label: 'Data export', roles: 'a',
       const total = () => qs.reduce((t, k) => t + k.marks, 0);
       const drawCur = (notes) => {
         const c = $i('qb_cur'), want = Number($i('qb_pm').value) || 0;
-        if (!qs.length) { c.innerHTML = ''; return; }
+        if (!qs.length) { c.innerHTML = notes || ''; return; }
         c.innerHTML = '<h2>Paper</h2>' + (notes || '') + '<p><b>Total: ' + total() + ' marks</b>' + (want ? (total() === want ? ' <span class="tag ok">matches</span>' : ' <span class="tag warn">target was ' + want + '</span>') : '') + '</p>' +
           qs.map((k, i) => '<div class="qb_q" data-i="' + i + '"><div><b>' + (i + 1) + '.</b> ' + esc(k.body) + ' <span class="muted">(' + KL[k.kind] + ', ' + k.marks + ' marks, ' + DL[k.difficulty] + ')</span></div><button type="button" class="sec qb_up">Up</button><button type="button" class="sec qb_dn">Down</button><button type="button" class="sec qb_del">Remove</button></div>').join('') +
           '<div class="bar"><label>Title<input id="qb_pt" maxlength="120" value="Unit test"></label><label>Time<input id="qb_pd" maxlength="40" value="1 hour"></label></div><label>Instructions<textarea id="qb_pi" rows="3" maxlength="1500" style="width:100%">1. All questions are compulsory.\n2. Marks are shown against each question.\n3. Write neatly.</textarea></label><div class="bar"><button type="button" id="qb_sv">Save paper</button></div>';
@@ -2150,6 +2181,187 @@ window.SCHOOL_PLUGINS.push({ id: 'dataexport', label: 'Data export', roles: 'a',
         });
       };
       await list();
+    } });
+})();
+
+})();
+;(function(){
+// Payment reconciliation (admin): online payments, bank statement matching, settlement batches, daily collection.
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '.rq_ok{color:#1a7a3a;font-weight:600}.rq_bad{color:#a32;font-weight:600}.rq_ta{width:100%;font-family:monospace;font-size:13px}';
+  document.head.appendChild(st);
+  window.SCHOOL_PLUGINS.push({ id: 'reconcile', label: 'Payment reconciliation', roles: 'a', group: 'Money and reports', feature: 'reconcile',
+    view: async (el, { api, esc, toast, hint, table, openModal, money, todayIso, $, dl }) => {
+      el.innerHTML = '<h1>Payment reconciliation</h1>' + hint('Check online payments against your bank statement, mark them reconciled, record settlement batches and see daily collections.')
+        + '<div class="bar"><button type="button" id="rq_t1">Online payments</button><button type="button" class="sec" id="rq_t2">Bank statement matching</button><button type="button" class="sec" id="rq_t3">Settlement batches</button><button type="button" class="sec" id="rq_t4">Daily collection</button></div><div id="rq_body"></div>';
+      const body = () => document.getElementById('rq_body');
+      const tabs = ['rq_t1', 'rq_t2', 'rq_t3', 'rq_t4'];
+      const pick = (i) => { tabs.forEach((t, k) => { document.getElementById(t).className = k === i ? '' : 'sec'; }); [pays, bank, batches, daily][i](); };
+      tabs.forEach((t, i) => { document.getElementById(t).onclick = () => pick(i); });
+      const markModal = (p, after) => {
+        openModal('<h2>' + (p.reconciled ? 'Edit reconciliation' : 'Mark reconciled') + '</h2><p>' + esc(p.student) + ' - ' + money(p.amount) + ' - ' + esc(p.provider_ref || 'no reference') + '</p><label>Note<input id="rq_note" maxlength="300" value="' + esc(p.note || '') + '"></label><div class="bar"><button type="button" id="rq_ms">Save</button>' + (p.reconciled ? '<button type="button" class="sec" id="rq_mu">Remove mark</button>' : '') + '</div>');
+        document.getElementById('rq_ms').onclick = async () => { try { await api('POST', '/reconcile/marks', { payment_id: p.id, note: document.getElementById('rq_note').value }); document.getElementById('modal').hidden = true; toast('Marked reconciled.'); after(); } catch (e) { /* toast */ } };
+        const u = document.getElementById('rq_mu');
+        if (u) u.onclick = async () => { try { await api('DELETE', '/reconcile/marks/' + p.id); document.getElementById('modal').hidden = true; after(); } catch (e) { /* toast */ } };
+      };
+      const qs = () => { const f = document.getElementById('rq_from'), t = document.getElementById('rq_to'), s = document.getElementById('rq_st'); const a = []; if (f && f.value) a.push('from=' + f.value); if (t && t.value) a.push('to=' + t.value); if (s && s.value) a.push('status=' + s.value); return a.length ? '?' + a.join('&') : ''; };
+      const range = (extra) => '<div class="bar"><label>From<input id="rq_from" type="date"></label><label>To<input id="rq_to" type="date"></label>' + (extra || '') + '<button type="button" id="rq_go">Show</button><button type="button" class="sec" id="rq_csv">Download CSV</button></div>';
+      let cache = [];
+      const pays = async () => {
+        body().innerHTML = range('<label>Status<select id="rq_st"><option value="">All</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="failed">Failed</option></select></label>') + '<div id="rq_list"></div>';
+        const draw = async () => {
+          let d; try { d = await api('GET', '/reconcile/payments' + qs()); } catch (e) { return; }
+          cache = d.rows;
+          document.getElementById('rq_list').innerHTML = '<p>Paid ' + money(d.totals.paid) + ' | Pending ' + money(d.totals.pending) + ' | Failed ' + money(d.totals.failed) + ' | Reconciled ' + money(d.totals.reconciled) + '</p>'
+            + (d.rows.length ? table(['Date', 'Student', 'Amount', 'Status', 'Gateway reference', 'Receipt', 'Reconciled', ''], d.rows.map((r) => '<tr><td>' + esc(r.day) + '</td><td>' + esc(r.student) + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.status) + '</td><td>' + esc(r.provider_ref || '-') + '</td><td>' + esc(r.receipt_no || '-') + '</td><td>' + (r.reconciled ? '<span class="rq_ok">Yes</span> ' + esc(r.note || '') : 'No') + '</td><td>' + (r.status === 'paid' ? '<button type="button" class="sec rq_mk" data-id="' + r.id + '">' + (r.reconciled ? 'Edit' : 'Mark') + '</button>' : '') + '</td></tr>')) : '<p class="muted">No online payments found.</p>');
+          el.querySelectorAll('.rq_mk').forEach((b) => { b.onclick = () => { const p = cache.find((x) => String(x.id) === b.dataset.id); if (p) markModal(p, draw); }; });
+        };
+        document.getElementById('rq_go').onclick = draw; document.getElementById('rq_csv').onclick = () => dl('/reconcile/payments.csv' + qs()); draw();
+      };
+      const bank = () => {
+        body().innerHTML = '<p class="muted">Paste rows as date, reference, amount (one per line, a heading line is fine). Dates: 2026-12-31 or 31/12/2026.</p><textarea id="rq_txt" class="rq_ta" rows="8" maxlength="60000" placeholder="2026-12-20, PAY-1001, 1500"></textarea><div class="bar"><button type="button" id="rq_run">Match</button><button type="button" class="sec" id="rq_mcsv">Download result CSV</button></div><div id="rq_res"></div>';
+        let last = null;
+        const run = async () => {
+          const out = document.getElementById('rq_res');
+          let d; try { d = await api('POST', '/reconcile/match', { text: document.getElementById('rq_txt').value }); } catch (e) { out.innerHTML = ''; return; }
+          last = d;
+          const sum = '<p><span class="rq_ok">Matched ' + d.matched.length + '</span> | <span class="rq_bad">Unmatched in bank ' + d.bank_only.length + '</span> | <span class="rq_bad">Unmatched in system ' + d.system_only.length + '</span>' + (d.error_count ? ' | Skipped lines ' + d.error_count : '') + '</p>' + (d.error_count ? '<p class="muted">' + d.errors.slice(0, 5).map(esc).join('<br>') + '</p>' : '');
+          out.innerHTML = sum + '<h2>Matched</h2>' + (d.matched.length ? table(['Bank date', 'Bank reference', 'Bank amount', 'Student', 'System amount', 'By', 'Reconciled', ''], d.matched.map((m, i) => '<tr><td>' + esc(m.bank.date) + '</td><td>' + esc(m.bank.ref) + '</td><td>' + money(m.bank.amount) + '</td><td>' + esc(m.payment.student) + '</td><td>' + money(m.payment.amount) + (m.amount_ok ? '' : ' <span class="rq_bad">(differs)</span>') + '</td><td>' + esc(m.by) + '</td><td>' + (m.payment.reconciled ? 'Yes' : 'No') + '</td><td>' + (m.payment.reconciled ? '' : '<button type="button" class="sec rq_mm" data-i="' + i + '">Mark reconciled</button>') + '</td></tr>')) : '<p class="muted">None.</p>')
+            + '<h2>Unmatched in bank</h2>' + (d.bank_only.length ? table(['Line', 'Date', 'Reference', 'Amount'], d.bank_only.map((b) => '<tr><td>' + b.line + '</td><td>' + esc(b.date) + '</td><td>' + esc(b.ref) + '</td><td>' + money(b.amount) + '</td></tr>')) : '<p class="muted">None.</p>')
+            + '<h2>Unmatched in system</h2>' + (d.system_only.length ? table(['Date', 'Student', 'Amount', 'Gateway reference'], d.system_only.map((p) => '<tr><td>' + esc(p.day) + '</td><td>' + esc(p.student) + '</td><td>' + money(p.amount) + '</td><td>' + esc(p.provider_ref || '-') + '</td></tr>')) : '<p class="muted">None.</p>');
+          out.querySelectorAll('.rq_mm').forEach((b) => { b.onclick = () => { const p = last.matched[+b.dataset.i].payment; markModal(p, () => { p.reconciled = true; run(); }); }; });
+        };
+        document.getElementById('rq_run').onclick = run;
+        document.getElementById('rq_mcsv').onclick = async () => {
+          if (!last) return toast('Run the match first.');
+          try { const r = await fetch('/api/reconcile/match.csv', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-requested-with': 'school-app' }, body: JSON.stringify({ text: document.getElementById('rq_txt').value }) }); if (!r.ok) throw new Error(); const u = URL.createObjectURL(await r.blob()); const a = document.createElement('a'); a.href = u; a.download = 'bank-matching.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); } catch (e) { toast('Download failed.'); }
+        };
+      };
+      const batches = async () => {
+        body().innerHTML = '<div class="bar"><label>Settlement date<input id="rq_bd" type="date" value="' + esc(todayIso()) + '"></label><label>Reference<input id="rq_br" maxlength="60"></label><label>Gross<input id="rq_bg" type="number" min="0"></label><label>Fee<input id="rq_bf" type="number" min="0" value="0"></label><label>Net<input id="rq_bn" type="number" min="0"></label><button type="button" id="rq_ba">Record batch</button><button type="button" class="sec" id="rq_bc">Download CSV</button></div><div id="rq_bl"></div>';
+        const draw = async () => {
+          let r; try { r = await api('GET', '/reconcile/batches'); } catch (e) { return; }
+          document.getElementById('rq_bl').innerHTML = r.length ? table(['Date', 'Reference', 'Gross', 'Fee', 'Net', ''], r.map((b) => '<tr><td>' + esc(b.settled_on) + '</td><td>' + esc(b.reference) + '</td><td>' + money(b.gross) + '</td><td>' + money(b.fee) + '</td><td>' + money(b.net) + '</td><td><button type="button" class="sec rq_bx" data-id="' + b.id + '">Delete</button></td></tr>')) : '<p class="muted">No settlement batches yet.</p>';
+          el.querySelectorAll('.rq_bx').forEach((b) => { b.onclick = async () => { if (!confirm('Delete this batch record?')) return; try { await api('DELETE', '/reconcile/batches/' + b.dataset.id); draw(); } catch (e) { /* toast */ } }; });
+        };
+        const v = (id) => document.getElementById(id).value;
+        document.getElementById('rq_bg').oninput = document.getElementById('rq_bf').oninput = () => { document.getElementById('rq_bn').value = String((+v('rq_bg') || 0) - (+v('rq_bf') || 0)); };
+        document.getElementById('rq_ba').onclick = async () => { try { await api('POST', '/reconcile/batches', { settled_on: v('rq_bd'), reference: v('rq_br'), gross: v('rq_bg') === '' ? null : +v('rq_bg'), fee: +v('rq_bf') || 0, net: v('rq_bn') === '' ? null : +v('rq_bn') }); toast('Batch recorded.'); document.getElementById('rq_br').value = ''; draw(); } catch (e) { /* toast */ } };
+        document.getElementById('rq_bc').onclick = () => dl('/reconcile/batches.csv'); draw();
+      };
+      const daily = async () => {
+        body().innerHTML = range('') + '<div id="rq_list"></div>';
+        const draw = async () => {
+          let r; try { r = await api('GET', '/reconcile/daily' + qs()); } catch (e) { return; }
+          const tot = r.reduce((s, x) => s + x.total, 0);
+          document.getElementById('rq_list').innerHTML = r.length ? '<p>Total ' + money(tot) + '</p>' + table(['Date', 'Mode', 'Receipts', 'Amount'], r.map((x) => '<tr><td>' + esc(x.day) + '</td><td>' + esc(x.mode) + '</td><td>' + x.n + '</td><td>' + money(x.total) + '</td></tr>')) : '<p class="muted">No collections in this period.</p>';
+        };
+        document.getElementById('rq_go').onclick = draw; document.getElementById('rq_csv').onclick = () => dl('/reconcile/daily.csv' + qs()); draw();
+      };
+      pick(0);
+    } });
+})();
+
+})();
+;(function(){
+(function () {
+  const P = window.SCHOOL_PLUGINS;
+  const ST = { applied: 'Applied', shortlisted: 'Shortlisted', interview: 'Interview scheduled', selected: 'Selected', offered: 'Offered', joined: 'Joined', rejected: 'Rejected' };
+  const NEXT = { applied: ['shortlisted', 'rejected'], shortlisted: ['rejected'], interview: ['selected', 'shortlisted', 'rejected'], selected: ['offered', 'rejected'], offered: ['joined', 'rejected'], joined: [], rejected: ['applied'] };
+  P.push({ id: 'recruit', label: 'Recruitment', roles: 'a', group: 'People', feature: 'recruit',
+    view: async (el, { api, esc, toast, hint, dl }) => {
+      const fail = (e) => toast(e.message || 'Something went wrong');
+      const modal = (html) => { const m = document.getElementById('modal'); m.hidden = false; document.getElementById('modal-body').innerHTML = '<div class="box">' + html + '</div>'; return m; };
+      const close = () => { document.getElementById('modal').hidden = true; };
+      let staff = [];
+
+      async function home() {
+        const list = await api('GET', '/recruit/vacancies');
+        el.innerHTML = '<h1>Recruitment</h1>' + hint('Track job vacancies, who applied, interviews and who joined. Move each applicant through the stages.') +
+          '<div class="card"><button id="rc_new">New vacancy</button></div><div class="card" id="rc_list"></div>';
+        el.querySelector('#rc_new').onclick = () => vform();
+        el.querySelector('#rc_list').innerHTML = '<table><tr><th>Job</th><th>Department</th><th>Openings</th><th>Last date</th><th>Status</th><th>Funnel (applied / shortlisted / interview / selected / offered / joined / rejected)</th><th></th></tr>' +
+          (list.length ? list.map((v) => '<tr><td>' + esc(v.title) + '</td><td>' + esc(v.department || '-') + '</td><td>' + v.openings + '</td><td>' + esc(v.last_date) + '</td><td>' + esc(v.status) + '</td><td>' + ['applied', 'shortlisted', 'interview', 'selected', 'offered', 'joined', 'rejected'].map((s) => v['n_' + s]).join(' / ') + ' (total ' + v.total + ')</td><td><button data-o="' + v.id + '">Applicants</button> <button class="sec" data-e="' + v.id + '">Edit</button> <button class="sec" data-d="' + v.id + '">Delete</button></td></tr>').join('') : '<tr><td colspan="7">No vacancies yet.</td></tr>') + '</table>';
+        const box = el.querySelector('#rc_list');
+        box.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => applicants(list.find((x) => x.id === +b.dataset.o)).catch(fail));
+        box.querySelectorAll('[data-e]').forEach((b) => b.onclick = () => vform(list.find((x) => x.id === +b.dataset.e)));
+        box.querySelectorAll('[data-d]').forEach((b) => b.onclick = async () => { if (!confirm('Delete this vacancy and its applicants?')) return; try { await api('DELETE', '/recruit/vacancies/' + b.dataset.d); home().catch(fail); } catch (e) { fail(e); } });
+      }
+      function vform(v) {
+        v = v || { title: '', department: '', openings: 1, last_date: '', status: 'open' };
+        const m = modal('<h2>' + (v.id ? 'Edit' : 'New') + ' vacancy</h2><label>Job title<input id="rc_t" maxlength="100" value="' + esc(v.title) + '"></label><label>Subject or department<input id="rc_dp" maxlength="80" value="' + esc(v.department) + '"></label><label>Openings<input id="rc_op" type="number" min="1" value="' + esc(v.openings) + '"></label><label>Last date<input id="rc_ld" type="date" value="' + esc(v.last_date) + '"></label><label>Status<select id="rc_stt"><option value="open"' + (v.status === 'open' ? ' selected' : '') + '>Open</option><option value="closed"' + (v.status === 'closed' ? ' selected' : '') + '>Closed</option></select></label><div class="bar"><button id="rc_sv">Save</button> <button id="rc_x" class="sec">Cancel</button></div>');
+        const g = (i) => m.querySelector('#' + i);
+        g('rc_x').onclick = close;
+        g('rc_sv').onclick = async () => {
+          const body = { title: g('rc_t').value, department: g('rc_dp').value, openings: +g('rc_op').value, last_date: g('rc_ld').value, status: g('rc_stt').value };
+          try { await (v.id ? api('PUT', '/recruit/vacancies/' + v.id, body) : api('POST', '/recruit/vacancies', body)); close(); toast('Saved'); home().catch(fail); } catch (e) { fail(e); }
+        };
+      }
+
+      async function applicants(v) {
+        const list = await api('GET', '/recruit/vacancies/' + v.id + '/applicants');
+        const cnt = {}; list.forEach((a) => { cnt[a.stage] = (cnt[a.stage] || 0) + 1; });
+        el.innerHTML = '<h1>' + esc(v.title) + '</h1>' + hint('Applicants for this job. Use the stage buttons to move them forward; every change is kept in History.') +
+          '<div class="card"><button id="rc_back" class="sec">Back to vacancies</button> <button id="rc_add">Add applicant</button> <button id="rc_csv" class="sec">Download CSV</button></div>' +
+          '<div class="card"><b>Funnel:</b> ' + Object.keys(ST).map((s) => esc(ST[s]) + ' ' + (cnt[s] || 0)).join(' &middot; ') + '</div><div class="card" id="rc_al"></div>';
+        el.querySelector('#rc_back').onclick = () => home().catch(fail);
+        el.querySelector('#rc_add').onclick = () => aform(v);
+        el.querySelector('#rc_csv').onclick = () => dl('/recruit/vacancies/' + v.id + '/csv');
+        const box = el.querySelector('#rc_al');
+        box.innerHTML = '<table><tr><th>Name</th><th>Mobile</th><th>Qualification</th><th>Exp (yrs)</th><th>Expected salary</th><th>Source</th><th>Stage</th><th>Interview</th><th></th></tr>' +
+          (list.length ? list.map((a) => '<tr><td>' + esc(a.name) + '</td><td>' + esc(a.mobile) + '</td><td>' + esc(a.qualification || '-') + '</td><td>' + a.exp_years + '</td><td>' + a.expected_salary + '</td><td>' + esc(a.source || '-') + '</td><td>' + esc(ST[a.stage]) + (a.staff_id ? ' (in staff)' : '') + '</td><td>' + (a.last_interview ? esc(a.last_interview.day + ' ' + a.last_interview.time + ' ' + a.last_interview.result + (a.last_interview.score != null ? ' ' + a.last_interview.score + '/10' : '')) : '-') + '</td><td><button data-m="' + a.id + '">Manage</button></td></tr>').join('') : '<tr><td colspan="9">No applicants yet.</td></tr>') + '</table>';
+        box.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => manage(v, list.find((x) => x.id === +b.dataset.m)).catch(fail));
+      }
+      function aform(v, a) {
+        a = a || { name: '', mobile: '', email: '', qualification: '', exp_years: 0, expected_salary: 0, source: '', notes: '' };
+        const m = modal('<h2>' + (a.id ? 'Edit' : 'Add') + ' applicant</h2><label>Name<input id="rc_n" maxlength="100" value="' + esc(a.name) + '"></label><label>Mobile<input id="rc_m" maxlength="20" value="' + esc(a.mobile) + '"></label><label>Email<input id="rc_em" maxlength="120" value="' + esc(a.email) + '"></label><label>Qualification<input id="rc_q" maxlength="120" value="' + esc(a.qualification) + '"></label><label>Experience (years)<input id="rc_ex" type="number" min="0" step="0.5" value="' + esc(a.exp_years) + '"></label><label>Expected salary (per month)<input id="rc_sa" type="number" min="0" value="' + esc(a.expected_salary) + '"></label><label>Source<input id="rc_so" maxlength="60" value="' + esc(a.source) + '"></label><label>Notes<textarea id="rc_no" maxlength="400" rows="2">' + esc(a.notes) + '</textarea></label><div class="bar"><button id="rc_sv">Save</button> <button id="rc_x" class="sec">Cancel</button></div>');
+        const g = (i) => m.querySelector('#' + i);
+        g('rc_x').onclick = close;
+        g('rc_sv').onclick = async () => {
+          const body = { name: g('rc_n').value, mobile: g('rc_m').value, email: g('rc_em').value, qualification: g('rc_q').value, exp_years: g('rc_ex').value, expected_salary: g('rc_sa').value, source: g('rc_so').value, notes: g('rc_no').value };
+          try { await (a.id ? api('PUT', '/recruit/applicants/' + a.id, body) : api('POST', '/recruit/vacancies/' + v.id + '/applicants', body)); close(); toast('Saved'); applicants(v).catch(fail); } catch (e) { fail(e); }
+        };
+      }
+
+      async function manage(v, a) {
+        const [hist, ivs] = await Promise.all([api('GET', '/recruit/applicants/' + a.id + '/history'), api('GET', '/recruit/applicants/' + a.id + '/interviews')]);
+        const btns = NEXT[a.stage].map((s) => '<button class="sec" data-s="' + s + '">Move to ' + esc(ST[s]) + '</button>').join(' ');
+        const m = modal('<h2>' + esc(a.name) + ' - ' + esc(ST[a.stage]) + '</h2><p class="muted">' + esc(a.mobile) + (a.email ? ' &middot; ' + esc(a.email) : '') + (a.notes ? '<br>' + esc(a.notes) : '') + '</p>' +
+          '<div class="bar">' + btns + (a.stage === 'shortlisted' || a.stage === 'interview' ? ' <button id="rc_iv">Schedule interview</button>' : '') + ' <button class="sec" id="rc_ed">Edit details</button>' + (a.stage !== 'joined' ? ' <button class="sec" id="rc_del">Delete</button>' : '') + '</div>' +
+          (a.stage === 'joined' ? '<div class="card">' + (a.staff_id ? 'Already in the staff list.' : '<button id="rc_cv">Convert to staff</button> <span class="muted">Adds a staff row (name, mobile, subject, expected salary). Role: <input id="rc_role" value="Teacher" maxlength="30" style="width:120px"></span>') + '</div>' : '') +
+          '<h3>Interviews</h3>' + (ivs.length ? '<table><tr><th>When</th><th>Panel</th><th>Result</th><th>Score</th><th></th></tr>' + ivs.map((i) => '<tr><td>' + esc(i.day + ' ' + i.at_time) + '</td><td>' + esc(i.panel_names || '-') + '</td><td>' + esc(i.result) + '</td><td>' + (i.score == null ? '-' : i.score + '/10') + '</td><td><button class="sec" data-i="' + i.id + '">Result</button> <button class="sec" data-id="' + i.id + '">Delete</button></td></tr>').join('') + '</table>' : '<p class="muted">None yet.</p>') +
+          '<h3>History</h3><table><tr><th>When</th><th>Change</th><th>Note</th><th>By</th></tr>' + hist.map((x) => '<tr><td>' + esc(x.at) + '</td><td>' + esc((x.from_stage ? ST[x.from_stage] + ' to ' : '') + ST[x.to_stage]) + '</td><td>' + esc(x.note || '') + '</td><td>' + esc(x.by_name) + '</td></tr>').join('') + '</table><div class="bar"><button id="rc_x" class="sec">Close</button></div>');
+        const g = (i) => m.querySelector('#' + i);
+        const done = () => { close(); applicants(v).catch(fail); };
+        g('rc_x').onclick = done;
+        g('rc_ed').onclick = () => aform(v, a);
+        m.querySelectorAll('[data-s]').forEach((b) => b.onclick = async () => {
+          let note = '';
+          if (b.dataset.s === 'rejected') { note = prompt('Reason for rejecting?') || ''; if (!note.trim()) return; }
+          try { await api('POST', '/recruit/applicants/' + a.id + '/stage', { stage: b.dataset.s, note }); toast('Moved'); done(); } catch (e) { fail(e); }
+        });
+        if (g('rc_del')) g('rc_del').onclick = async () => { if (!confirm('Delete this applicant?')) return; try { await api('DELETE', '/recruit/applicants/' + a.id); done(); } catch (e) { fail(e); } };
+        if (g('rc_iv')) g('rc_iv').onclick = () => iform(v, a, null).catch(fail);
+        if (g('rc_cv')) g('rc_cv').onclick = async () => { try { const r = await api('POST', '/recruit/applicants/' + a.id + '/convert', { role: g('rc_role').value }); toast('Added to staff'); done(); } catch (e) { fail(e); } };
+        m.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => iform(v, a, ivs.find((x) => x.id === +b.dataset.i)).catch(fail));
+        m.querySelectorAll('[data-id]').forEach((b) => b.onclick = async () => { if (!confirm('Delete this interview?')) return; try { await api('DELETE', '/recruit/interviews/' + b.dataset.id); manage(v, a).catch(fail); } catch (e) { fail(e); } });
+      }
+      async function iform(v, a, iv) {
+        if (!staff.length) staff = await api('GET', '/recruit/staff');
+        iv = iv || { day: '', at_time: '10:00', panel: [], result: 'pending', score: '', feedback: '' };
+        const m = modal('<h2>' + (iv.id ? 'Interview result' : 'Schedule interview') + ' - ' + esc(a.name) + '</h2><label>Date<input id="rc_id" type="date" value="' + esc(iv.day) + '"></label><label>Time<input id="rc_it" type="time" value="' + esc(iv.at_time) + '"></label><label>Panel (hold Ctrl/Cmd to pick several)<select id="rc_ip" multiple size="5">' + staff.map((s) => '<option value="' + s.id + '"' + (iv.panel.includes(s.id) ? ' selected' : '') + '>' + esc(s.name + ' (' + s.role + ')') + '</option>').join('') + '</select></label>' +
+          (iv.id ? '<label>Result<select id="rc_ir">' + ['pending', 'pass', 'fail', 'hold'].map((r) => '<option' + (r === iv.result ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></label><label>Score (0 to 10)<input id="rc_is" type="number" min="0" max="10" value="' + esc(iv.score == null ? '' : iv.score) + '"></label><label>Feedback<textarea id="rc_if" maxlength="400" rows="2">' + esc(iv.feedback) + '</textarea></label>' : '') +
+          '<div class="bar"><button id="rc_sv">Save</button> <button id="rc_x" class="sec">Cancel</button></div>');
+        const g = (i) => m.querySelector('#' + i);
+        g('rc_x').onclick = () => manage(v, a).catch(fail);
+        g('rc_sv').onclick = async () => {
+          const body = { day: g('rc_id').value, time: g('rc_it').value, panel: [...g('rc_ip').selectedOptions].map((o) => +o.value) };
+          if (iv.id) { body.result = g('rc_ir').value; body.score = g('rc_is').value; body.feedback = g('rc_if').value; }
+          try { await (iv.id ? api('PUT', '/recruit/interviews/' + iv.id, body) : api('POST', '/recruit/applicants/' + a.id + '/interviews', body)); toast('Saved'); const fresh = (await api('GET', '/recruit/vacancies/' + v.id + '/applicants')).find((x) => x.id === a.id); manage(v, fresh || a).catch(fail); } catch (e) { fail(e); }
+        };
+      }
+      await home();
     } });
 })();
 
