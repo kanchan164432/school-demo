@@ -1366,6 +1366,45 @@ ALTER SEQUENCE public.concessions_id_seq OWNED BY public.concessions.id;
 
 
 --
+-- Name: counsel_notes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.counsel_notes (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    student_id integer NOT NULL,
+    day date DEFAULT CURRENT_DATE NOT NULL,
+    category text NOT NULL,
+    notes text NOT NULL,
+    follow_up date,
+    status text DEFAULT 'open'::text NOT NULL,
+    created_by integer,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT counsel_notes_status_check CHECK ((status = ANY (ARRAY['open'::text, 'closed'::text])))
+);
+
+
+--
+-- Name: counsel_notes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.counsel_notes_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: counsel_notes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.counsel_notes_id_seq OWNED BY public.counsel_notes.id;
+
+
+--
 -- Name: custom_fields; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2478,6 +2517,48 @@ ALTER SEQUENCE public.hst_visitors_id_seq OWNED BY public.hst_visitors.id;
 
 
 --
+-- Name: hw_submissions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.hw_submissions (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    homework_id integer NOT NULL,
+    student_id integer NOT NULL,
+    answer text DEFAULT ''::text NOT NULL,
+    photo_mime text,
+    photo_size integer,
+    photo bytea,
+    status text DEFAULT 'submitted'::text NOT NULL,
+    remark text,
+    reviewed_by integer,
+    reviewed_at timestamp with time zone,
+    submitted_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT hw_submissions_status_check CHECK ((status = ANY (ARRAY['submitted'::text, 'seen'::text, 'complete'::text])))
+);
+
+
+--
+-- Name: hw_submissions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.hw_submissions_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: hw_submissions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.hw_submissions_id_seq OWNED BY public.hw_submissions.id;
+
+
+--
 -- Name: installment_payments; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2780,6 +2861,55 @@ CREATE SEQUENCE public.inventory_id_seq
 --
 
 ALTER SEQUENCE public.inventory_id_seq OWNED BY public.inventory.id;
+
+
+--
+-- Name: iv_deadline; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.iv_deadline (
+    school_id integer NOT NULL,
+    exam_id integer NOT NULL,
+    deadline timestamp with time zone,
+    locked boolean DEFAULT false NOT NULL,
+    note text
+);
+
+
+--
+-- Name: iv_duty; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.iv_duty (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    exam_id integer NOT NULL,
+    duty_date date NOT NULL,
+    start_time text NOT NULL,
+    end_time text NOT NULL,
+    room_id integer NOT NULL,
+    staff_id integer NOT NULL
+);
+
+
+--
+-- Name: iv_duty_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.iv_duty_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: iv_duty_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.iv_duty_id_seq OWNED BY public.iv_duty.id;
 
 
 --
@@ -5125,6 +5255,13 @@ ALTER TABLE ONLY public.concessions ALTER COLUMN id SET DEFAULT nextval('public.
 
 
 --
+-- Name: counsel_notes id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.counsel_notes ALTER COLUMN id SET DEFAULT nextval('public.counsel_notes_id_seq'::regclass);
+
+
+--
 -- Name: custom_fields id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -5321,6 +5458,13 @@ ALTER TABLE ONLY public.hst_visitors ALTER COLUMN id SET DEFAULT nextval('public
 
 
 --
+-- Name: hw_submissions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hw_submissions ALTER COLUMN id SET DEFAULT nextval('public.hw_submissions_id_seq'::regclass);
+
+
+--
 -- Name: installment_payments id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -5374,6 +5518,13 @@ ALTER TABLE ONLY public.inv_sales ALTER COLUMN id SET DEFAULT nextval('public.in
 --
 
 ALTER TABLE ONLY public.inventory ALTER COLUMN id SET DEFAULT nextval('public.inventory_id_seq'::regclass);
+
+
+--
+-- Name: iv_duty id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.iv_duty ALTER COLUMN id SET DEFAULT nextval('public.iv_duty_id_seq'::regclass);
 
 
 --
@@ -10636,7 +10787,28 @@ INSERT INTO public.audit_log VALUES
 	(491, 1, 49, 'AP aptest.a1', 'admin', 'POST', '/api/approvals/requests/4/decide', 200, '2026-12-31 13:39:16.489032-08'),
 	(492, 1, 53, 'QB Test A1', 'admin', 'POST', '/api/qbank/pick', 200, '2026-12-31 13:39:31.938765-08'),
 	(493, 1, 53, 'QB Test A1', 'admin', 'POST', '/api/qbank/papers', 200, '2026-12-31 13:39:32.942686-08'),
-	(494, 1, 53, 'QB Test A1', 'admin', 'POST', '/api/qbank', 200, '2026-12-31 13:39:39.657479-08');
+	(494, 1, 53, 'QB Test A1', 'admin', 'POST', '/api/qbank', 200, '2026-12-31 13:39:39.657479-08'),
+	(495, 1, 79, 'T Admin1', 'admin', 'POST', '/api/invigil/auto', 200, '2026-12-31 13:50:22.059798-08'),
+	(496, 1, 79, 'T Admin1', 'admin', 'POST', '/api/invigil/auto', 200, '2026-12-31 13:50:22.137064-08'),
+	(497, 1, 81, 'T Teach1', 'teacher', 'POST', '/api/invigil/auto', 403, '2026-12-31 13:50:22.182185-08'),
+	(498, 3, 80, 'T Admin3', 'admin', 'DELETE', '/api/invigil/duty/1', 404, '2026-12-31 13:50:22.228048-08'),
+	(499, 1, 79, 'T Admin1', 'admin', 'POST', '/api/invigil/duty', 400, '2026-12-31 13:50:33.708319-08'),
+	(500, 1, 79, 'T Admin1', 'admin', 'POST', '/api/invigil/duty', 400, '2026-12-31 13:50:33.721162-08');
+INSERT INTO public.audit_log VALUES
+	(501, 1, 79, 'T Admin1', 'admin', 'POST', '/api/invigil/duty', 400, '2026-12-31 13:50:33.73436-08'),
+	(502, 1, 79, 'T Admin1', 'admin', 'POST', '/api/invigil/duty', 400, '2026-12-31 13:50:33.747734-08'),
+	(503, 1, 79, 'T Admin1', 'admin', 'POST', '/api/invigil/duty', 400, '2026-12-31 13:50:33.761505-08'),
+	(504, 1, 79, 'T Admin1', 'admin', 'POST', '/api/invigil/duty', 200, '2026-12-31 13:50:33.775403-08'),
+	(505, 1, 79, 'T Admin1', 'admin', 'POST', '/api/invigil/auto', 400, '2026-12-31 13:50:33.790838-08'),
+	(506, 1, 79, 'T Admin1', 'admin', 'POST', '/api/invigil/auto', 400, '2026-12-31 13:50:33.803654-08'),
+	(507, 1, 79, 'T Admin1', 'admin', 'POST', '/api/invigil/duty', 400, '2026-12-31 13:50:33.886095-08'),
+	(508, 1, 79, 'T Admin1', 'admin', 'POST', '/api/invigil/auto', 200, '2026-12-31 13:50:33.900478-08'),
+	(509, 1, 79, 'T Admin1', 'admin', 'PUT', '/api/invigil/deadlines/1', 200, '2026-12-31 13:50:33.981263-08'),
+	(510, 1, 79, 'T Admin1', 'admin', 'PUT', '/api/invigil/deadlines/2', 400, '2026-12-31 13:50:33.995114-08'),
+	(511, 1, 79, 'T Admin1', 'admin', 'PUT', '/api/invigil/deadlines/1', 400, '2026-12-31 13:50:34.008674-08'),
+	(512, 1, 79, 'T Admin1', 'admin', 'PUT', '/api/invigil/deadlines/5', 404, '2026-12-31 13:50:34.022576-08'),
+	(513, 1, 81, 'T Teach1', 'teacher', 'PUT', '/api/invigil/deadlines/1', 403, '2026-12-31 13:50:34.036971-08'),
+	(523, 1, 79, 'T Admin1', 'admin', 'POST', '/api/invigil/duty', 400, '2026-12-31 13:50:46.837888-08');
 
 
 --
@@ -11411,6 +11583,21 @@ INSERT INTO public.concessions VALUES
 	(8, 3, 107, 'merit', 'fixed', 200, 4, 'Topper in annual exam', '2026-04-01', NULL, true, '2026-12-31 13:05:03.190546-08'),
 	(9, 3, 108, 'need', 'percent', 25, NULL, 'Fee waiver approved by principal', '2026-04-01', '2027-03-31', true, '2026-12-31 13:05:03.190699-08'),
 	(10, 3, 109, 'sibling', 'fixed', 150, NULL, 'Third child in school', '2026-04-01', NULL, true, '2026-12-31 13:05:03.190843-08');
+
+
+--
+-- Data for Name: counsel_notes; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.counsel_notes VALUES
+	(1, 1, 1, '2026-12-19', 'Academic', 'Finds fractions difficult and has stopped asking questions in class. Agreed a weekly 15-minute catch-up with the maths teacher.', '2027-01-05', 'open', NULL, '2026-12-31 13:50:04.779639-08'),
+	(2, 1, 2, '2026-12-11', 'Behaviour', 'Often restless after lunch. Spoke about a recent change at home. Will observe for two weeks and meet again.', '2026-12-29', 'open', NULL, '2026-12-31 13:50:04.78146-08'),
+	(3, 1, 3, '2026-12-01', 'Attendance', 'Missed several Mondays. Parent explained a travel problem; bus route options shared.', NULL, 'closed', NULL, '2026-12-31 13:50:04.781767-08'),
+	(4, 1, 4, '2026-12-25', 'Peer relations', 'Feels left out during games period. Paired with a buddy; to review how it is going.', '2027-01-03', 'open', NULL, '2026-12-31 13:50:04.782153-08'),
+	(5, 3, 105, '2026-12-19', 'Academic', 'Finds fractions difficult and has stopped asking questions in class. Agreed a weekly 15-minute catch-up with the maths teacher.', '2027-01-05', 'open', NULL, '2026-12-31 13:50:04.783337-08'),
+	(6, 3, 106, '2026-12-11', 'Behaviour', 'Often restless after lunch. Spoke about a recent change at home. Will observe for two weeks and meet again.', '2026-12-29', 'open', NULL, '2026-12-31 13:50:04.783553-08'),
+	(7, 3, 107, '2026-12-01', 'Attendance', 'Missed several Mondays. Parent explained a travel problem; bus route options shared.', NULL, 'closed', NULL, '2026-12-31 13:50:04.783721-08'),
+	(8, 3, 108, '2026-12-25', 'Peer relations', 'Feels left out during games period. Paired with a buddy; to review how it is going.', '2027-01-03', 'open', NULL, '2026-12-31 13:50:04.784009-08');
 
 
 --
@@ -13203,6 +13390,9 @@ INSERT INTO public.health_visits VALUES
 -- Data for Name: homework; Type: TABLE DATA; Schema: public; Owner: -
 --
 
+INSERT INTO public.homework VALUES
+	(4, 1, 1, 'English', 'Read the lesson and write three lines about it in your notebook.', 'Tomorrow', '2026-12-31 13:50:13.376923-08'),
+	(5, 3, 21, 'English', 'Read the lesson and write three lines about it in your notebook.', 'Tomorrow', '2026-12-31 13:50:13.380682-08');
 
 
 --
@@ -13347,6 +13537,19 @@ INSERT INTO public.hst_visitors VALUES
 	(1, 1, 150, 'Ramesh Gupta', 'Father', '00000 23450', 'Parents meeting', '2026-12-30 07:18:59.369507-08', '2026-12-30 08:18:59.369507-08'),
 	(2, 1, 149, 'Kavita Gupta', 'Mother', '00000 23451', 'Brought home food', '2026-12-30 17:18:59.369883-08', '2026-12-30 18:18:59.369883-08'),
 	(3, 1, 148, 'Anil Verma', 'Uncle', '00000 23452', 'Birthday visit', '2026-12-31 03:18:59.370056-08', NULL);
+
+
+--
+-- Data for Name: hw_submissions; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.hw_submissions VALUES
+	(1, 1, 4, 1, 'Read the lesson and write three lines about it.', NULL, NULL, NULL, 'seen', 'Good effort, add one more line next time.', NULL, '2026-12-31 13:50:13.378179-08', '2026-12-31 13:50:13.378179-08'),
+	(3, 1, 4, 3, 'I finished questions 1 to 5.', NULL, NULL, NULL, 'submitted', NULL, NULL, NULL, '2026-12-31 13:50:13.379738-08'),
+	(4, 3, 5, 105, 'Read the lesson and write three lines about it.', NULL, NULL, NULL, 'seen', 'Good effort, add one more line next time.', NULL, '2026-12-31 13:50:13.381012-08', '2026-12-31 13:50:13.381012-08'),
+	(5, 3, 5, 106, 'Done in the notebook, page 14.', NULL, NULL, NULL, 'complete', 'Neat work. Well done.', NULL, '2026-12-31 13:50:13.381163-08', '2026-12-31 13:50:13.381163-08'),
+	(6, 3, 5, 107, 'I finished questions 1 to 5.', NULL, NULL, NULL, 'submitted', NULL, NULL, NULL, '2026-12-31 13:50:13.3813-08'),
+	(15, 1, 4, 2, 'Done in the notebook, page 14.', NULL, NULL, NULL, 'complete', 'Neat work. Well done.', NULL, '2026-12-31 13:51:43.323646-08', '2026-12-31 13:51:43.323646-08');
 
 
 --
@@ -13505,6 +13708,35 @@ INSERT INTO public.inventory VALUES
 	(4, 1, 'Sports balls', 12, 'pcs', 4),
 	(5, 1, 'First aid kits', 3, 'kit', 2),
 	(6, 1, 'Printer paper', 15, 'ream', 5);
+
+
+--
+-- Data for Name: iv_deadline; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.iv_deadline VALUES
+	(1, 1, '2027-01-10 17:00:00-08', false, 'Enter marks before the deadline'),
+	(1, 2, '2027-01-30 17:00:00-08', false, 'Enter marks before the deadline'),
+	(3, 5, '2027-01-10 17:00:00-08', false, 'Enter marks before the deadline'),
+	(3, 6, '2027-01-30 17:00:00-08', false, 'Enter marks before the deadline'),
+	(3, 7, '2027-02-19 17:00:00-08', false, 'Enter marks before the deadline');
+
+
+--
+-- Data for Name: iv_duty; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.iv_duty VALUES
+	(37, 1, 1, '2027-02-03', '09:00', '12:00', 1, 1),
+	(38, 1, 1, '2027-02-05', '09:00', '11:30', 2, 2),
+	(39, 1, 1, '2027-02-07', '09:00', '12:00', 3, 3),
+	(40, 1, 1, '2027-02-09', '09:00', '11:30', 1, 4),
+	(41, 1, 1, '2027-02-11', '09:00', '12:00', 2, 5),
+	(42, 3, 5, '2027-02-23', '09:00', '12:00', 5, 13),
+	(43, 3, 5, '2027-02-25', '09:00', '11:30', 6, 14),
+	(44, 3, 5, '2027-02-27', '09:00', '12:00', 7, 15),
+	(45, 3, 5, '2027-03-01', '09:00', '11:30', 5, 16),
+	(46, 3, 5, '2027-03-03', '09:00', '12:00', 6, 17);
 
 
 --
@@ -16154,7 +16386,9 @@ INSERT INTO public.schema_migrations VALUES
 	('300_dataexport.sql', '2026-12-31 13:24:15.944923-08'),
 	('310_qbank.sql', '2026-12-31 13:37:20.879598-08'),
 	('320_approvals.sql', '2026-12-31 13:37:20.896612-08'),
-	('330_alumni.sql', '2026-12-31 13:37:20.903426-08');
+	('330_alumni.sql', '2026-12-31 13:37:20.903426-08'),
+	('340_invigil.sql', '2026-12-31 13:49:30.174545-08'),
+	('350_counsel.sql', '2026-12-31 13:49:30.184011-08');
 
 
 --
@@ -17407,16 +17641,16 @@ INSERT INTO public.transport_stops VALUES
 --
 
 INSERT INTO public.users VALUES
-	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$E1.LB3KFdbQprg/nsmBTi.PoXLVow/2RCCnumgJt6n2eenY2kDeO.', 'admin', true, NULL),
-	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$E1.LB3KFdbQprg/nsmBTi.PoXLVow/2RCCnumgJt6n2eenY2kDeO.', 'parent', true, NULL),
-	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$E1.LB3KFdbQprg/nsmBTi.PoXLVow/2RCCnumgJt6n2eenY2kDeO.', 'owner', true, NULL),
-	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$E1.LB3KFdbQprg/nsmBTi.PoXLVow/2RCCnumgJt6n2eenY2kDeO.', 'teacher', true, 4),
-	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$E1.LB3KFdbQprg/nsmBTi.PoXLVow/2RCCnumgJt6n2eenY2kDeO.', 'teacher', true, 10),
-	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$E1.LB3KFdbQprg/nsmBTi.PoXLVow/2RCCnumgJt6n2eenY2kDeO.', 'teacher', true, 11),
-	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$E1.LB3KFdbQprg/nsmBTi.PoXLVow/2RCCnumgJt6n2eenY2kDeO.', 'admin', true, NULL),
-	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$E1.LB3KFdbQprg/nsmBTi.PoXLVow/2RCCnumgJt6n2eenY2kDeO.', 'teacher', true, 14),
-	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$E1.LB3KFdbQprg/nsmBTi.PoXLVow/2RCCnumgJt6n2eenY2kDeO.', 'teacher', true, 15),
-	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$E1.LB3KFdbQprg/nsmBTi.PoXLVow/2RCCnumgJt6n2eenY2kDeO.', 'parent', true, NULL);
+	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$yfQNimnPFzbaMiOVqRGMYuwJR4CdefgyGxHZ545BbZtaUdfBGpmAS', 'admin', true, NULL),
+	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$yfQNimnPFzbaMiOVqRGMYuwJR4CdefgyGxHZ545BbZtaUdfBGpmAS', 'parent', true, NULL),
+	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$yfQNimnPFzbaMiOVqRGMYuwJR4CdefgyGxHZ545BbZtaUdfBGpmAS', 'owner', true, NULL),
+	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$yfQNimnPFzbaMiOVqRGMYuwJR4CdefgyGxHZ545BbZtaUdfBGpmAS', 'teacher', true, 4),
+	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$yfQNimnPFzbaMiOVqRGMYuwJR4CdefgyGxHZ545BbZtaUdfBGpmAS', 'teacher', true, 10),
+	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$yfQNimnPFzbaMiOVqRGMYuwJR4CdefgyGxHZ545BbZtaUdfBGpmAS', 'teacher', true, 11),
+	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$yfQNimnPFzbaMiOVqRGMYuwJR4CdefgyGxHZ545BbZtaUdfBGpmAS', 'admin', true, NULL),
+	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$yfQNimnPFzbaMiOVqRGMYuwJR4CdefgyGxHZ545BbZtaUdfBGpmAS', 'teacher', true, 14),
+	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$yfQNimnPFzbaMiOVqRGMYuwJR4CdefgyGxHZ545BbZtaUdfBGpmAS', 'teacher', true, 15),
+	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$yfQNimnPFzbaMiOVqRGMYuwJR4CdefgyGxHZ545BbZtaUdfBGpmAS', 'parent', true, NULL);
 
 
 --
@@ -17549,7 +17783,7 @@ SELECT pg_catalog.setval('public.att_publish_id_seq', 1, true);
 -- Name: audit_log_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.audit_log_id_seq', 494, true);
+SELECT pg_catalog.setval('public.audit_log_id_seq', 537, true);
 
 
 --
@@ -17634,6 +17868,13 @@ SELECT pg_catalog.setval('public.classes_id_seq', 31, true);
 --
 
 SELECT pg_catalog.setval('public.concessions_id_seq', 10, true);
+
+
+--
+-- Name: counsel_notes_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.counsel_notes_id_seq', 9, true);
 
 
 --
@@ -17773,7 +18014,7 @@ SELECT pg_catalog.setval('public.health_visits_id_seq', 21, true);
 -- Name: homework_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.homework_id_seq', 3, true);
+SELECT pg_catalog.setval('public.homework_id_seq', 5, true);
 
 
 --
@@ -17833,6 +18074,13 @@ SELECT pg_catalog.setval('public.hst_visitors_id_seq', 3, true);
 
 
 --
+-- Name: hw_submissions_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.hw_submissions_id_seq', 19, true);
+
+
+--
 -- Name: installment_payments_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
@@ -17886,6 +18134,13 @@ SELECT pg_catalog.setval('public.inv_sales_id_seq', 5, true);
 --
 
 SELECT pg_catalog.setval('public.inventory_id_seq', 6, true);
+
+
+--
+-- Name: iv_duty_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.iv_duty_id_seq', 46, true);
 
 
 --
@@ -18109,7 +18364,7 @@ SELECT pg_catalog.setval('public.sh_increment_id_seq', 10, true);
 -- Name: sl_requests_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.sl_requests_id_seq', 21, true);
+SELECT pg_catalog.setval('public.sl_requests_id_seq', 22, true);
 
 
 --
@@ -18130,7 +18385,7 @@ SELECT pg_catalog.setval('public.sl_types_id_seq', 12, true);
 -- Name: staff_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.staff_id_seq', 20, true);
+SELECT pg_catalog.setval('public.staff_id_seq', 22, true);
 
 
 --
@@ -18235,7 +18490,7 @@ SELECT pg_catalog.setval('public.transport_stops_id_seq', 15, true);
 -- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.users_id_seq', 74, true);
+SELECT pg_catalog.setval('public.users_id_seq', 88, true);
 
 
 --
@@ -18727,6 +18982,14 @@ ALTER TABLE ONLY public.concessions
 
 
 --
+-- Name: counsel_notes counsel_notes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.counsel_notes
+    ADD CONSTRAINT counsel_notes_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: custom_fields custom_fields_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -19087,6 +19350,22 @@ ALTER TABLE ONLY public.hst_visitors
 
 
 --
+-- Name: hw_submissions hw_submissions_homework_id_student_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hw_submissions
+    ADD CONSTRAINT hw_submissions_homework_id_student_id_key UNIQUE (homework_id, student_id);
+
+
+--
+-- Name: hw_submissions hw_submissions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hw_submissions
+    ADD CONSTRAINT hw_submissions_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: installment_payments installment_payments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -19172,6 +19451,38 @@ ALTER TABLE ONLY public.inv_sales
 
 ALTER TABLE ONLY public.inventory
     ADD CONSTRAINT inventory_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: iv_deadline iv_deadline_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.iv_deadline
+    ADD CONSTRAINT iv_deadline_pkey PRIMARY KEY (school_id, exam_id);
+
+
+--
+-- Name: iv_duty iv_duty_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.iv_duty
+    ADD CONSTRAINT iv_duty_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: iv_duty iv_duty_school_id_exam_id_duty_date_start_time_room_id_staf_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.iv_duty
+    ADD CONSTRAINT iv_duty_school_id_exam_id_duty_date_start_time_room_id_staf_key UNIQUE (school_id, exam_id, duty_date, start_time, room_id, staff_id);
+
+
+--
+-- Name: iv_duty iv_duty_school_id_staff_id_duty_date_start_time_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.iv_duty
+    ADD CONSTRAINT iv_duty_school_id_staff_id_duty_date_start_time_key UNIQUE (school_id, staff_id, duty_date, start_time);
 
 
 --
@@ -20005,6 +20316,20 @@ CREATE INDEX concessions_student ON public.concessions USING btree (school_id, s
 
 
 --
+-- Name: counsel_notes_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX counsel_notes_school ON public.counsel_notes USING btree (school_id, status, follow_up);
+
+
+--
+-- Name: counsel_notes_student; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX counsel_notes_student ON public.counsel_notes USING btree (student_id);
+
+
+--
 -- Name: diary_class; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -20117,6 +20442,13 @@ CREATE UNIQUE INDEX hst_alloc_student ON public.hst_alloc USING btree (student_i
 
 
 --
+-- Name: hw_submissions_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX hw_submissions_school ON public.hw_submissions USING btree (school_id, homework_id);
+
+
+--
 -- Name: installment_payments_inst; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -20142,6 +20474,13 @@ CREATE INDEX installments_plan ON public.installments USING btree (plan_id);
 --
 
 CREATE INDEX inv_moves_item ON public.inv_moves USING btree (school_id, item_id);
+
+
+--
+-- Name: iv_duty_ix; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX iv_duty_ix ON public.iv_duty USING btree (school_id, exam_id, duty_date);
 
 
 --
@@ -20996,6 +21335,22 @@ ALTER TABLE ONLY public.concessions
 
 
 --
+-- Name: counsel_notes counsel_notes_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.counsel_notes
+    ADD CONSTRAINT counsel_notes_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: counsel_notes counsel_notes_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.counsel_notes
+    ADD CONSTRAINT counsel_notes_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
+
+
+--
 -- Name: custom_fields custom_fields_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -21524,6 +21879,30 @@ ALTER TABLE ONLY public.hst_visitors
 
 
 --
+-- Name: hw_submissions hw_submissions_homework_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hw_submissions
+    ADD CONSTRAINT hw_submissions_homework_id_fkey FOREIGN KEY (homework_id) REFERENCES public.homework(id) ON DELETE CASCADE;
+
+
+--
+-- Name: hw_submissions hw_submissions_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hw_submissions
+    ADD CONSTRAINT hw_submissions_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: hw_submissions hw_submissions_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hw_submissions
+    ADD CONSTRAINT hw_submissions_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
+
+
+--
 -- Name: installment_payments installment_payments_installment_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -21633,6 +22012,54 @@ ALTER TABLE ONLY public.inv_sales
 
 ALTER TABLE ONLY public.inventory
     ADD CONSTRAINT inventory_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: iv_deadline iv_deadline_exam_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.iv_deadline
+    ADD CONSTRAINT iv_deadline_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.exams(id) ON DELETE CASCADE;
+
+
+--
+-- Name: iv_deadline iv_deadline_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.iv_deadline
+    ADD CONSTRAINT iv_deadline_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: iv_duty iv_duty_exam_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.iv_duty
+    ADD CONSTRAINT iv_duty_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.exams(id) ON DELETE CASCADE;
+
+
+--
+-- Name: iv_duty iv_duty_room_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.iv_duty
+    ADD CONSTRAINT iv_duty_room_id_fkey FOREIGN KEY (room_id) REFERENCES public.cards_rooms(id) ON DELETE CASCADE;
+
+
+--
+-- Name: iv_duty iv_duty_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.iv_duty
+    ADD CONSTRAINT iv_duty_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: iv_duty iv_duty_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.iv_duty
+    ADD CONSTRAINT iv_duty_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id) ON DELETE CASCADE;
 
 
 --

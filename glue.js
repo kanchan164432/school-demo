@@ -4,7 +4,7 @@
   var CK = 'demo.cookies', jarData = {};
   try { jarData = JSON.parse(sessionStorage.getItem(CK) || '{}'); } catch (e) {}
   var jar = { get: function () { return jarData; }, set: function (k, v) { jarData[k] = v; sessionStorage.setItem(CK, JSON.stringify(jarData)); }, clear: function (k) { delete jarData[k]; sessionStorage.setItem(CK, JSON.stringify(jarData)); } };
-  var BUILD = 'bmyc3fn6c', DB = 'school-demo-' + BUILD, engine = null, resolveReady, ready = new Promise(function (r) { resolveReady = r; });
+  var BUILD = 'bmyc3n8st', DB = 'school-demo-' + BUILD, engine = null, resolveReady, ready = new Promise(function (r) { resolveReady = r; });
   var status = document.createElement('div');
   status.id = 'demo-loading';
   status.style.cssText = 'position:fixed;inset:0;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:16px system-ui;z-index:9999;text-align:center;padding:20px';
@@ -92,16 +92,47 @@
     var box = document.createElement('div');
     box.style.cssText = 'margin-top:18px;padding:12px;border:1px dashed #9aa;border-radius:8px;font-size:14px';
     box.innerHTML = '<b>Demo</b><p style="margin:6px 0">This is the full school app running in your browser with invented data. Nothing is sent anywhere. Pick a login (password for all: <code>demo1234</code>).</p>' +
-      '<div id="demo-users" style="display:flex;flex-wrap:wrap;gap:6px"></div>' +
+      '<div id="demo-users"></div>' +
       '<p style="margin:8px 0 0;color:#555">Not in the demo: real email/SMS/WhatsApp, real payments (online pay uses a mock), bus tracking from a driver phone, biometric devices.</p>' +
       '<p style="margin:6px 0 0"><a href="#" id="demo-reset">Reset demo data</a></p>';
     login.appendChild(box);
     var wrap = box.querySelector('#demo-users');
-    USERS.forEach(function (u) {
-      var b = document.createElement('button'); b.type = 'button'; b.textContent = u[0]; b.style.cssText = 'padding:4px 8px;font-size:13px';
+    var GROUPS = [
+      ['Platform', [['Owner (platform)', 'Owner: platform view across schools']]],
+      ['Sunrise Public School', [['Sunrise admin', 'Admin: fees, analytics, staff, everything'], ['Class teacher', 'Class teacher: attendance, homework, own class'], ['Maths teacher', 'Subject teacher: Maths classes'], ['English teacher', 'Subject teacher: English classes'], ['Parent', 'Parent: two children, fees, homework, quizzes']]],
+      ['Greenfield Academy', [['Greenfield admin', 'Admin: a second, separate school'], ['Greenfield class teacher', 'Class teacher'], ['Greenfield science teacher', 'Subject teacher: Science'], ['Greenfield parent', 'Parent']]]
+    ];
+    var byLabel = {}; USERS.forEach(function (u) { byLabel[u[0]] = u; });
+    function mk(u, cap) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = u[0]; b.title = cap; b.style.cssText = 'padding:4px 8px;font-size:13px;width:auto';
       b.onclick = function () { document.getElementById('em').value = u[1]; document.getElementById('pw').value = 'demo1234'; document.getElementById('lf').requestSubmit(); };
-      wrap.appendChild(b);
-    });
+      return b;
+    }
+    var used = {};
+    try {
+      GROUPS.forEach(function (g) {
+        var h = document.createElement('div'); h.style.cssText = 'margin:10px 0 4px;font-weight:bold;font-size:13px'; h.textContent = g[0]; wrap.appendChild(h);
+        g[1].forEach(function (it) {
+          var u = byLabel[it[0]]; if (!u) return; used[u[0]] = 1;
+          var r = document.createElement('div'); r.style.cssText = 'display:flex;align-items:center;gap:8px;margin:3px 0';
+          r.appendChild(mk(u, it[1]));
+          var c = document.createElement('span'); c.className = 'muted'; c.textContent = it[1]; r.appendChild(c); wrap.appendChild(r);
+        });
+      });
+    } catch (e) { console.error(e); }
+    USERS.forEach(function (u) { if (!used[u[0]]) wrap.appendChild(mk(u, '')); });
+    try {
+      var tips = document.createElement('div'); tips.className = 'hint'; tips.style.marginTop = '10px';
+      tips.innerHTML = '<b>What you can try</b><ul style="margin:6px 0 0;padding-left:18px">' +
+        '<li>As admin, open Fee analytics.</li>' +
+        '<li>As parent, switch child at the top of the sidebar.</li>' +
+        '<li>As a teacher, mark attendance and set homework, then log in as parent to see it.</li>' +
+        '<li>As owner, compare the two schools.</li>' +
+        '<li>Print buttons need pop-ups allowed.</li>' +
+        '<li>Use Reset demo data below to start over.</li></ul>' +
+        '<p style="margin:6px 0 0">All data is invented and stays in this browser only.</p>';
+      box.insertBefore(tips, wrap.nextSibling);
+    } catch (e) { console.error(e); }
     box.querySelector('#demo-reset').onclick = function (e) { e.preventDefault(); reset(); };
     var pill = document.createElement('a'); pill.href = '#'; pill.textContent = 'Demo · reset data';
     pill.style.cssText = 'position:fixed;right:10px;bottom:10px;background:#222;color:#fff;padding:4px 10px;border-radius:14px;font:12px system-ui;opacity:.8;z-index:50;text-decoration:none';
