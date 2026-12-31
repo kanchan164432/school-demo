@@ -18735,16 +18735,16 @@ INSERT INTO public.transport_stops VALUES
 --
 
 INSERT INTO public.users VALUES
-	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$MQleYWckVChD3RxEL1a4lOmm9ZX9R8NweRSJ9aBqgO7qt8mU1nCDG', 'admin', true, NULL),
-	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$MQleYWckVChD3RxEL1a4lOmm9ZX9R8NweRSJ9aBqgO7qt8mU1nCDG', 'parent', true, NULL),
-	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$MQleYWckVChD3RxEL1a4lOmm9ZX9R8NweRSJ9aBqgO7qt8mU1nCDG', 'owner', true, NULL),
-	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$MQleYWckVChD3RxEL1a4lOmm9ZX9R8NweRSJ9aBqgO7qt8mU1nCDG', 'teacher', true, 4),
-	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$MQleYWckVChD3RxEL1a4lOmm9ZX9R8NweRSJ9aBqgO7qt8mU1nCDG', 'teacher', true, 10),
-	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$MQleYWckVChD3RxEL1a4lOmm9ZX9R8NweRSJ9aBqgO7qt8mU1nCDG', 'teacher', true, 11),
-	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$MQleYWckVChD3RxEL1a4lOmm9ZX9R8NweRSJ9aBqgO7qt8mU1nCDG', 'admin', true, NULL),
-	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$MQleYWckVChD3RxEL1a4lOmm9ZX9R8NweRSJ9aBqgO7qt8mU1nCDG', 'teacher', true, 14),
-	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$MQleYWckVChD3RxEL1a4lOmm9ZX9R8NweRSJ9aBqgO7qt8mU1nCDG', 'teacher', true, 15),
-	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$MQleYWckVChD3RxEL1a4lOmm9ZX9R8NweRSJ9aBqgO7qt8mU1nCDG', 'parent', true, NULL);
+	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$ik71GD3GjPD6BE5iJTnrSeLZJkLrtFbuDYbTDVQHm6shn6BRdc/6m', 'admin', true, NULL),
+	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$ik71GD3GjPD6BE5iJTnrSeLZJkLrtFbuDYbTDVQHm6shn6BRdc/6m', 'parent', true, NULL),
+	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$ik71GD3GjPD6BE5iJTnrSeLZJkLrtFbuDYbTDVQHm6shn6BRdc/6m', 'owner', true, NULL),
+	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$ik71GD3GjPD6BE5iJTnrSeLZJkLrtFbuDYbTDVQHm6shn6BRdc/6m', 'teacher', true, 4),
+	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$ik71GD3GjPD6BE5iJTnrSeLZJkLrtFbuDYbTDVQHm6shn6BRdc/6m', 'teacher', true, 10),
+	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$ik71GD3GjPD6BE5iJTnrSeLZJkLrtFbuDYbTDVQHm6shn6BRdc/6m', 'teacher', true, 11),
+	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$ik71GD3GjPD6BE5iJTnrSeLZJkLrtFbuDYbTDVQHm6shn6BRdc/6m', 'admin', true, NULL),
+	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$ik71GD3GjPD6BE5iJTnrSeLZJkLrtFbuDYbTDVQHm6shn6BRdc/6m', 'teacher', true, 14),
+	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$ik71GD3GjPD6BE5iJTnrSeLZJkLrtFbuDYbTDVQHm6shn6BRdc/6m', 'teacher', true, 15),
+	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$ik71GD3GjPD6BE5iJTnrSeLZJkLrtFbuDYbTDVQHm6shn6BRdc/6m', 'parent', true, NULL);
 
 
 --
