@@ -43,18 +43,19 @@
   const periodsEditor = (cfg) => '<div class="pe"><div class="bar">' + DAYN.map((d, i) => '<label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" data-day="' + i + '"' + (cfg.days.includes(i) ? ' checked' : '') + '> ' + d + '</label>').join('') + '</div><div class="pl">' + cfg.periods.map((p) => '<div class="bar pr"><label>Name<input data-n value="' + esc(p.name) + '" size="12"></label><label>Start<input data-s type="time" value="' + p.start + '"></label><label>End<input data-e type="time" value="' + p.end + '"></label><label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" data-b' + (p.break ? ' checked' : '') + '> Break</label><button type="button" class="sec prm">Remove</button></div>').join('') + '</div><button type="button" class="sec pad">Add period</button></div>';
   const periodsRead = (root) => ({ days: [...root.querySelectorAll('[data-day]')].filter((c) => c.checked).map((c) => Number(c.dataset.day)), periods: [...root.querySelectorAll('.pr')].map((r) => ({ name: r.querySelector('[data-n]').value, start: r.querySelector('[data-s]').value, end: r.querySelector('[data-e]').value, break: r.querySelector('[data-b]').checked })) });
   const periodsWire = (root) => root.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('prm')) b.closest('.pr').remove(); else if (b.classList.contains('pad')) { const l = root.querySelector('.pl'), last = l.lastElementChild, st = last ? last.querySelector('[data-e]').value : '08:00'; l.insertAdjacentHTML('beforeend', '<div class="bar pr"><label>Name<input data-n value="Period ' + (l.children.length + 1) + '" size="12"></label><label>Start<input data-s type="time" value="' + st + '"></label><label>End<input data-e type="time" value="' + st + '"></label><label style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" data-b> Break</label><button type="button" class="sec prm">Remove</button></div>'); } });
-  const rk = () => (me.role === 'admin' ? 'a' : me.role === 'owner' ? 'o' : 't');
+  const rk = () => (me.role === 'admin' ? 'a' : me.role === 'owner' ? 'o' : me.role === 'parent' ? 'p' : 't');
   const featOn = (n) => !n[4] || !me.features || me.features[n[4]] !== false;
   const navOk = (n) => n[2].includes(rk()) && featOn(n) && (n[0] !== 'attendance' || hasAtt());
   const allowed = (id) => { const n = NAV.find((x) => x[0] === id); return !!n && navOk(n); };
   function buildNav() {
     let html = '', cur = (location.hash || '#dashboard').slice(1), groups = [];
+    if (me.role === 'parent') { const kids = me.children || [], sel = me.child_id; html += '<label class="kidsw">Child<select id="kidsw">' + kids.map((k) => '<option value="' + k.id + '"' + (String(k.id) === String(sel) ? ' selected' : '') + '>' + esc(k.name + ' (' + k.class + ')') + '</option>').join('') + '</select></label>'; }
     NAV.filter(navOk).forEach((n) => { let g = groups.find((x) => x.name === n[3]); if (!g) groups.push(g = { name: n[3], items: [] }); g.items.push(n); });
     groups.forEach((g) => {
       const only = g.items.length === 1 && g.name === 'Home', open = g.name !== 'Set up' && g.name !== 'Help' || g.items.some((n) => n[0] === cur);
       html += only ? '<a href="#' + g.items[0][0] + '">' + g.items[0][1] + '</a>' : '<details class="grp"' + (open ? ' open' : '') + '><summary>' + g.name + '</summary>' + g.items.map((n) => '<a href="#' + n[0] + '">' + n[1] + '</a>').join('') + '</details>';
     });
-    $('#nav').innerHTML = html; $('#sn').textContent = me.school; $('#su').textContent = me.name + ' (' + me.role + ')';
+    $('#nav').innerHTML = html; const ks = $('#kidsw'); if (ks) ks.addEventListener('change', () => { me.child_id = ks.value; try { localStorage.setItem('srm.child', ks.value); } catch (e) { /* private mode */ } route(); }); $('#sn').textContent = me.school; $('#su').textContent = me.name + ' (' + me.role + ')';
   }
   const dl = (url) => { const a = document.createElement('a'); a.href = '/api' + url; a.download = ''; document.body.appendChild(a); a.click(); a.remove(); };
   const customInputs = (ent, vals) => (me.fields || []).filter((f) => f.entity === ent).map((f) => '<label>' + esc(f.label) + (f.required ? ' *' : '') + (f.type === 'choice' ? '<select data-cf="' + f.key + '"><option value="">-</option>' + f.options.split(',').map((o) => '<option' + (vals && vals[f.key] === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>' : '<input data-cf="' + f.key + '" type="' + (f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text') + '" value="' + esc(vals && vals[f.key] || '') + '">') + '</label>').join('');
@@ -515,13 +516,15 @@
     V[p.id] = (el) => Promise.resolve(p.view(el, { api, esc, toast, table, opts, hint, openModal, money, mlabel, todayIso, me, $, $$, dl, myCls }));
   });
   function route() {
-    if (!me) return; let name = (location.hash || '#dashboard').slice(1); if (!V[name] || !allowed(name)) name = me.role === 'owner' ? 'platform' : 'dashboard';
+    if (!me) return; let name = (location.hash || '#dashboard').slice(1); if (!V[name] || !allowed(name)) name = me.role === 'owner' ? 'platform' : me.role === 'parent' ? 'ptoday' : 'dashboard';
     $$('.side a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + name)); $('#modal').hidden = true;
     const el = $('#view'); el.innerHTML = '<p class="muted">Loading...</p>';
     V[name](el).catch((e) => { if (e && e.message !== 'Please sign in.') el.innerHTML = '<p class="err">Could not load this page. ' + esc(e.message) + '</p>'; });
   }
   function showLogin() { me = null; $('#shell').classList.add('hidden'); $('#login').classList.remove('hidden'); }
-  function showApp() { $('#login').classList.add('hidden'); $('#shell').classList.remove('hidden'); buildNav(); route(); }
+  async function showApp() {
+    if (me.role === 'parent') { try { me.children = await api('GET', '/parent/children'); } catch (e) { me.children = []; } let c = null; try { c = localStorage.getItem('srm.child'); } catch (e) { /* none */ } me.child_id = me.children.some((k) => String(k.id) === String(c)) ? c : (me.children[0] ? String(me.children[0].id) : null); }
+    $('#login').classList.add('hidden'); $('#shell').classList.remove('hidden'); buildNav(); route(); }
   $('#lf').addEventListener('submit', async (e) => {
     e.preventDefault(); $('#le').textContent = '';
     try { await api('POST', '/auth/login', { email: $('#em').value, password: $('#pw').value }); $('#pw').value = ''; me = await api('GET', '/auth/me'); showApp(); } catch (err) { $('#le').textContent = err.message; }

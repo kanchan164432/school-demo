@@ -22,6 +22,217 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
+-- Name: acc_budgets; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.acc_budgets (
+    school_id integer NOT NULL,
+    head_id integer NOT NULL,
+    month date NOT NULL,
+    amount integer NOT NULL,
+    CONSTRAINT acc_budgets_amount_check CHECK ((amount >= 0))
+);
+
+
+--
+-- Name: acc_closings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.acc_closings (
+    school_id integer NOT NULL,
+    day date NOT NULL,
+    opening integer NOT NULL,
+    closing integer NOT NULL,
+    closed_by text
+);
+
+
+--
+-- Name: acc_expenses; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.acc_expenses (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    day date NOT NULL,
+    head_id integer NOT NULL,
+    amount integer NOT NULL,
+    paid_to text NOT NULL,
+    mode text NOT NULL,
+    bill_no text,
+    note text,
+    approved_by text,
+    CONSTRAINT acc_expenses_amount_check CHECK ((amount > 0))
+);
+
+
+--
+-- Name: acc_expenses_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.acc_expenses_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: acc_expenses_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.acc_expenses_id_seq OWNED BY public.acc_expenses.id;
+
+
+--
+-- Name: acc_heads; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.acc_heads (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    name text NOT NULL
+);
+
+
+--
+-- Name: acc_heads_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.acc_heads_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: acc_heads_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.acc_heads_id_seq OWNED BY public.acc_heads.id;
+
+
+--
+-- Name: acc_income; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.acc_income (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    day date NOT NULL,
+    source text NOT NULL,
+    amount integer NOT NULL,
+    mode text NOT NULL,
+    note text,
+    CONSTRAINT acc_income_amount_check CHECK ((amount > 0))
+);
+
+
+--
+-- Name: acc_income_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.acc_income_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: acc_income_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.acc_income_id_seq OWNED BY public.acc_income.id;
+
+
+--
+-- Name: acc_petty; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.acc_petty (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    day date NOT NULL,
+    kind text NOT NULL,
+    amount integer NOT NULL,
+    note text,
+    CONSTRAINT acc_petty_amount_check CHECK ((amount > 0)),
+    CONSTRAINT acc_petty_kind_check CHECK ((kind = ANY (ARRAY['topup'::text, 'spend'::text])))
+);
+
+
+--
+-- Name: acc_petty_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.acc_petty_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: acc_petty_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.acc_petty_id_seq OWNED BY public.acc_petty.id;
+
+
+--
+-- Name: acc_settings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.acc_settings (
+    school_id integer NOT NULL,
+    opening_cash integer DEFAULT 0 NOT NULL
+);
+
+
+--
+-- Name: acc_vendors; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.acc_vendors (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    name text NOT NULL,
+    mobile text,
+    note text
+);
+
+
+--
+-- Name: acc_vendors_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.acc_vendors_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: acc_vendors_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.acc_vendors_id_seq OWNED BY public.acc_vendors.id;
+
+
+--
 -- Name: admissions; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -62,6 +273,107 @@ ALTER SEQUENCE public.admissions_id_seq OWNED BY public.admissions.id;
 
 
 --
+-- Name: att_backup; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.att_backup (
+    publish_id integer NOT NULL,
+    school_id integer NOT NULL,
+    class_id integer NOT NULL,
+    day integer NOT NULL,
+    period integer NOT NULL,
+    subject text NOT NULL
+);
+
+
+--
+-- Name: att_draft; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.att_draft (
+    school_id integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by text,
+    seed integer DEFAULT 1 NOT NULL,
+    class_ids jsonb DEFAULT '[]'::jsonb NOT NULL,
+    report jsonb DEFAULT '{}'::jsonb NOT NULL
+);
+
+
+--
+-- Name: att_publish; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.att_publish (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    published_at timestamp with time zone DEFAULT now() NOT NULL,
+    published_by text,
+    class_ids jsonb DEFAULT '[]'::jsonb NOT NULL,
+    restored_at timestamp with time zone
+);
+
+
+--
+-- Name: att_publish_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.att_publish_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: att_publish_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.att_publish_id_seq OWNED BY public.att_publish.id;
+
+
+--
+-- Name: att_requirements; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.att_requirements (
+    school_id integer NOT NULL,
+    class_id integer NOT NULL,
+    subject_id integer NOT NULL,
+    periods_per_week integer NOT NULL,
+    double_period boolean DEFAULT false NOT NULL,
+    CONSTRAINT att_requirements_periods_per_week_check CHECK (((periods_per_week >= 1) AND (periods_per_week <= 36)))
+);
+
+
+--
+-- Name: att_settings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.att_settings (
+    school_id integer NOT NULL,
+    max_per_day integer DEFAULT 6 NOT NULL,
+    CONSTRAINT att_settings_max_per_day_check CHECK (((max_per_day >= 1) AND (max_per_day <= 16)))
+);
+
+
+--
+-- Name: att_unavail; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.att_unavail (
+    school_id integer NOT NULL,
+    staff_id integer NOT NULL,
+    day integer NOT NULL,
+    period integer NOT NULL,
+    CONSTRAINT att_unavail_day_check CHECK (((day >= 0) AND (day <= 5))),
+    CONSTRAINT att_unavail_period_check CHECK (((period >= 0) AND (period <= 15)))
+);
+
+
+--
 -- Name: attendance; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -72,6 +384,42 @@ CREATE TABLE public.attendance (
     school_id integer NOT NULL,
     CONSTRAINT attendance_status_check CHECK ((status = ANY (ARRAY['P'::text, 'A'::text])))
 );
+
+
+--
+-- Name: audit_log; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.audit_log (
+    id bigint NOT NULL,
+    school_id integer,
+    user_id integer,
+    user_name text,
+    role text,
+    method text NOT NULL,
+    path text NOT NULL,
+    status integer NOT NULL,
+    at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: audit_log_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.audit_log_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: audit_log_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.audit_log_id_seq OWNED BY public.audit_log.id;
 
 
 --
@@ -221,6 +569,102 @@ CREATE TABLE public.canteen_wallets (
     school_id integer NOT NULL,
     balance integer DEFAULT 0 NOT NULL,
     CONSTRAINT canteen_wallets_balance_check CHECK ((balance >= 0))
+);
+
+
+--
+-- Name: cards_datesheet; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.cards_datesheet (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    exam_id integer NOT NULL,
+    class_id integer NOT NULL,
+    subject text NOT NULL,
+    exam_date date NOT NULL,
+    start_time text NOT NULL,
+    end_time text NOT NULL,
+    room text
+);
+
+
+--
+-- Name: cards_datesheet_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.cards_datesheet_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: cards_datesheet_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.cards_datesheet_id_seq OWNED BY public.cards_datesheet.id;
+
+
+--
+-- Name: cards_rooms; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.cards_rooms (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    name text NOT NULL,
+    capacity integer NOT NULL,
+    CONSTRAINT cards_rooms_capacity_check CHECK (((capacity >= 1) AND (capacity <= 500)))
+);
+
+
+--
+-- Name: cards_rooms_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.cards_rooms_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: cards_rooms_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.cards_rooms_id_seq OWNED BY public.cards_rooms.id;
+
+
+--
+-- Name: cards_seats; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.cards_seats (
+    school_id integer NOT NULL,
+    exam_id integer NOT NULL,
+    student_id integer NOT NULL,
+    room_id integer NOT NULL,
+    bench integer NOT NULL,
+    seat integer NOT NULL
+);
+
+
+--
+-- Name: cards_tickets; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.cards_tickets (
+    school_id integer NOT NULL,
+    exam_id integer NOT NULL,
+    student_id integer NOT NULL,
+    ticket_no text NOT NULL
 );
 
 
@@ -411,6 +855,95 @@ CREATE SEQUENCE public.diary_id_seq
 --
 
 ALTER SEQUENCE public.diary_id_seq OWNED BY public.diary.id;
+
+
+--
+-- Name: doc_types; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.doc_types (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    applies text NOT NULL,
+    name text NOT NULL,
+    required boolean DEFAULT true NOT NULL,
+    has_expiry boolean DEFAULT false NOT NULL,
+    CONSTRAINT doc_types_applies_check CHECK ((applies = ANY (ARRAY['student'::text, 'staff'::text])))
+);
+
+
+--
+-- Name: doc_types_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.doc_types_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: doc_types_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.doc_types_id_seq OWNED BY public.doc_types.id;
+
+
+--
+-- Name: docs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.docs (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    doc_type_id integer NOT NULL,
+    entity text NOT NULL,
+    ref_id integer NOT NULL,
+    filename text NOT NULL,
+    mime text NOT NULL,
+    size integer NOT NULL,
+    expires_on date,
+    data bytea NOT NULL,
+    uploaded_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT docs_entity_check CHECK ((entity = ANY (ARRAY['student'::text, 'staff'::text])))
+);
+
+
+--
+-- Name: docs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.docs_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: docs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.docs_id_seq OWNED BY public.docs.id;
+
+
+--
+-- Name: draft_timetable; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.draft_timetable (
+    school_id integer NOT NULL,
+    class_id integer NOT NULL,
+    day integer NOT NULL,
+    period integer NOT NULL,
+    subject text NOT NULL,
+    staff_id integer
+);
 
 
 --
@@ -1136,6 +1669,112 @@ ALTER SEQUENCE public.leave_requests_id_seq OWNED BY public.leave_requests.id;
 
 
 --
+-- Name: lib2_book_info; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lib2_book_info (
+    book_id integer NOT NULL,
+    school_id integer NOT NULL,
+    author text,
+    category text,
+    shelf text
+);
+
+
+--
+-- Name: lib2_fines; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lib2_fines (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    issue_id integer NOT NULL,
+    student_id integer NOT NULL,
+    late_days integer NOT NULL,
+    amount integer NOT NULL,
+    status text DEFAULT 'pending'::text NOT NULL,
+    note text,
+    created_on date DEFAULT CURRENT_DATE NOT NULL,
+    settled_on date,
+    CONSTRAINT lib2_fines_amount_check CHECK ((amount >= 0)),
+    CONSTRAINT lib2_fines_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'paid'::text, 'waived'::text])))
+);
+
+
+--
+-- Name: lib2_fines_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lib2_fines_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: lib2_fines_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lib2_fines_id_seq OWNED BY public.lib2_fines.id;
+
+
+--
+-- Name: lib2_reservations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lib2_reservations (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    book_id integer NOT NULL,
+    student_id integer NOT NULL,
+    status text DEFAULT 'waiting'::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    ready_on date,
+    CONSTRAINT lib2_reservations_status_check CHECK ((status = ANY (ARRAY['waiting'::text, 'ready'::text, 'fulfilled'::text, 'cancelled'::text])))
+);
+
+
+--
+-- Name: lib2_reservations_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lib2_reservations_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: lib2_reservations_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lib2_reservations_id_seq OWNED BY public.lib2_reservations.id;
+
+
+--
+-- Name: lib2_rules; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lib2_rules (
+    school_id integer NOT NULL,
+    loan_days integer DEFAULT 14 NOT NULL,
+    max_student integer DEFAULT 2 NOT NULL,
+    max_staff integer DEFAULT 5 NOT NULL,
+    fine_per_day integer DEFAULT 2 NOT NULL,
+    CONSTRAINT lib2_rules_fine_per_day_check CHECK (((fine_per_day >= 0) AND (fine_per_day <= 1000))),
+    CONSTRAINT lib2_rules_loan_days_check CHECK (((loan_days >= 1) AND (loan_days <= 120))),
+    CONSTRAINT lib2_rules_max_staff_check CHECK (((max_staff >= 1) AND (max_staff <= 50))),
+    CONSTRAINT lib2_rules_max_student_check CHECK (((max_student >= 1) AND (max_student <= 20)))
+);
+
+
+--
 -- Name: library_books; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1624,6 +2263,128 @@ ALTER SEQUENCE public.receipts_id_seq OWNED BY public.receipts.id;
 
 
 --
+-- Name: ro_batches; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ro_batches (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    batch_key text NOT NULL,
+    class_id integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by text DEFAULT ''::text NOT NULL,
+    promoted integer DEFAULT 0 NOT NULL,
+    repeated integer DEFAULT 0 NOT NULL,
+    left_count integer DEFAULT 0 NOT NULL,
+    undone_at timestamp with time zone
+);
+
+
+--
+-- Name: ro_batches_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ro_batches_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ro_batches_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.ro_batches_id_seq OWNED BY public.ro_batches.id;
+
+
+--
+-- Name: ro_class_next; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ro_class_next (
+    school_id integer NOT NULL,
+    class_id integer NOT NULL,
+    next_class_id integer
+);
+
+
+--
+-- Name: ro_moves; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ro_moves (
+    id integer NOT NULL,
+    batch_id integer NOT NULL,
+    school_id integer NOT NULL,
+    student_id integer NOT NULL,
+    action text NOT NULL,
+    from_class integer NOT NULL,
+    to_class integer,
+    from_roll integer NOT NULL,
+    to_roll integer,
+    reason text DEFAULT ''::text NOT NULL,
+    CONSTRAINT ro_moves_action_check CHECK ((action = ANY (ARRAY['promote'::text, 'repeat'::text, 'leave'::text])))
+);
+
+
+--
+-- Name: ro_moves_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ro_moves_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ro_moves_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.ro_moves_id_seq OWNED BY public.ro_moves.id;
+
+
+--
+-- Name: ro_session_log; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ro_session_log (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    old_start date NOT NULL,
+    new_start date NOT NULL,
+    changed_at timestamp with time zone DEFAULT now() NOT NULL,
+    changed_by text DEFAULT ''::text NOT NULL
+);
+
+
+--
+-- Name: ro_session_log_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ro_session_log_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ro_session_log_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.ro_session_log_id_seq OWNED BY public.ro_session_log.id;
+
+
+--
 -- Name: schema_migrations; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1832,6 +2593,21 @@ ALTER SEQUENCE public.staff_id_seq OWNED BY public.staff.id;
 
 
 --
+-- Name: student_status; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.student_status (
+    student_id integer NOT NULL,
+    school_id integer NOT NULL,
+    status text DEFAULT 'left'::text NOT NULL,
+    left_on date,
+    reason text DEFAULT ''::text NOT NULL,
+    batch_id integer,
+    CONSTRAINT student_status_status_check CHECK ((status = ANY (ARRAY['active'::text, 'left'::text])))
+);
+
+
+--
 -- Name: students; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1940,6 +2716,168 @@ CREATE TABLE public.transport_assign (
 
 
 --
+-- Name: transport_docs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.transport_docs (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    route_id integer NOT NULL,
+    kind text NOT NULL,
+    number text,
+    expires_on date NOT NULL
+);
+
+
+--
+-- Name: transport_docs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.transport_docs_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: transport_docs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.transport_docs_id_seq OWNED BY public.transport_docs.id;
+
+
+--
+-- Name: transport_fuel; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.transport_fuel (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    route_id integer NOT NULL,
+    on_date date NOT NULL,
+    litres numeric(8,2) NOT NULL,
+    cost integer DEFAULT 0 NOT NULL,
+    odometer integer NOT NULL,
+    CONSTRAINT transport_fuel_litres_check CHECK ((litres > (0)::numeric))
+);
+
+
+--
+-- Name: transport_fuel_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.transport_fuel_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: transport_fuel_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.transport_fuel_id_seq OWNED BY public.transport_fuel.id;
+
+
+--
+-- Name: transport_licences; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.transport_licences (
+    driver_id integer NOT NULL,
+    school_id integer NOT NULL,
+    expires_on date NOT NULL
+);
+
+
+--
+-- Name: transport_payments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.transport_payments (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    receipt_id integer NOT NULL,
+    student_id integer NOT NULL,
+    month date NOT NULL,
+    amount integer NOT NULL
+);
+
+
+--
+-- Name: transport_payments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.transport_payments_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: transport_payments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.transport_payments_id_seq OWNED BY public.transport_payments.id;
+
+
+--
+-- Name: transport_receipts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.transport_receipts (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    student_id integer NOT NULL,
+    amount integer NOT NULL,
+    mode text NOT NULL,
+    paid_on date DEFAULT CURRENT_DATE NOT NULL
+);
+
+
+--
+-- Name: transport_receipts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.transport_receipts_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: transport_receipts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.transport_receipts_id_seq OWNED BY public.transport_receipts.id;
+
+
+--
+-- Name: transport_riders; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.transport_riders (
+    student_id integer NOT NULL,
+    school_id integer NOT NULL,
+    route_id integer NOT NULL,
+    stop_id integer NOT NULL,
+    start_month date NOT NULL
+);
+
+
+--
 -- Name: transport_routes; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1949,7 +2887,8 @@ CREATE TABLE public.transport_routes (
     name text NOT NULL,
     bus text,
     driver text,
-    stops text
+    stops text,
+    seats integer
 );
 
 
@@ -1971,6 +2910,76 @@ CREATE SEQUENCE public.transport_routes_id_seq
 --
 
 ALTER SEQUENCE public.transport_routes_id_seq OWNED BY public.transport_routes.id;
+
+
+--
+-- Name: transport_service; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.transport_service (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    route_id integer NOT NULL,
+    on_date date NOT NULL,
+    work text NOT NULL,
+    cost integer DEFAULT 0 NOT NULL,
+    next_due date
+);
+
+
+--
+-- Name: transport_service_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.transport_service_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: transport_service_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.transport_service_id_seq OWNED BY public.transport_service.id;
+
+
+--
+-- Name: transport_stops; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.transport_stops (
+    id integer NOT NULL,
+    school_id integer NOT NULL,
+    route_id integer NOT NULL,
+    name text NOT NULL,
+    seq integer DEFAULT 1 NOT NULL,
+    monthly_fee integer DEFAULT 0 NOT NULL,
+    CONSTRAINT transport_stops_monthly_fee_check CHECK ((monthly_fee >= 0))
+);
+
+
+--
+-- Name: transport_stops_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.transport_stops_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: transport_stops_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.transport_stops_id_seq OWNED BY public.transport_stops.id;
 
 
 --
@@ -2011,10 +3020,59 @@ ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
 
 
 --
+-- Name: acc_expenses id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_expenses ALTER COLUMN id SET DEFAULT nextval('public.acc_expenses_id_seq'::regclass);
+
+
+--
+-- Name: acc_heads id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_heads ALTER COLUMN id SET DEFAULT nextval('public.acc_heads_id_seq'::regclass);
+
+
+--
+-- Name: acc_income id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_income ALTER COLUMN id SET DEFAULT nextval('public.acc_income_id_seq'::regclass);
+
+
+--
+-- Name: acc_petty id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_petty ALTER COLUMN id SET DEFAULT nextval('public.acc_petty_id_seq'::regclass);
+
+
+--
+-- Name: acc_vendors id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_vendors ALTER COLUMN id SET DEFAULT nextval('public.acc_vendors_id_seq'::regclass);
+
+
+--
 -- Name: admissions id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.admissions ALTER COLUMN id SET DEFAULT nextval('public.admissions_id_seq'::regclass);
+
+
+--
+-- Name: att_publish id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.att_publish ALTER COLUMN id SET DEFAULT nextval('public.att_publish_id_seq'::regclass);
+
+
+--
+-- Name: audit_log id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.audit_log ALTER COLUMN id SET DEFAULT nextval('public.audit_log_id_seq'::regclass);
 
 
 --
@@ -2043,6 +3101,20 @@ ALTER TABLE ONLY public.canteen_items ALTER COLUMN id SET DEFAULT nextval('publi
 --
 
 ALTER TABLE ONLY public.canteen_ledger ALTER COLUMN id SET DEFAULT nextval('public.canteen_ledger_id_seq'::regclass);
+
+
+--
+-- Name: cards_datesheet id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cards_datesheet ALTER COLUMN id SET DEFAULT nextval('public.cards_datesheet_id_seq'::regclass);
+
+
+--
+-- Name: cards_rooms id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cards_rooms ALTER COLUMN id SET DEFAULT nextval('public.cards_rooms_id_seq'::regclass);
 
 
 --
@@ -2078,6 +3150,20 @@ ALTER TABLE ONLY public.custom_fields ALTER COLUMN id SET DEFAULT nextval('publi
 --
 
 ALTER TABLE ONLY public.diary ALTER COLUMN id SET DEFAULT nextval('public.diary_id_seq'::regclass);
+
+
+--
+-- Name: doc_types id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.doc_types ALTER COLUMN id SET DEFAULT nextval('public.doc_types_id_seq'::regclass);
+
+
+--
+-- Name: docs id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.docs ALTER COLUMN id SET DEFAULT nextval('public.docs_id_seq'::regclass);
 
 
 --
@@ -2207,6 +3293,20 @@ ALTER TABLE ONLY public.leave_requests ALTER COLUMN id SET DEFAULT nextval('publ
 
 
 --
+-- Name: lib2_fines id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lib2_fines ALTER COLUMN id SET DEFAULT nextval('public.lib2_fines_id_seq'::regclass);
+
+
+--
+-- Name: lib2_reservations id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lib2_reservations ALTER COLUMN id SET DEFAULT nextval('public.lib2_reservations_id_seq'::regclass);
+
+
+--
 -- Name: library_books id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -2284,6 +3384,27 @@ ALTER TABLE ONLY public.receipts ALTER COLUMN id SET DEFAULT nextval('public.rec
 
 
 --
+-- Name: ro_batches id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ro_batches ALTER COLUMN id SET DEFAULT nextval('public.ro_batches_id_seq'::regclass);
+
+
+--
+-- Name: ro_moves id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ro_moves ALTER COLUMN id SET DEFAULT nextval('public.ro_moves_id_seq'::regclass);
+
+
+--
+-- Name: ro_session_log id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ro_session_log ALTER COLUMN id SET DEFAULT nextval('public.ro_session_log_id_seq'::regclass);
+
+
+--
 -- Name: schools id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -2333,10 +3454,52 @@ ALTER TABLE ONLY public.subjects ALTER COLUMN id SET DEFAULT nextval('public.sub
 
 
 --
+-- Name: transport_docs id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_docs ALTER COLUMN id SET DEFAULT nextval('public.transport_docs_id_seq'::regclass);
+
+
+--
+-- Name: transport_fuel id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_fuel ALTER COLUMN id SET DEFAULT nextval('public.transport_fuel_id_seq'::regclass);
+
+
+--
+-- Name: transport_payments id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_payments ALTER COLUMN id SET DEFAULT nextval('public.transport_payments_id_seq'::regclass);
+
+
+--
+-- Name: transport_receipts id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_receipts ALTER COLUMN id SET DEFAULT nextval('public.transport_receipts_id_seq'::regclass);
+
+
+--
 -- Name: transport_routes id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.transport_routes ALTER COLUMN id SET DEFAULT nextval('public.transport_routes_id_seq'::regclass);
+
+
+--
+-- Name: transport_service id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_service ALTER COLUMN id SET DEFAULT nextval('public.transport_service_id_seq'::regclass);
+
+
+--
+-- Name: transport_stops id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_stops ALTER COLUMN id SET DEFAULT nextval('public.transport_stops_id_seq'::regclass);
 
 
 --
@@ -2347,9 +3510,396 @@ ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_
 
 
 --
+-- Data for Name: acc_budgets; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.acc_budgets VALUES
+	(1, 1, '2026-10-01', 45000),
+	(1, 2, '2026-10-01', 13000),
+	(1, 3, '2026-10-01', 2500),
+	(1, 4, '2026-10-01', 6000),
+	(1, 5, '2026-10-01', 7000),
+	(1, 6, '2026-10-01', 10000),
+	(1, 7, '2026-10-01', 22000),
+	(1, 8, '2026-10-01', 2000),
+	(1, 9, '2026-10-01', 2000),
+	(1, 10, '2026-10-01', 5000),
+	(1, 1, '2026-11-01', 45000),
+	(1, 2, '2026-11-01', 13000),
+	(1, 3, '2026-11-01', 2500),
+	(1, 4, '2026-11-01', 6000),
+	(1, 5, '2026-11-01', 7000),
+	(1, 6, '2026-11-01', 10000),
+	(1, 7, '2026-11-01', 22000),
+	(1, 8, '2026-11-01', 2000),
+	(1, 9, '2026-11-01', 2000),
+	(1, 10, '2026-11-01', 5000),
+	(1, 1, '2026-12-01', 45000),
+	(1, 2, '2026-12-01', 13000),
+	(1, 3, '2026-12-01', 2500),
+	(1, 4, '2026-12-01', 6000),
+	(1, 5, '2026-12-01', 7000),
+	(1, 6, '2026-12-01', 10000),
+	(1, 7, '2026-12-01', 22000),
+	(1, 8, '2026-12-01', 2000),
+	(1, 9, '2026-12-01', 2000),
+	(1, 10, '2026-12-01', 5000),
+	(3, 11, '2026-10-01', 36000),
+	(3, 12, '2026-10-01', 10400),
+	(3, 13, '2026-10-01', 2000),
+	(3, 14, '2026-10-01', 4800),
+	(3, 15, '2026-10-01', 5600),
+	(3, 16, '2026-10-01', 8000),
+	(3, 17, '2026-10-01', 17600),
+	(3, 18, '2026-10-01', 1600),
+	(3, 19, '2026-10-01', 1600),
+	(3, 20, '2026-10-01', 4000),
+	(3, 11, '2026-11-01', 36000),
+	(3, 12, '2026-11-01', 10400),
+	(3, 13, '2026-11-01', 2000),
+	(3, 14, '2026-11-01', 4800),
+	(3, 15, '2026-11-01', 5600),
+	(3, 16, '2026-11-01', 8000),
+	(3, 17, '2026-11-01', 17600),
+	(3, 18, '2026-11-01', 1600),
+	(3, 19, '2026-11-01', 1600),
+	(3, 20, '2026-11-01', 4000);
+INSERT INTO public.acc_budgets VALUES
+	(3, 11, '2026-12-01', 36000),
+	(3, 12, '2026-12-01', 10400),
+	(3, 13, '2026-12-01', 2000),
+	(3, 14, '2026-12-01', 4800),
+	(3, 15, '2026-12-01', 5600),
+	(3, 16, '2026-12-01', 8000),
+	(3, 17, '2026-12-01', 17600),
+	(3, 18, '2026-12-01', 1600),
+	(3, 19, '2026-12-01', 1600),
+	(3, 20, '2026-12-01', 4000);
+
+
+--
+-- Data for Name: acc_closings; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: acc_expenses; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.acc_expenses VALUES
+	(1, 1, '2026-10-03', 1, 45000, 'Mr. Verma (landlord)', 'Bank', 'B-1001', NULL, 'Principal'),
+	(2, 1, '2026-10-06', 2, 13300, 'City Power Board', 'UPI', 'B-1002', NULL, 'Principal'),
+	(3, 1, '2026-10-09', 3, 2400, 'Municipal Water Dept', 'Cash', 'B-1003', NULL, 'Principal'),
+	(4, 1, '2026-10-12', 4, 3200, 'Sharma Stationers', 'Cash', 'B-1004', NULL, 'Principal'),
+	(5, 1, '2026-10-21', 4, 3400, 'Sharma Stationers', 'Cash', 'B-1005', NULL, 'Principal'),
+	(6, 1, '2026-10-15', 5, 4400, 'Gupta Hardware', 'Cash', 'B-1006', NULL, 'Principal'),
+	(7, 1, '2026-10-24', 5, 4700, 'Gupta Hardware', 'Cash', 'B-1007', NULL, 'Principal'),
+	(8, 1, '2026-10-18', 6, 9100, 'Sai Events and Tents', 'UPI', 'B-1008', NULL, 'Principal'),
+	(9, 1, '2026-10-21', 7, 8000, 'Bharat Petroleum Pump', 'Card', 'B-1009', NULL, 'Principal'),
+	(10, 1, '2026-10-08', 7, 8600, 'Bharat Petroleum Pump', 'Card', 'B-1010', NULL, 'Principal'),
+	(11, 1, '2026-10-17', 7, 7200, 'Bharat Petroleum Pump', 'Card', 'B-1011', NULL, 'Principal'),
+	(12, 1, '2026-10-24', 8, 1800, 'Airtel Broadband', 'UPI', 'B-1012', NULL, 'Principal'),
+	(13, 1, '2026-10-05', 9, 1600, 'Sharma Stationers', 'Cash', 'B-1013', NULL, 'Principal'),
+	(14, 1, '2026-10-08', 10, 5900, 'Kumar Sports House', 'Cheque', 'B-1014', NULL, 'Principal'),
+	(15, 1, '2026-11-04', 1, 45000, 'Mr. Verma (landlord)', 'Bank', 'B-1015', NULL, 'Principal'),
+	(16, 1, '2026-11-07', 2, 13100, 'City Power Board', 'UPI', 'B-1016', NULL, 'Principal'),
+	(17, 1, '2026-11-10', 3, 2400, 'Municipal Water Dept', 'Cash', 'B-1017', NULL, 'Principal'),
+	(18, 1, '2026-11-13', 4, 3100, 'Sharma Stationers', 'Cash', 'B-1018', NULL, 'Principal'),
+	(19, 1, '2026-11-22', 4, 3300, 'Sharma Stationers', 'Cash', 'B-1019', NULL, 'Principal'),
+	(20, 1, '2026-11-16', 5, 4300, 'Gupta Hardware', 'Cash', 'B-1020', NULL, 'Principal'),
+	(21, 1, '2026-11-03', 5, 4600, 'Gupta Hardware', 'Cash', 'B-1021', NULL, 'Principal'),
+	(22, 1, '2026-11-19', 6, 8900, 'Sai Events and Tents', 'UPI', 'B-1022', NULL, 'Principal'),
+	(23, 1, '2026-11-22', 7, 7900, 'Bharat Petroleum Pump', 'Card', 'B-1023', NULL, 'Principal'),
+	(24, 1, '2026-11-09', 7, 8400, 'Bharat Petroleum Pump', 'Card', 'B-1024', NULL, 'Principal'),
+	(25, 1, '2026-11-18', 7, 7000, 'Bharat Petroleum Pump', 'Card', 'B-1025', NULL, 'Principal'),
+	(26, 1, '2026-11-03', 8, 1700, 'Airtel Broadband', 'UPI', 'B-1026', NULL, 'Principal'),
+	(27, 1, '2026-11-06', 9, 1600, 'Sharma Stationers', 'Cash', 'B-1027', NULL, 'Principal'),
+	(28, 1, '2026-11-09', 10, 5800, 'Kumar Sports House', 'Cheque', 'B-1028', NULL, 'Principal'),
+	(29, 1, '2026-12-05', 1, 45000, 'Mr. Verma (landlord)', 'Bank', 'B-1029', NULL, 'Principal'),
+	(30, 1, '2026-12-08', 2, 12800, 'City Power Board', 'UPI', 'B-1030', NULL, 'Principal'),
+	(31, 1, '2026-12-11', 3, 2400, 'Municipal Water Dept', 'Cash', 'B-1031', NULL, 'Principal'),
+	(32, 1, '2026-12-14', 4, 3900, 'Sharma Stationers', 'Cash', 'B-1032', NULL, 'Principal'),
+	(33, 1, '2026-12-23', 4, 3300, 'Sharma Stationers', 'Cash', 'B-1033', NULL, 'Principal'),
+	(34, 1, '2026-12-17', 5, 4200, 'Gupta Hardware', 'Cash', 'B-1034', NULL, 'Principal'),
+	(35, 1, '2026-12-04', 5, 4500, 'Gupta Hardware', 'Cash', 'B-1035', NULL, 'Principal'),
+	(36, 1, '2026-12-20', 6, 8700, 'Sai Events and Tents', 'UPI', 'B-1036', NULL, 'Principal'),
+	(37, 1, '2026-12-23', 7, 7700, 'Bharat Petroleum Pump', 'Card', 'B-1037', NULL, 'Principal'),
+	(38, 1, '2026-12-10', 7, 8300, 'Bharat Petroleum Pump', 'Card', 'B-1038', NULL, 'Principal'),
+	(39, 1, '2026-12-19', 7, 8800, 'Bharat Petroleum Pump', 'Card', 'B-1039', NULL, 'Principal'),
+	(40, 1, '2026-12-04', 8, 1700, 'Airtel Broadband', 'UPI', 'B-1040', NULL, 'Principal'),
+	(41, 1, '2026-12-07', 9, 1500, 'Sharma Stationers', 'Cash', 'B-1041', NULL, 'Principal'),
+	(42, 1, '2026-12-10', 10, 5700, 'Kumar Sports House', 'Cheque', 'B-1042', NULL, 'Principal'),
+	(43, 3, '2026-10-03', 11, 36000, 'Mr. Verma (landlord)', 'Bank', 'B-1001', NULL, 'Principal'),
+	(44, 3, '2026-10-06', 12, 10600, 'City Power Board', 'UPI', 'B-1002', NULL, 'Principal'),
+	(45, 3, '2026-10-09', 13, 2000, 'Municipal Water Dept', 'Cash', 'B-1003', NULL, 'Principal'),
+	(46, 3, '2026-10-12', 14, 2500, 'Sharma Stationers', 'Cash', 'B-1004', NULL, 'Principal'),
+	(47, 3, '2026-10-21', 14, 2700, 'Sharma Stationers', 'Cash', 'B-1005', NULL, 'Principal'),
+	(48, 3, '2026-10-15', 15, 3500, 'Gupta Hardware', 'Cash', 'B-1006', NULL, 'Principal'),
+	(49, 3, '2026-10-24', 15, 3700, 'Gupta Hardware', 'Cash', 'B-1007', NULL, 'Principal'),
+	(50, 3, '2026-10-18', 16, 7300, 'Sai Events and Tents', 'UPI', 'B-1008', NULL, 'Principal');
+INSERT INTO public.acc_expenses VALUES
+	(51, 3, '2026-10-21', 17, 6400, 'Bharat Petroleum Pump', 'Card', 'B-1009', NULL, 'Principal'),
+	(52, 3, '2026-10-08', 17, 6900, 'Bharat Petroleum Pump', 'Card', 'B-1010', NULL, 'Principal'),
+	(53, 3, '2026-10-17', 17, 5700, 'Bharat Petroleum Pump', 'Card', 'B-1011', NULL, 'Principal'),
+	(54, 3, '2026-10-24', 18, 1400, 'Airtel Broadband', 'UPI', 'B-1012', NULL, 'Principal'),
+	(55, 3, '2026-10-05', 19, 1300, 'Sharma Stationers', 'Cash', 'B-1013', NULL, 'Principal'),
+	(56, 3, '2026-10-08', 20, 4700, 'Kumar Sports House', 'Cheque', 'B-1014', NULL, 'Principal'),
+	(57, 3, '2026-11-04', 11, 36000, 'Mr. Verma (landlord)', 'Bank', 'B-1015', NULL, 'Principal'),
+	(58, 3, '2026-11-07', 12, 10400, 'City Power Board', 'UPI', 'B-1016', NULL, 'Principal'),
+	(59, 3, '2026-11-10', 13, 1900, 'Municipal Water Dept', 'Cash', 'B-1017', NULL, 'Principal'),
+	(60, 3, '2026-11-13', 14, 2500, 'Sharma Stationers', 'Cash', 'B-1018', NULL, 'Principal'),
+	(61, 3, '2026-11-22', 14, 2700, 'Sharma Stationers', 'Cash', 'B-1019', NULL, 'Principal'),
+	(62, 3, '2026-11-16', 15, 3400, 'Gupta Hardware', 'Cash', 'B-1020', NULL, 'Principal'),
+	(63, 3, '2026-11-03', 15, 3700, 'Gupta Hardware', 'Cash', 'B-1021', NULL, 'Principal'),
+	(64, 3, '2026-11-19', 16, 7100, 'Sai Events and Tents', 'UPI', 'B-1022', NULL, 'Principal'),
+	(65, 3, '2026-11-22', 17, 6300, 'Bharat Petroleum Pump', 'Card', 'B-1023', NULL, 'Principal'),
+	(66, 3, '2026-11-09', 17, 6700, 'Bharat Petroleum Pump', 'Card', 'B-1024', NULL, 'Principal'),
+	(67, 3, '2026-11-18', 17, 5600, 'Bharat Petroleum Pump', 'Card', 'B-1025', NULL, 'Principal'),
+	(68, 3, '2026-11-03', 18, 1400, 'Airtel Broadband', 'UPI', 'B-1026', NULL, 'Principal'),
+	(69, 3, '2026-11-06', 19, 1200, 'Sharma Stationers', 'Cash', 'B-1027', NULL, 'Principal'),
+	(70, 3, '2026-11-09', 20, 4600, 'Kumar Sports House', 'Cheque', 'B-1028', NULL, 'Principal'),
+	(71, 3, '2026-12-05', 11, 36000, 'Mr. Verma (landlord)', 'Bank', 'B-1029', NULL, 'Principal'),
+	(72, 3, '2026-12-08', 12, 10200, 'City Power Board', 'UPI', 'B-1030', NULL, 'Principal'),
+	(73, 3, '2026-12-11', 13, 1900, 'Municipal Water Dept', 'Cash', 'B-1031', NULL, 'Principal'),
+	(74, 3, '2026-12-14', 14, 3100, 'Sharma Stationers', 'Cash', 'B-1032', NULL, 'Principal'),
+	(75, 3, '2026-12-23', 14, 2600, 'Sharma Stationers', 'Cash', 'B-1033', NULL, 'Principal'),
+	(76, 3, '2026-12-17', 15, 3400, 'Gupta Hardware', 'Cash', 'B-1034', NULL, 'Principal'),
+	(77, 3, '2026-12-04', 15, 3600, 'Gupta Hardware', 'Cash', 'B-1035', NULL, 'Principal'),
+	(78, 3, '2026-12-20', 16, 7000, 'Sai Events and Tents', 'UPI', 'B-1036', NULL, 'Principal'),
+	(79, 3, '2026-12-23', 17, 6200, 'Bharat Petroleum Pump', 'Card', 'B-1037', NULL, 'Principal'),
+	(80, 3, '2026-12-10', 17, 6600, 'Bharat Petroleum Pump', 'Card', 'B-1038', NULL, 'Principal'),
+	(81, 3, '2026-12-19', 17, 7100, 'Bharat Petroleum Pump', 'Card', 'B-1039', NULL, 'Principal'),
+	(82, 3, '2026-12-04', 18, 1400, 'Airtel Broadband', 'UPI', 'B-1040', NULL, 'Principal'),
+	(83, 3, '2026-12-07', 19, 1200, 'Sharma Stationers', 'Cash', 'B-1041', NULL, 'Principal'),
+	(84, 3, '2026-12-10', 20, 4500, 'Kumar Sports House', 'Cheque', 'B-1042', NULL, 'Principal');
+
+
+--
+-- Data for Name: acc_heads; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.acc_heads VALUES
+	(1, 1, 'Rent'),
+	(2, 1, 'Electricity'),
+	(3, 1, 'Water'),
+	(4, 1, 'Stationery'),
+	(5, 1, 'Repairs and maintenance'),
+	(6, 1, 'Events and functions'),
+	(7, 1, 'Transport fuel'),
+	(8, 1, 'Internet and phone'),
+	(9, 1, 'Cleaning supplies'),
+	(10, 1, 'Sports equipment'),
+	(11, 3, 'Rent'),
+	(12, 3, 'Electricity'),
+	(13, 3, 'Water'),
+	(14, 3, 'Stationery'),
+	(15, 3, 'Repairs and maintenance'),
+	(16, 3, 'Events and functions'),
+	(17, 3, 'Transport fuel'),
+	(18, 3, 'Internet and phone'),
+	(19, 3, 'Cleaning supplies'),
+	(20, 3, 'Sports equipment');
+
+
+--
+-- Data for Name: acc_income; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.acc_income VALUES
+	(1, 1, '2026-10-12', 'Uniform and book sales', 18000, 'Cash', 'Invented'),
+	(2, 1, '2026-10-20', 'Hall rent', 6000, 'UPI', 'Invented'),
+	(3, 1, '2026-11-12', 'Uniform and book sales', 20500, 'Cash', 'Invented'),
+	(4, 1, '2026-11-20', 'Hall rent', 6000, 'UPI', 'Invented'),
+	(5, 1, '2026-12-12', 'Uniform and book sales', 23000, 'Cash', 'Invented'),
+	(6, 1, '2026-12-20', 'Hall rent', 6000, 'UPI', 'Invented'),
+	(7, 3, '2026-10-12', 'Uniform and book sales', 18000, 'Cash', 'Invented'),
+	(8, 3, '2026-10-20', 'Hall rent', 6000, 'UPI', 'Invented'),
+	(9, 3, '2026-11-12', 'Uniform and book sales', 20500, 'Cash', 'Invented'),
+	(10, 3, '2026-11-20', 'Hall rent', 6000, 'UPI', 'Invented'),
+	(11, 3, '2026-12-12', 'Uniform and book sales', 23000, 'Cash', 'Invented'),
+	(12, 3, '2026-12-20', 'Hall rent', 6000, 'UPI', 'Invented');
+
+
+--
+-- Data for Name: acc_petty; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.acc_petty VALUES
+	(1, 1, '2026-10-05', 'topup', 5000, 'Petty cash float'),
+	(2, 1, '2026-10-15', 'spend', 1200, 'Tea, courier, small repairs'),
+	(3, 1, '2026-11-05', 'topup', 5000, 'Petty cash float'),
+	(4, 1, '2026-11-15', 'spend', 1500, 'Tea, courier, small repairs'),
+	(5, 1, '2026-12-05', 'topup', 5000, 'Petty cash float'),
+	(6, 1, '2026-12-15', 'spend', 1800, 'Tea, courier, small repairs'),
+	(7, 3, '2026-10-05', 'topup', 5000, 'Petty cash float'),
+	(8, 3, '2026-10-15', 'spend', 1200, 'Tea, courier, small repairs'),
+	(9, 3, '2026-11-05', 'topup', 5000, 'Petty cash float'),
+	(10, 3, '2026-11-15', 'spend', 1500, 'Tea, courier, small repairs'),
+	(11, 3, '2026-12-05', 'topup', 5000, 'Petty cash float'),
+	(12, 3, '2026-12-15', 'spend', 1800, 'Tea, courier, small repairs');
+
+
+--
+-- Data for Name: acc_settings; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.acc_settings VALUES
+	(1, 50000),
+	(3, 50000);
+
+
+--
+-- Data for Name: acc_vendors; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.acc_vendors VALUES
+	(1, 1, 'Sharma Stationers', '00000 12345', 'Paper, registers, chalk'),
+	(2, 1, 'City Power Board', NULL, 'Electricity bill'),
+	(3, 1, 'Gupta Hardware', '00000 23456', 'Repairs'),
+	(4, 1, 'Bharat Petroleum Pump', NULL, 'Bus fuel'),
+	(5, 1, 'Sai Events and Tents', '00000 34567', 'Annual day'),
+	(6, 1, 'Kumar Sports House', '00000 45678', 'Sports goods'),
+	(7, 3, 'Sharma Stationers', '00000 12345', 'Paper, registers, chalk'),
+	(8, 3, 'City Power Board', NULL, 'Electricity bill'),
+	(9, 3, 'Gupta Hardware', '00000 23456', 'Repairs'),
+	(10, 3, 'Bharat Petroleum Pump', NULL, 'Bus fuel'),
+	(11, 3, 'Sai Events and Tents', '00000 34567', 'Annual day'),
+	(12, 3, 'Kumar Sports House', '00000 45678', 'Sports goods');
+
+
+--
 -- Data for Name: admissions; Type: TABLE DATA; Schema: public; Owner: -
 --
 
+
+
+--
+-- Data for Name: att_backup; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: att_draft; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.att_draft VALUES
+	(3, '2026-12-31 13:12:14.45844-08', 'Seed', 1, '[21, 22, 23, 24, 25, 26]', '{"ms": 1204, "mode": "relaxed", "placed": 110, "unplaced": [{"reason": "Only 20 free class period(s) remain, and the teacher cannot take them: 13 already teaching another class, 1 marked unavailable, 2 over the daily maximum, 4 fail the spread/double rule.", "missing": 2, "subject": "Science", "class_id": 22}], "warnings": [], "requested": 112}'),
+	(1, '2026-12-31 13:13:18.545166-08', 'Seed', 1, '[1, 2, 3, 4, 5, 6, 7, 8, 9]', '{"ms": 4, "mode": "strict", "placed": 156, "unplaced": [], "warnings": [], "requested": 156}');
+
+
+--
+-- Data for Name: att_publish; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: att_requirements; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.att_requirements VALUES
+	(1, 1, 1, 4, false),
+	(1, 1, 2, 3, false),
+	(1, 1, 3, 4, false),
+	(1, 1, 4, 4, false),
+	(1, 1, 5, 3, true),
+	(1, 2, 1, 4, false),
+	(1, 2, 2, 2, false),
+	(1, 2, 3, 5, false),
+	(1, 2, 4, 4, false),
+	(1, 2, 5, 2, true),
+	(1, 3, 1, 3, false),
+	(1, 3, 2, 3, false),
+	(1, 3, 3, 5, false),
+	(1, 3, 4, 3, false),
+	(1, 3, 5, 3, true),
+	(1, 4, 1, 4, false),
+	(1, 4, 2, 3, false),
+	(1, 4, 3, 4, false),
+	(1, 4, 4, 4, false),
+	(1, 4, 5, 3, true),
+	(1, 5, 1, 4, false),
+	(1, 5, 2, 2, false),
+	(1, 5, 3, 5, false),
+	(1, 5, 4, 4, false),
+	(1, 5, 5, 2, true),
+	(1, 6, 1, 3, false),
+	(1, 6, 2, 3, false),
+	(1, 6, 3, 5, false),
+	(1, 6, 4, 3, false),
+	(1, 6, 5, 3, true),
+	(1, 7, 1, 4, false),
+	(1, 7, 2, 3, false),
+	(1, 7, 3, 4, false),
+	(1, 7, 4, 4, false),
+	(1, 7, 5, 3, true),
+	(1, 8, 1, 4, false),
+	(1, 8, 2, 2, false),
+	(1, 8, 3, 5, false),
+	(1, 8, 4, 4, false),
+	(1, 8, 5, 2, true),
+	(1, 9, 1, 3, false),
+	(1, 9, 2, 3, false),
+	(1, 9, 3, 5, false),
+	(1, 9, 4, 3, false),
+	(1, 9, 5, 3, true),
+	(3, 21, 8, 5, false),
+	(3, 21, 9, 3, false),
+	(3, 21, 10, 6, false),
+	(3, 21, 11, 5, true),
+	(3, 22, 8, 4, false);
+INSERT INTO public.att_requirements VALUES
+	(3, 22, 9, 4, false),
+	(3, 22, 10, 6, false),
+	(3, 22, 11, 4, true),
+	(3, 23, 8, 5, false),
+	(3, 23, 9, 4, false),
+	(3, 23, 10, 5, false),
+	(3, 23, 11, 5, true),
+	(3, 24, 8, 5, false),
+	(3, 24, 9, 3, false),
+	(3, 24, 10, 6, false),
+	(3, 24, 11, 5, true),
+	(3, 25, 8, 4, false),
+	(3, 25, 9, 4, false),
+	(3, 25, 10, 6, false),
+	(3, 25, 11, 4, true),
+	(3, 26, 8, 5, false),
+	(3, 26, 9, 4, false),
+	(3, 26, 10, 5, false),
+	(3, 26, 11, 5, true);
+
+
+--
+-- Data for Name: att_settings; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.att_settings VALUES
+	(1, 5),
+	(3, 5);
+
+
+--
+-- Data for Name: att_unavail; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.att_unavail VALUES
+	(1, 1, 5, 0),
+	(1, 1, 5, 1),
+	(1, 1, 5, 2),
+	(1, 1, 5, 4),
+	(1, 1, 5, 5),
+	(1, 1, 5, 6),
+	(1, 11, 0, 0),
+	(1, 11, 0, 1),
+	(1, 3, 2, 5),
+	(1, 3, 2, 6),
+	(3, 13, 1, 0),
+	(3, 13, 1, 1),
+	(3, 14, 4, 5),
+	(3, 14, 4, 6);
 
 
 --
@@ -5637,6 +7187,75 @@ INSERT INTO public.attendance VALUES
 
 
 --
+-- Data for Name: audit_log; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.audit_log VALUES
+	(1, 1, 1, 'School Admin', 'admin', 'POST', '/api/rollover/session', 400, '2026-12-31 13:11:42.424568-08'),
+	(2, 1, 1, 'School Admin', 'admin', 'POST', '/api/rollover/session', 400, '2026-12-31 13:11:42.433999-08'),
+	(3, 1, 1, 'School Admin', 'admin', 'PUT', '/api/rollover/order', 400, '2026-12-31 13:11:42.443983-08'),
+	(4, 1, 2, 'Class Teacher', 'teacher', 'DELETE', '/api/documents/file/1', 403, '2026-12-31 13:11:44.014823-08'),
+	(5, 1, 1, 'School Admin', 'admin', 'PUT', '/api/documents/person/student/1/1', 400, '2026-12-31 13:11:44.121699-08'),
+	(6, 1, 1, 'School Admin', 'admin', 'PUT', '/api/documents/person/student/1/1', 500, '2026-12-31 13:11:44.143046-08'),
+	(7, 1, 1, 'School Admin', 'admin', 'PUT', '/api/documents/person/student/1/1', 200, '2026-12-31 13:11:44.164464-08'),
+	(8, 1, 2, 'Class Teacher', 'teacher', 'PUT', '/api/documents/person/student/1/1', 403, '2026-12-31 13:11:44.179249-08'),
+	(9, 1, 1, 'School Admin', 'admin', 'PUT', '/api/documents/person/student/1/9999', 404, '2026-12-31 13:11:44.189555-08'),
+	(10, 1, 1, 'School Admin', 'admin', 'POST', '/api/cards/seating', 200, '2026-12-31 13:11:45.949101-08'),
+	(11, 1, 1, 'School Admin', 'admin', 'POST', '/api/cards/datesheet', 400, '2026-12-31 13:11:46.014365-08'),
+	(12, 1, 1, 'School Admin', 'admin', 'POST', '/api/cards/rooms', 400, '2026-12-31 13:11:46.023687-08'),
+	(13, 1, 1, 'School Admin', 'admin', 'POST', '/api/cards/seating', 200, '2026-12-31 13:11:46.102118-08'),
+	(14, 1, 1, 'School Admin', 'admin', 'POST', '/api/rollover/apply', 200, '2026-12-31 13:11:53.694054-08'),
+	(15, 1, 1, 'School Admin', 'admin', 'POST', '/api/rollover/apply', 200, '2026-12-31 13:11:53.706982-08'),
+	(16, 1, 1, 'School Admin', 'admin', 'POST', '/api/rollover/apply', 200, '2026-12-31 13:11:53.708024-08'),
+	(17, 1, 1, 'School Admin', 'admin', 'PUT', '/api/documents/person/student/1/1', 413, '2026-12-31 13:11:56.483948-08'),
+	(18, 1, 1, 'School Admin', 'admin', 'POST', '/api/accounts/expenses', 400, '2026-12-31 13:12:03.688338-08'),
+	(19, 3, 9, 'Greenfield Admin', 'admin', 'DELETE', '/api/accounts/heads/1', 404, '2026-12-31 13:12:03.699745-08'),
+	(20, 1, 1, 'School Admin', 'admin', 'POST', '/api/accounts/cashbook/close', 200, '2026-12-31 13:12:03.714025-08'),
+	(21, 1, 1, 'School Admin', 'admin', 'POST', '/api/accounts/expenses', 409, '2026-12-31 13:12:03.726775-08'),
+	(22, 1, 2, 'Class Teacher', 'teacher', 'PUT', '/api/library2/rules', 403, '2026-12-31 13:12:11.635951-08'),
+	(23, 1, 1, 'School Admin', 'admin', 'PUT', '/api/library2/rules', 400, '2026-12-31 13:12:11.649118-08'),
+	(24, 1, 1, 'School Admin', 'admin', 'POST', '/api/library2/issue', 200, '2026-12-31 13:12:11.771742-08'),
+	(25, 1, 1, 'School Admin', 'admin', 'POST', '/api/library2/issue', 400, '2026-12-31 13:12:11.784791-08'),
+	(26, 1, 1, 'School Admin', 'admin', 'POST', '/api/library2/issue', 400, '2026-12-31 13:12:11.871323-08'),
+	(27, 3, 9, 'Greenfield Admin', 'admin', 'POST', '/api/library2/issue', 403, '2026-12-31 13:12:11.887347-08'),
+	(28, 1, 1, 'School Admin', 'admin', 'POST', '/api/library2/books/import', 200, '2026-12-31 13:12:11.901726-08'),
+	(29, 1, 1, 'School Admin', 'admin', 'POST', '/api/library2/books/import', 200, '2026-12-31 13:12:11.91534-08'),
+	(30, 1, 2, 'Class Teacher', 'teacher', 'POST', '/api/library2/books/import', 403, '2026-12-31 13:12:11.928346-08'),
+	(31, 1, 1, 'School Admin', 'admin', 'POST', '/api/library2/issue', 200, '2026-12-31 13:12:24.868432-08'),
+	(32, 1, 1, 'School Admin', 'admin', 'POST', '/api/library2/issue', 400, '2026-12-31 13:12:24.925059-08'),
+	(33, 1, 1, 'School Admin', 'admin', 'POST', '/api/library2/reservations', 200, '2026-12-31 13:12:24.935682-08'),
+	(34, 1, 1, 'School Admin', 'admin', 'POST', '/api/library2/reservations', 400, '2026-12-31 13:12:24.945903-08'),
+	(35, 1, 1, 'School Admin', 'admin', 'POST', '/api/library2/return/45', 200, '2026-12-31 13:12:25.00342-08'),
+	(36, 1, 1, 'School Admin', 'admin', 'POST', '/api/library2/issue', 400, '2026-12-31 13:12:25.059736-08'),
+	(37, 1, 1, 'School Admin', 'admin', 'POST', '/api/library2/issue', 200, '2026-12-31 13:12:25.07157-08'),
+	(38, 1, 1, 'School Admin', 'admin', 'POST', '/api/transportfees/collect', 400, '2026-12-31 13:12:38.367844-08'),
+	(39, 1, 1, 'School Admin', 'admin', 'POST', '/api/transportfees/collect', 200, '2026-12-31 13:12:38.382085-08'),
+	(40, 1, 1, 'School Admin', 'admin', 'POST', '/api/vehicles/fuel', 400, '2026-12-31 13:12:38.408815-08'),
+	(41, 1, 1, 'School Admin', 'admin', 'PUT', '/api/vehicles/docs', 400, '2026-12-31 13:12:38.421876-08'),
+	(42, 3, 9, 'Greenfield Admin', 'admin', 'PUT', '/api/vehicles/docs', 403, '2026-12-31 13:12:38.434164-08'),
+	(43, 1, 1, 'School Admin', 'admin', 'POST', '/api/transportfees/collect', 400, '2026-12-31 13:12:45.388924-08'),
+	(44, 1, 1, 'School Admin', 'admin', 'POST', '/api/transportfees/collect', 200, '2026-12-31 13:12:45.402223-08'),
+	(45, 1, 1, 'School Admin', 'admin', 'POST', '/api/vehicles/fuel', 400, '2026-12-31 13:12:45.424317-08'),
+	(46, 1, 1, 'School Admin', 'admin', 'PUT', '/api/vehicles/docs', 400, '2026-12-31 13:12:45.435364-08'),
+	(47, 3, 9, 'Greenfield Admin', 'admin', 'PUT', '/api/vehicles/docs', 403, '2026-12-31 13:12:45.445124-08'),
+	(48, 1, 1, 'School Admin', 'admin', 'POST', '/api/vehicles/fuel', 400, '2026-12-31 13:12:45.555543-08'),
+	(49, 1, 1, 'School Admin', 'admin', 'PUT', '/api/autottable/requirements', 400, '2026-12-31 13:13:06.381918-08'),
+	(50, 1, 1, 'School Admin', 'admin', 'PUT', '/api/autottable/requirements', 404, '2026-12-31 13:13:06.394263-08');
+INSERT INTO public.audit_log VALUES
+	(51, 1, 1, 'School Admin', 'admin', 'PUT', '/api/autottable/unavail', 400, '2026-12-31 13:13:06.409511-08'),
+	(52, 1, 1, 'School Admin', 'admin', 'PUT', '/api/autottable/unavail', 404, '2026-12-31 13:13:06.421894-08'),
+	(53, 1, 1, 'School Admin', 'admin', 'POST', '/api/autottable/publish', 400, '2026-12-31 13:13:06.433022-08'),
+	(54, 1, 1, 'School Admin', 'admin', 'POST', '/api/autottable/generate', 200, '2026-12-31 13:13:06.472274-08'),
+	(55, 1, 1, 'School Admin', 'admin', 'POST', '/api/autottable/publish', 200, '2026-12-31 13:13:06.572904-08'),
+	(56, 1, 1, 'School Admin', 'admin', 'POST', '/api/autottable/restore/1', 200, '2026-12-31 13:13:06.703176-08'),
+	(57, 1, 1, 'School Admin', 'admin', 'POST', '/api/autottable/restore/1', 400, '2026-12-31 13:13:06.787202-08'),
+	(58, 1, 1, 'School Admin', 'admin', 'POST', '/api/rollover/apply', 409, '2026-12-31 13:14:01.309683-08'),
+	(59, 1, 1, 'School Admin', 'admin', 'POST', '/api/rollover/undo', 409, '2026-12-31 13:14:01.324954-08'),
+	(60, 1, 1, 'School Admin', 'admin', 'POST', '/api/rollover/undo', 200, '2026-12-31 13:14:01.341544-08'),
+	(61, 1, 1, 'School Admin', 'admin', 'POST', '/api/rollover/undo', 404, '2026-12-31 13:14:01.438273-08');
+
+
+--
 -- Data for Name: bio_devices; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -6061,6 +7680,223 @@ INSERT INTO public.canteen_wallets VALUES
 
 
 --
+-- Data for Name: cards_datesheet; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.cards_datesheet VALUES
+	(1, 1, 1, 1, 'English', '2027-02-03', '09:00', '12:00', 'Room 101'),
+	(2, 1, 1, 1, 'Hindi', '2027-02-05', '09:00', '11:30', 'Room 102'),
+	(3, 1, 1, 1, 'Mathematics', '2027-02-07', '09:00', '12:00', 'Room 103'),
+	(4, 1, 1, 1, 'Science', '2027-02-09', '09:00', '11:30', 'Room 101'),
+	(5, 1, 1, 1, 'Social Science', '2027-02-11', '09:00', '12:00', 'Room 102'),
+	(6, 1, 1, 2, 'English', '2027-02-03', '09:00', '12:00', 'Room 101'),
+	(7, 1, 1, 2, 'Hindi', '2027-02-05', '09:00', '11:30', 'Room 102'),
+	(8, 1, 1, 2, 'Mathematics', '2027-02-07', '09:00', '12:00', 'Room 103'),
+	(9, 1, 1, 2, 'Science', '2027-02-09', '09:00', '11:30', 'Room 101'),
+	(10, 1, 1, 2, 'Social Science', '2027-02-11', '09:00', '12:00', 'Room 102'),
+	(11, 1, 1, 3, 'English', '2027-02-03', '09:00', '12:00', 'Room 101'),
+	(12, 1, 1, 3, 'Hindi', '2027-02-05', '09:00', '11:30', 'Room 102'),
+	(13, 1, 1, 3, 'Mathematics', '2027-02-07', '09:00', '12:00', 'Room 103'),
+	(14, 1, 1, 3, 'Science', '2027-02-09', '09:00', '11:30', 'Room 101'),
+	(15, 1, 1, 3, 'Social Science', '2027-02-11', '09:00', '12:00', 'Room 102'),
+	(16, 1, 1, 4, 'English', '2027-02-03', '09:00', '12:00', 'Room 101'),
+	(17, 1, 1, 4, 'Hindi', '2027-02-05', '09:00', '11:30', 'Room 102'),
+	(18, 1, 1, 4, 'Mathematics', '2027-02-07', '09:00', '12:00', 'Room 103'),
+	(19, 1, 1, 4, 'Science', '2027-02-09', '09:00', '11:30', 'Room 101'),
+	(20, 1, 1, 4, 'Social Science', '2027-02-11', '09:00', '12:00', 'Room 102'),
+	(21, 1, 1, 5, 'English', '2027-02-03', '09:00', '12:00', 'Room 101'),
+	(22, 1, 1, 5, 'Hindi', '2027-02-05', '09:00', '11:30', 'Room 102'),
+	(23, 1, 1, 5, 'Mathematics', '2027-02-07', '09:00', '12:00', 'Room 103'),
+	(24, 1, 1, 5, 'Science', '2027-02-09', '09:00', '11:30', 'Room 101'),
+	(25, 1, 1, 5, 'Social Science', '2027-02-11', '09:00', '12:00', 'Room 102'),
+	(26, 1, 1, 6, 'English', '2027-02-03', '09:00', '12:00', 'Room 101'),
+	(27, 1, 1, 6, 'Hindi', '2027-02-05', '09:00', '11:30', 'Room 102'),
+	(28, 1, 1, 6, 'Mathematics', '2027-02-07', '09:00', '12:00', 'Room 103'),
+	(29, 1, 1, 6, 'Science', '2027-02-09', '09:00', '11:30', 'Room 101'),
+	(30, 1, 1, 6, 'Social Science', '2027-02-11', '09:00', '12:00', 'Room 102'),
+	(31, 1, 1, 7, 'English', '2027-02-03', '09:00', '12:00', 'Room 101'),
+	(32, 1, 1, 7, 'Hindi', '2027-02-05', '09:00', '11:30', 'Room 102'),
+	(33, 1, 1, 7, 'Mathematics', '2027-02-07', '09:00', '12:00', 'Room 103'),
+	(34, 1, 1, 7, 'Science', '2027-02-09', '09:00', '11:30', 'Room 101'),
+	(35, 1, 1, 7, 'Social Science', '2027-02-11', '09:00', '12:00', 'Room 102'),
+	(36, 1, 1, 8, 'English', '2027-02-03', '09:00', '12:00', 'Room 101'),
+	(37, 1, 1, 8, 'Hindi', '2027-02-05', '09:00', '11:30', 'Room 102'),
+	(38, 1, 1, 8, 'Mathematics', '2027-02-07', '09:00', '12:00', 'Room 103'),
+	(39, 1, 1, 8, 'Science', '2027-02-09', '09:00', '11:30', 'Room 101'),
+	(40, 1, 1, 8, 'Social Science', '2027-02-11', '09:00', '12:00', 'Room 102'),
+	(41, 1, 1, 9, 'English', '2027-02-03', '09:00', '12:00', 'Room 101'),
+	(42, 1, 1, 9, 'Hindi', '2027-02-05', '09:00', '11:30', 'Room 102'),
+	(43, 1, 1, 9, 'Mathematics', '2027-02-07', '09:00', '12:00', 'Room 103'),
+	(44, 1, 1, 9, 'Science', '2027-02-09', '09:00', '11:30', 'Room 101'),
+	(45, 1, 1, 9, 'Social Science', '2027-02-11', '09:00', '12:00', 'Room 102'),
+	(46, 1, 2, 1, 'English', '2027-02-23', '09:00', '12:00', 'Room 101'),
+	(47, 1, 2, 1, 'Hindi', '2027-02-25', '09:00', '11:30', 'Room 102'),
+	(48, 1, 2, 1, 'Mathematics', '2027-02-27', '09:00', '12:00', 'Room 103'),
+	(49, 1, 2, 1, 'Science', '2027-03-01', '09:00', '11:30', 'Room 101'),
+	(50, 1, 2, 1, 'Social Science', '2027-03-03', '09:00', '12:00', 'Room 102');
+INSERT INTO public.cards_datesheet VALUES
+	(51, 1, 2, 2, 'English', '2027-02-23', '09:00', '12:00', 'Room 101'),
+	(52, 1, 2, 2, 'Hindi', '2027-02-25', '09:00', '11:30', 'Room 102'),
+	(53, 1, 2, 2, 'Mathematics', '2027-02-27', '09:00', '12:00', 'Room 103'),
+	(54, 1, 2, 2, 'Science', '2027-03-01', '09:00', '11:30', 'Room 101'),
+	(55, 1, 2, 2, 'Social Science', '2027-03-03', '09:00', '12:00', 'Room 102'),
+	(56, 1, 2, 3, 'English', '2027-02-23', '09:00', '12:00', 'Room 101'),
+	(57, 1, 2, 3, 'Hindi', '2027-02-25', '09:00', '11:30', 'Room 102'),
+	(58, 1, 2, 3, 'Mathematics', '2027-02-27', '09:00', '12:00', 'Room 103'),
+	(59, 1, 2, 3, 'Science', '2027-03-01', '09:00', '11:30', 'Room 101'),
+	(60, 1, 2, 3, 'Social Science', '2027-03-03', '09:00', '12:00', 'Room 102'),
+	(61, 1, 2, 4, 'English', '2027-02-23', '09:00', '12:00', 'Room 101'),
+	(62, 1, 2, 4, 'Hindi', '2027-02-25', '09:00', '11:30', 'Room 102'),
+	(63, 1, 2, 4, 'Mathematics', '2027-02-27', '09:00', '12:00', 'Room 103'),
+	(64, 1, 2, 4, 'Science', '2027-03-01', '09:00', '11:30', 'Room 101'),
+	(65, 1, 2, 4, 'Social Science', '2027-03-03', '09:00', '12:00', 'Room 102'),
+	(66, 1, 2, 5, 'English', '2027-02-23', '09:00', '12:00', 'Room 101'),
+	(67, 1, 2, 5, 'Hindi', '2027-02-25', '09:00', '11:30', 'Room 102'),
+	(68, 1, 2, 5, 'Mathematics', '2027-02-27', '09:00', '12:00', 'Room 103'),
+	(69, 1, 2, 5, 'Science', '2027-03-01', '09:00', '11:30', 'Room 101'),
+	(70, 1, 2, 5, 'Social Science', '2027-03-03', '09:00', '12:00', 'Room 102'),
+	(71, 1, 2, 6, 'English', '2027-02-23', '09:00', '12:00', 'Room 101'),
+	(72, 1, 2, 6, 'Hindi', '2027-02-25', '09:00', '11:30', 'Room 102'),
+	(73, 1, 2, 6, 'Mathematics', '2027-02-27', '09:00', '12:00', 'Room 103'),
+	(74, 1, 2, 6, 'Science', '2027-03-01', '09:00', '11:30', 'Room 101'),
+	(75, 1, 2, 6, 'Social Science', '2027-03-03', '09:00', '12:00', 'Room 102'),
+	(76, 1, 2, 7, 'English', '2027-02-23', '09:00', '12:00', 'Room 101'),
+	(77, 1, 2, 7, 'Hindi', '2027-02-25', '09:00', '11:30', 'Room 102'),
+	(78, 1, 2, 7, 'Mathematics', '2027-02-27', '09:00', '12:00', 'Room 103'),
+	(79, 1, 2, 7, 'Science', '2027-03-01', '09:00', '11:30', 'Room 101'),
+	(80, 1, 2, 7, 'Social Science', '2027-03-03', '09:00', '12:00', 'Room 102'),
+	(81, 1, 2, 8, 'English', '2027-02-23', '09:00', '12:00', 'Room 101'),
+	(82, 1, 2, 8, 'Hindi', '2027-02-25', '09:00', '11:30', 'Room 102'),
+	(83, 1, 2, 8, 'Mathematics', '2027-02-27', '09:00', '12:00', 'Room 103'),
+	(84, 1, 2, 8, 'Science', '2027-03-01', '09:00', '11:30', 'Room 101'),
+	(85, 1, 2, 8, 'Social Science', '2027-03-03', '09:00', '12:00', 'Room 102'),
+	(86, 1, 2, 9, 'English', '2027-02-23', '09:00', '12:00', 'Room 101'),
+	(87, 1, 2, 9, 'Hindi', '2027-02-25', '09:00', '11:30', 'Room 102'),
+	(88, 1, 2, 9, 'Mathematics', '2027-02-27', '09:00', '12:00', 'Room 103'),
+	(89, 1, 2, 9, 'Science', '2027-03-01', '09:00', '11:30', 'Room 101'),
+	(90, 1, 2, 9, 'Social Science', '2027-03-03', '09:00', '12:00', 'Room 102'),
+	(91, 3, 5, 21, 'English', '2027-02-23', '09:00', '12:00', 'Room 101'),
+	(92, 3, 5, 21, 'Hindi', '2027-02-25', '09:00', '11:30', 'Room 102'),
+	(93, 3, 5, 21, 'Mathematics', '2027-02-27', '09:00', '12:00', 'Room 103'),
+	(94, 3, 5, 21, 'Science', '2027-03-01', '09:00', '11:30', 'Room 101'),
+	(95, 3, 5, 21, 'Social Science', '2027-03-03', '09:00', '12:00', 'Room 102'),
+	(96, 3, 5, 22, 'English', '2027-02-23', '09:00', '12:00', 'Room 101'),
+	(97, 3, 5, 22, 'Hindi', '2027-02-25', '09:00', '11:30', 'Room 102'),
+	(98, 3, 5, 22, 'Mathematics', '2027-02-27', '09:00', '12:00', 'Room 103'),
+	(99, 3, 5, 22, 'Science', '2027-03-01', '09:00', '11:30', 'Room 101'),
+	(100, 3, 5, 22, 'Social Science', '2027-03-03', '09:00', '12:00', 'Room 102');
+INSERT INTO public.cards_datesheet VALUES
+	(101, 3, 5, 23, 'English', '2027-02-23', '09:00', '12:00', 'Room 101'),
+	(102, 3, 5, 23, 'Hindi', '2027-02-25', '09:00', '11:30', 'Room 102'),
+	(103, 3, 5, 23, 'Mathematics', '2027-02-27', '09:00', '12:00', 'Room 103'),
+	(104, 3, 5, 23, 'Science', '2027-03-01', '09:00', '11:30', 'Room 101'),
+	(105, 3, 5, 23, 'Social Science', '2027-03-03', '09:00', '12:00', 'Room 102'),
+	(106, 3, 5, 24, 'English', '2027-02-23', '09:00', '12:00', 'Room 101'),
+	(107, 3, 5, 24, 'Hindi', '2027-02-25', '09:00', '11:30', 'Room 102'),
+	(108, 3, 5, 24, 'Mathematics', '2027-02-27', '09:00', '12:00', 'Room 103'),
+	(109, 3, 5, 24, 'Science', '2027-03-01', '09:00', '11:30', 'Room 101'),
+	(110, 3, 5, 24, 'Social Science', '2027-03-03', '09:00', '12:00', 'Room 102'),
+	(111, 3, 5, 25, 'English', '2027-02-23', '09:00', '12:00', 'Room 101'),
+	(112, 3, 5, 25, 'Hindi', '2027-02-25', '09:00', '11:30', 'Room 102'),
+	(113, 3, 5, 25, 'Mathematics', '2027-02-27', '09:00', '12:00', 'Room 103'),
+	(114, 3, 5, 25, 'Science', '2027-03-01', '09:00', '11:30', 'Room 101'),
+	(115, 3, 5, 25, 'Social Science', '2027-03-03', '09:00', '12:00', 'Room 102'),
+	(116, 3, 5, 26, 'English', '2027-02-23', '09:00', '12:00', 'Room 101'),
+	(117, 3, 5, 26, 'Hindi', '2027-02-25', '09:00', '11:30', 'Room 102'),
+	(118, 3, 5, 26, 'Mathematics', '2027-02-27', '09:00', '12:00', 'Room 103'),
+	(119, 3, 5, 26, 'Science', '2027-03-01', '09:00', '11:30', 'Room 101'),
+	(120, 3, 5, 26, 'Social Science', '2027-03-03', '09:00', '12:00', 'Room 102'),
+	(121, 3, 6, 21, 'English', '2027-01-14', '09:00', '12:00', 'Room 101'),
+	(122, 3, 6, 21, 'Hindi', '2027-01-16', '09:00', '11:30', 'Room 102'),
+	(123, 3, 6, 21, 'Mathematics', '2027-01-18', '09:00', '12:00', 'Room 103'),
+	(124, 3, 6, 21, 'Science', '2027-01-20', '09:00', '11:30', 'Room 101'),
+	(125, 3, 6, 21, 'Social Science', '2027-01-22', '09:00', '12:00', 'Room 102'),
+	(126, 3, 6, 22, 'English', '2027-01-14', '09:00', '12:00', 'Room 101'),
+	(127, 3, 6, 22, 'Hindi', '2027-01-16', '09:00', '11:30', 'Room 102'),
+	(128, 3, 6, 22, 'Mathematics', '2027-01-18', '09:00', '12:00', 'Room 103'),
+	(129, 3, 6, 22, 'Science', '2027-01-20', '09:00', '11:30', 'Room 101'),
+	(130, 3, 6, 22, 'Social Science', '2027-01-22', '09:00', '12:00', 'Room 102'),
+	(131, 3, 6, 23, 'English', '2027-01-14', '09:00', '12:00', 'Room 101'),
+	(132, 3, 6, 23, 'Hindi', '2027-01-16', '09:00', '11:30', 'Room 102'),
+	(133, 3, 6, 23, 'Mathematics', '2027-01-18', '09:00', '12:00', 'Room 103'),
+	(134, 3, 6, 23, 'Science', '2027-01-20', '09:00', '11:30', 'Room 101'),
+	(135, 3, 6, 23, 'Social Science', '2027-01-22', '09:00', '12:00', 'Room 102'),
+	(136, 3, 6, 24, 'English', '2027-01-14', '09:00', '12:00', 'Room 101'),
+	(137, 3, 6, 24, 'Hindi', '2027-01-16', '09:00', '11:30', 'Room 102'),
+	(138, 3, 6, 24, 'Mathematics', '2027-01-18', '09:00', '12:00', 'Room 103'),
+	(139, 3, 6, 24, 'Science', '2027-01-20', '09:00', '11:30', 'Room 101'),
+	(140, 3, 6, 24, 'Social Science', '2027-01-22', '09:00', '12:00', 'Room 102'),
+	(141, 3, 6, 25, 'English', '2027-01-14', '09:00', '12:00', 'Room 101'),
+	(142, 3, 6, 25, 'Hindi', '2027-01-16', '09:00', '11:30', 'Room 102'),
+	(143, 3, 6, 25, 'Mathematics', '2027-01-18', '09:00', '12:00', 'Room 103'),
+	(144, 3, 6, 25, 'Science', '2027-01-20', '09:00', '11:30', 'Room 101'),
+	(145, 3, 6, 25, 'Social Science', '2027-01-22', '09:00', '12:00', 'Room 102'),
+	(146, 3, 6, 26, 'English', '2027-01-14', '09:00', '12:00', 'Room 101'),
+	(147, 3, 6, 26, 'Hindi', '2027-01-16', '09:00', '11:30', 'Room 102'),
+	(148, 3, 6, 26, 'Mathematics', '2027-01-18', '09:00', '12:00', 'Room 103'),
+	(149, 3, 6, 26, 'Science', '2027-01-20', '09:00', '11:30', 'Room 101'),
+	(150, 3, 6, 26, 'Social Science', '2027-01-22', '09:00', '12:00', 'Room 102');
+INSERT INTO public.cards_datesheet VALUES
+	(151, 3, 7, 21, 'English', '2027-02-03', '09:00', '12:00', 'Room 101'),
+	(152, 3, 7, 21, 'Hindi', '2027-02-05', '09:00', '11:30', 'Room 102'),
+	(153, 3, 7, 21, 'Mathematics', '2027-02-07', '09:00', '12:00', 'Room 103'),
+	(154, 3, 7, 21, 'Science', '2027-02-09', '09:00', '11:30', 'Room 101'),
+	(155, 3, 7, 21, 'Social Science', '2027-02-11', '09:00', '12:00', 'Room 102'),
+	(156, 3, 7, 22, 'English', '2027-02-03', '09:00', '12:00', 'Room 101'),
+	(157, 3, 7, 22, 'Hindi', '2027-02-05', '09:00', '11:30', 'Room 102'),
+	(158, 3, 7, 22, 'Mathematics', '2027-02-07', '09:00', '12:00', 'Room 103'),
+	(159, 3, 7, 22, 'Science', '2027-02-09', '09:00', '11:30', 'Room 101'),
+	(160, 3, 7, 22, 'Social Science', '2027-02-11', '09:00', '12:00', 'Room 102'),
+	(161, 3, 7, 23, 'English', '2027-02-03', '09:00', '12:00', 'Room 101'),
+	(162, 3, 7, 23, 'Hindi', '2027-02-05', '09:00', '11:30', 'Room 102'),
+	(163, 3, 7, 23, 'Mathematics', '2027-02-07', '09:00', '12:00', 'Room 103'),
+	(164, 3, 7, 23, 'Science', '2027-02-09', '09:00', '11:30', 'Room 101'),
+	(165, 3, 7, 23, 'Social Science', '2027-02-11', '09:00', '12:00', 'Room 102'),
+	(166, 3, 7, 24, 'English', '2027-02-03', '09:00', '12:00', 'Room 101'),
+	(167, 3, 7, 24, 'Hindi', '2027-02-05', '09:00', '11:30', 'Room 102'),
+	(168, 3, 7, 24, 'Mathematics', '2027-02-07', '09:00', '12:00', 'Room 103'),
+	(169, 3, 7, 24, 'Science', '2027-02-09', '09:00', '11:30', 'Room 101'),
+	(170, 3, 7, 24, 'Social Science', '2027-02-11', '09:00', '12:00', 'Room 102'),
+	(171, 3, 7, 25, 'English', '2027-02-03', '09:00', '12:00', 'Room 101'),
+	(172, 3, 7, 25, 'Hindi', '2027-02-05', '09:00', '11:30', 'Room 102'),
+	(173, 3, 7, 25, 'Mathematics', '2027-02-07', '09:00', '12:00', 'Room 103'),
+	(174, 3, 7, 25, 'Science', '2027-02-09', '09:00', '11:30', 'Room 101'),
+	(175, 3, 7, 25, 'Social Science', '2027-02-11', '09:00', '12:00', 'Room 102'),
+	(176, 3, 7, 26, 'English', '2027-02-03', '09:00', '12:00', 'Room 101'),
+	(177, 3, 7, 26, 'Hindi', '2027-02-05', '09:00', '11:30', 'Room 102'),
+	(178, 3, 7, 26, 'Mathematics', '2027-02-07', '09:00', '12:00', 'Room 103'),
+	(179, 3, 7, 26, 'Science', '2027-02-09', '09:00', '11:30', 'Room 101'),
+	(180, 3, 7, 26, 'Social Science', '2027-02-11', '09:00', '12:00', 'Room 102');
+
+
+--
+-- Data for Name: cards_rooms; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.cards_rooms VALUES
+	(1, 1, 'Room 101', 30),
+	(2, 1, 'Room 102', 30),
+	(3, 1, 'Room 103', 24),
+	(4, 1, 'Hall A', 60),
+	(5, 3, 'Room 101', 30),
+	(6, 3, 'Room 102', 30),
+	(7, 3, 'Room 103', 24),
+	(8, 3, 'Hall A', 60);
+
+
+--
+-- Data for Name: cards_seats; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: cards_tickets; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
 -- Data for Name: certificates; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -6123,6 +7959,867 @@ INSERT INTO public.diary VALUES
 	(1, 1, 4, NULL, NULL, 2, 'Class Teacher', 'summary', 'Revised counting.', '2026-12-31', '2026-12-31 01:51:11.339689-08'),
 	(2, 1, 5, NULL, 3, 7, 'Maths Subject Teacher', 'summary', 'Fractions intro', '2026-12-31', '2026-12-31 01:51:14.031553-08'),
 	(3, 1, 4, NULL, 3, 7, 'Maths Subject Teacher', 'summary', 'nope', '2026-12-31', '2026-12-31 01:51:14.046445-08');
+
+
+--
+-- Data for Name: doc_types; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.doc_types VALUES
+	(1, 1, 'student', 'Birth certificate', true, false),
+	(2, 1, 'student', 'Aadhaar copy', true, false),
+	(3, 1, 'student', 'Transfer certificate', true, false),
+	(4, 1, 'student', 'Previous marksheet', false, false),
+	(5, 1, 'student', 'Address proof', true, false),
+	(6, 1, 'student', 'Medical certificate', false, true),
+	(7, 1, 'staff', 'Photo ID', true, false),
+	(8, 1, 'staff', 'Appointment letter', true, false),
+	(9, 1, 'staff', 'Qualification certificates', true, false),
+	(10, 1, 'staff', 'Address proof', false, false),
+	(11, 1, 'staff', 'Medical certificate', false, true),
+	(12, 3, 'student', 'Birth certificate', true, false),
+	(13, 3, 'student', 'Aadhaar copy', true, false),
+	(14, 3, 'student', 'Transfer certificate', true, false),
+	(15, 3, 'student', 'Previous marksheet', false, false),
+	(16, 3, 'student', 'Address proof', true, false),
+	(17, 3, 'student', 'Medical certificate', false, true),
+	(18, 3, 'staff', 'Photo ID', true, false),
+	(19, 3, 'staff', 'Appointment letter', true, false),
+	(20, 3, 'staff', 'Qualification certificates', true, false),
+	(21, 3, 'staff', 'Address proof', false, false),
+	(22, 3, 'staff', 'Medical certificate', false, true);
+
+
+--
+-- Data for Name: docs; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.docs VALUES
+	(2, 1, 2, 'student', 1, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.718948-08'),
+	(3, 1, 3, 'student', 1, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.719181-08'),
+	(4, 1, 5, 'student', 1, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.71941-08'),
+	(5, 1, 6, 'student', 1, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.719567-08'),
+	(6, 1, 1, 'student', 2, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.719804-08'),
+	(7, 1, 2, 'student', 2, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.72-08'),
+	(8, 1, 4, 'student', 2, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.720138-08'),
+	(9, 1, 5, 'student', 2, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.720343-08'),
+	(10, 1, 6, 'student', 2, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.720498-08'),
+	(11, 1, 1, 'student', 3, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.720686-08'),
+	(12, 1, 3, 'student', 3, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.720985-08'),
+	(13, 1, 4, 'student', 3, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.721159-08'),
+	(14, 1, 5, 'student', 3, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.721314-08'),
+	(15, 1, 2, 'student', 4, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.721624-08'),
+	(16, 1, 3, 'student', 4, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.721863-08'),
+	(17, 1, 4, 'student', 4, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.722006-08'),
+	(18, 1, 6, 'student', 4, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.722141-08'),
+	(19, 1, 1, 'student', 6, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.722275-08'),
+	(20, 1, 2, 'student', 6, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.722459-08'),
+	(21, 1, 4, 'student', 6, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.722599-08'),
+	(22, 1, 5, 'student', 6, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.722747-08'),
+	(23, 1, 6, 'student', 6, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.722866-08'),
+	(24, 1, 1, 'student', 7, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.722972-08'),
+	(25, 1, 3, 'student', 7, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.723096-08'),
+	(26, 1, 4, 'student', 7, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.723226-08'),
+	(27, 1, 5, 'student', 7, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.723504-08'),
+	(28, 1, 2, 'student', 8, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.723694-08'),
+	(29, 1, 3, 'student', 8, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.723868-08'),
+	(30, 1, 4, 'student', 8, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.724025-08'),
+	(31, 1, 6, 'student', 8, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.724171-08'),
+	(32, 1, 1, 'student', 9, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.724317-08'),
+	(33, 1, 2, 'student', 9, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.724507-08'),
+	(34, 1, 3, 'student', 9, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.724663-08'),
+	(35, 1, 5, 'student', 9, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.724823-08'),
+	(36, 1, 6, 'student', 9, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.724996-08'),
+	(37, 1, 1, 'student', 11, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.725155-08'),
+	(38, 1, 3, 'student', 11, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.725302-08'),
+	(65, 1, 2, 'student', 18, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.730139-08'),
+	(448, 3, 13, 'student', 125, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.793314-08'),
+	(39, 1, 4, 'student', 11, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.725444-08'),
+	(40, 1, 5, 'student', 11, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.72563-08'),
+	(41, 1, 2, 'student', 12, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.725796-08'),
+	(42, 1, 3, 'student', 12, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.725933-08'),
+	(43, 1, 4, 'student', 12, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.726187-08'),
+	(44, 1, 6, 'student', 12, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.726352-08'),
+	(45, 1, 1, 'student', 13, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.726601-08'),
+	(46, 1, 2, 'student', 13, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.726851-08'),
+	(47, 1, 3, 'student', 13, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.726984-08'),
+	(48, 1, 5, 'student', 13, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.727106-08'),
+	(49, 1, 6, 'student', 13, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.727259-08');
+INSERT INTO public.docs VALUES
+	(50, 1, 1, 'student', 14, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.72741-08'),
+	(51, 1, 2, 'student', 14, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.727681-08'),
+	(281, 1, 2, 'student', 78, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.766743-08'),
+	(487, 3, 13, 'student', 136, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.798559-08'),
+	(52, 1, 4, 'student', 14, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.72782-08'),
+	(53, 1, 5, 'student', 14, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.727956-08'),
+	(54, 1, 6, 'student', 14, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.728078-08'),
+	(55, 1, 2, 'student', 16, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.72824-08'),
+	(56, 1, 3, 'student', 16, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.728368-08'),
+	(57, 1, 4, 'student', 16, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.728487-08'),
+	(58, 1, 6, 'student', 16, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.729197-08'),
+	(59, 1, 1, 'student', 17, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.729358-08'),
+	(60, 1, 2, 'student', 17, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.729522-08'),
+	(61, 1, 3, 'student', 17, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.729645-08'),
+	(62, 1, 5, 'student', 17, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.729768-08'),
+	(63, 1, 6, 'student', 17, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.729886-08'),
+	(64, 1, 1, 'student', 18, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.730004-08'),
+	(66, 1, 4, 'student', 18, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.730262-08'),
+	(67, 1, 5, 'student', 18, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.730402-08'),
+	(68, 1, 6, 'student', 18, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.730529-08'),
+	(69, 1, 1, 'student', 19, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.730665-08'),
+	(70, 1, 3, 'student', 19, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.730785-08'),
+	(71, 1, 4, 'student', 19, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.730893-08'),
+	(72, 1, 5, 'student', 19, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.731015-08'),
+	(73, 1, 1, 'student', 21, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.731554-08'),
+	(74, 1, 2, 'student', 21, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.731706-08'),
+	(75, 1, 3, 'student', 21, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.731824-08'),
+	(76, 1, 5, 'student', 21, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.731936-08'),
+	(77, 1, 6, 'student', 21, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.732046-08'),
+	(78, 1, 1, 'student', 22, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.732183-08'),
+	(79, 1, 2, 'student', 22, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.73232-08'),
+	(80, 1, 4, 'student', 22, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.732432-08'),
+	(81, 1, 5, 'student', 22, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.732553-08'),
+	(82, 1, 6, 'student', 22, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.732665-08'),
+	(83, 1, 1, 'student', 23, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.732775-08'),
+	(84, 1, 3, 'student', 23, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.73289-08'),
+	(85, 1, 4, 'student', 23, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.733007-08'),
+	(86, 1, 5, 'student', 23, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.73311-08'),
+	(87, 1, 2, 'student', 24, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.733236-08'),
+	(88, 1, 3, 'student', 24, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.733344-08'),
+	(89, 1, 4, 'student', 24, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.733932-08'),
+	(90, 1, 6, 'student', 24, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.734044-08'),
+	(91, 1, 1, 'student', 26, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.73416-08'),
+	(92, 1, 2, 'student', 26, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.734301-08'),
+	(93, 1, 4, 'student', 26, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.734411-08'),
+	(94, 1, 5, 'student', 26, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.734521-08'),
+	(95, 1, 6, 'student', 26, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.734628-08'),
+	(96, 1, 1, 'student', 27, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.734741-08'),
+	(97, 1, 3, 'student', 27, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.734844-08'),
+	(98, 1, 4, 'student', 27, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.734946-08');
+INSERT INTO public.docs VALUES
+	(99, 1, 5, 'student', 27, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.73505-08'),
+	(100, 1, 2, 'student', 28, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.735176-08'),
+	(101, 1, 3, 'student', 28, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.735287-08'),
+	(102, 1, 4, 'student', 28, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.735392-08'),
+	(103, 1, 6, 'student', 28, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.735494-08'),
+	(104, 1, 1, 'student', 29, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.736173-08'),
+	(105, 1, 2, 'student', 29, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.736329-08'),
+	(106, 1, 3, 'student', 29, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.73646-08'),
+	(107, 1, 5, 'student', 29, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.736585-08'),
+	(108, 1, 6, 'student', 29, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.736708-08'),
+	(109, 1, 1, 'student', 31, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.736831-08'),
+	(110, 1, 3, 'student', 31, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.736957-08'),
+	(111, 1, 4, 'student', 31, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.73708-08'),
+	(112, 1, 5, 'student', 31, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.737202-08'),
+	(113, 1, 2, 'student', 32, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.737355-08'),
+	(114, 1, 3, 'student', 32, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.73748-08'),
+	(115, 1, 4, 'student', 32, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.737603-08'),
+	(434, 3, 13, 'student', 121, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.791696-08'),
+	(501, 3, 13, 'student', 140, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.800314-08'),
+	(116, 1, 6, 'student', 32, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.737725-08'),
+	(117, 1, 1, 'student', 33, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.737885-08'),
+	(118, 1, 2, 'student', 33, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.738033-08'),
+	(119, 1, 3, 'student', 33, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.738167-08'),
+	(120, 1, 5, 'student', 33, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.738801-08'),
+	(121, 1, 6, 'student', 33, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.738944-08'),
+	(122, 1, 1, 'student', 34, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.739117-08'),
+	(123, 1, 2, 'student', 34, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.739323-08'),
+	(124, 1, 4, 'student', 34, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.739495-08'),
+	(125, 1, 5, 'student', 34, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.739662-08'),
+	(126, 1, 6, 'student', 34, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.739895-08'),
+	(127, 1, 2, 'student', 36, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.740047-08'),
+	(128, 1, 3, 'student', 36, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.740173-08'),
+	(129, 1, 4, 'student', 36, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.740295-08'),
+	(130, 1, 6, 'student', 36, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.740438-08'),
+	(131, 1, 1, 'student', 37, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.740572-08'),
+	(132, 1, 2, 'student', 37, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.740703-08'),
+	(133, 1, 3, 'student', 37, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.740831-08'),
+	(134, 1, 5, 'student', 37, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.740947-08'),
+	(135, 1, 6, 'student', 37, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.742032-08'),
+	(136, 1, 1, 'student', 38, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.742138-08'),
+	(137, 1, 2, 'student', 38, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.742278-08'),
+	(138, 1, 4, 'student', 38, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.742399-08'),
+	(139, 1, 5, 'student', 38, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.742528-08'),
+	(140, 1, 6, 'student', 38, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.742667-08'),
+	(141, 1, 1, 'student', 39, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.742792-08'),
+	(142, 1, 3, 'student', 39, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.742912-08'),
+	(143, 1, 4, 'student', 39, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.743052-08'),
+	(144, 1, 5, 'student', 39, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.743215-08'),
+	(145, 1, 1, 'student', 41, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.743351-08'),
+	(146, 1, 2, 'student', 41, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.743506-08');
+INSERT INTO public.docs VALUES
+	(147, 1, 3, 'student', 41, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.743639-08'),
+	(148, 1, 5, 'student', 41, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.743798-08'),
+	(149, 1, 6, 'student', 41, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.744015-08'),
+	(150, 1, 1, 'student', 42, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.744548-08'),
+	(151, 1, 2, 'student', 42, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.744693-08'),
+	(152, 1, 4, 'student', 42, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.744819-08'),
+	(153, 1, 5, 'student', 42, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.74494-08'),
+	(154, 1, 6, 'student', 42, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.745061-08'),
+	(155, 1, 1, 'student', 43, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.74518-08'),
+	(156, 1, 3, 'student', 43, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.745332-08'),
+	(157, 1, 4, 'student', 43, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.745458-08'),
+	(158, 1, 5, 'student', 43, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.745581-08'),
+	(159, 1, 2, 'student', 44, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.745738-08'),
+	(160, 1, 3, 'student', 44, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.745876-08'),
+	(161, 1, 4, 'student', 44, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.746003-08'),
+	(162, 1, 6, 'student', 44, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.746129-08'),
+	(163, 1, 1, 'student', 46, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.746252-08'),
+	(164, 1, 2, 'student', 46, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.746395-08'),
+	(165, 1, 4, 'student', 46, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.746516-08'),
+	(166, 1, 5, 'student', 46, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.74715-08'),
+	(167, 1, 6, 'student', 46, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.747282-08'),
+	(168, 1, 1, 'student', 47, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.747387-08'),
+	(169, 1, 3, 'student', 47, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.747544-08'),
+	(170, 1, 4, 'student', 47, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.747643-08'),
+	(171, 1, 5, 'student', 47, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.74775-08'),
+	(172, 1, 2, 'student', 48, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.747876-08'),
+	(173, 1, 3, 'student', 48, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.747978-08'),
+	(174, 1, 4, 'student', 48, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.748089-08'),
+	(175, 1, 6, 'student', 48, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.74821-08'),
+	(176, 1, 1, 'student', 49, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.748328-08'),
+	(177, 1, 2, 'student', 49, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.748494-08'),
+	(178, 1, 3, 'student', 49, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.748616-08'),
+	(179, 1, 5, 'student', 49, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.74875-08'),
+	(180, 1, 6, 'student', 49, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.748882-08'),
+	(181, 1, 1, 'student', 51, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.74953-08'),
+	(182, 1, 3, 'student', 51, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.749667-08'),
+	(183, 1, 4, 'student', 51, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.749801-08'),
+	(184, 1, 5, 'student', 51, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.749934-08'),
+	(185, 1, 2, 'student', 52, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.750085-08'),
+	(186, 1, 3, 'student', 52, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.750219-08'),
+	(187, 1, 4, 'student', 52, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.750351-08'),
+	(188, 1, 6, 'student', 52, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.750483-08'),
+	(189, 1, 1, 'student', 53, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.7506-08'),
+	(190, 1, 2, 'student', 53, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.750766-08'),
+	(191, 1, 3, 'student', 53, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.750917-08'),
+	(192, 1, 5, 'student', 53, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.751062-08'),
+	(193, 1, 6, 'student', 53, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.751204-08'),
+	(194, 1, 1, 'student', 54, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.751338-08'),
+	(195, 1, 2, 'student', 54, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.751493-08'),
+	(196, 1, 4, 'student', 54, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.751629-08');
+INSERT INTO public.docs VALUES
+	(197, 1, 5, 'student', 54, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.7535-08'),
+	(198, 1, 6, 'student', 54, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.753639-08'),
+	(199, 1, 2, 'student', 56, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.753793-08'),
+	(200, 1, 3, 'student', 56, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.753934-08'),
+	(201, 1, 4, 'student', 56, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.754093-08'),
+	(202, 1, 6, 'student', 56, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.754202-08'),
+	(203, 1, 1, 'student', 57, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.754308-08'),
+	(204, 1, 2, 'student', 57, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.75443-08'),
+	(205, 1, 3, 'student', 57, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.754559-08'),
+	(206, 1, 5, 'student', 57, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.754699-08'),
+	(207, 1, 6, 'student', 57, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.754815-08'),
+	(208, 1, 1, 'student', 58, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.754944-08'),
+	(209, 1, 2, 'student', 58, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.755096-08'),
+	(210, 1, 4, 'student', 58, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.755222-08'),
+	(211, 1, 5, 'student', 58, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.755345-08'),
+	(212, 1, 6, 'student', 58, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.755896-08'),
+	(213, 1, 1, 'student', 59, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.756019-08'),
+	(214, 1, 3, 'student', 59, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.756128-08'),
+	(215, 1, 4, 'student', 59, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.756236-08'),
+	(216, 1, 5, 'student', 59, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.756341-08'),
+	(217, 1, 1, 'student', 61, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.75648-08'),
+	(218, 1, 2, 'student', 61, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.756636-08'),
+	(219, 1, 3, 'student', 61, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.75678-08'),
+	(220, 1, 5, 'student', 61, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.75692-08'),
+	(221, 1, 6, 'student', 61, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.757053-08'),
+	(222, 1, 1, 'student', 62, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.757213-08'),
+	(223, 1, 2, 'student', 62, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.757374-08'),
+	(224, 1, 4, 'student', 62, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.757513-08'),
+	(225, 1, 5, 'student', 62, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.757649-08'),
+	(226, 1, 6, 'student', 62, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.757793-08'),
+	(227, 1, 1, 'student', 63, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.75794-08'),
+	(228, 1, 3, 'student', 63, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.758484-08'),
+	(229, 1, 4, 'student', 63, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.758607-08'),
+	(230, 1, 5, 'student', 63, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.758745-08'),
+	(231, 1, 2, 'student', 64, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.758897-08'),
+	(232, 1, 3, 'student', 64, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.759027-08'),
+	(233, 1, 4, 'student', 64, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.759149-08'),
+	(234, 1, 6, 'student', 64, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.759266-08'),
+	(235, 1, 1, 'student', 66, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.759381-08'),
+	(236, 1, 2, 'student', 66, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.759523-08'),
+	(237, 1, 4, 'student', 66, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.759661-08'),
+	(238, 1, 5, 'student', 66, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.759809-08'),
+	(239, 1, 6, 'student', 66, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.759941-08'),
+	(240, 1, 1, 'student', 67, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.760075-08'),
+	(241, 1, 3, 'student', 67, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.760196-08'),
+	(242, 1, 4, 'student', 67, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.760322-08'),
+	(243, 1, 5, 'student', 67, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.760697-08'),
+	(244, 1, 2, 'student', 68, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.760855-08'),
+	(245, 1, 3, 'student', 68, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.760978-08'),
+	(246, 1, 4, 'student', 68, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.76111-08');
+INSERT INTO public.docs VALUES
+	(247, 1, 6, 'student', 68, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.761237-08'),
+	(248, 1, 1, 'student', 69, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.761364-08'),
+	(249, 1, 2, 'student', 69, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.761503-08'),
+	(250, 1, 3, 'student', 69, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.761628-08'),
+	(251, 1, 5, 'student', 69, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.761753-08'),
+	(252, 1, 6, 'student', 69, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.761883-08'),
+	(253, 1, 1, 'student', 71, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.762006-08'),
+	(254, 1, 3, 'student', 71, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.762128-08'),
+	(255, 1, 4, 'student', 71, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.762252-08'),
+	(256, 1, 5, 'student', 71, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.762412-08'),
+	(257, 1, 2, 'student', 72, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.762573-08'),
+	(258, 1, 3, 'student', 72, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.762938-08'),
+	(259, 1, 4, 'student', 72, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.763064-08'),
+	(260, 1, 6, 'student', 72, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.763201-08'),
+	(261, 1, 1, 'student', 73, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.763334-08'),
+	(262, 1, 2, 'student', 73, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.763494-08'),
+	(263, 1, 3, 'student', 73, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.763635-08'),
+	(264, 1, 5, 'student', 73, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.763777-08'),
+	(265, 1, 6, 'student', 73, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.763914-08'),
+	(266, 1, 1, 'student', 74, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.764052-08'),
+	(267, 1, 2, 'student', 74, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.764203-08'),
+	(268, 1, 4, 'student', 74, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.764337-08'),
+	(269, 1, 5, 'student', 74, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.764481-08'),
+	(270, 1, 6, 'student', 74, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.764615-08'),
+	(271, 1, 2, 'student', 76, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.764787-08'),
+	(272, 1, 3, 'student', 76, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.764937-08'),
+	(273, 1, 4, 'student', 76, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.765074-08'),
+	(274, 1, 6, 'student', 76, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.765672-08'),
+	(275, 1, 1, 'student', 77, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.765859-08'),
+	(276, 1, 2, 'student', 77, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.766026-08'),
+	(277, 1, 3, 'student', 77, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.766167-08'),
+	(278, 1, 5, 'student', 77, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.766314-08'),
+	(279, 1, 6, 'student', 77, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.766456-08'),
+	(280, 1, 1, 'student', 78, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.766592-08'),
+	(282, 1, 4, 'student', 78, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.76689-08'),
+	(283, 1, 5, 'student', 78, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.76702-08'),
+	(284, 1, 6, 'student', 78, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.767139-08'),
+	(285, 1, 1, 'student', 79, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.767257-08'),
+	(286, 1, 3, 'student', 79, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.767368-08'),
+	(287, 1, 4, 'student', 79, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.767477-08'),
+	(288, 1, 5, 'student', 79, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.767587-08'),
+	(289, 1, 1, 'student', 81, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.768092-08'),
+	(290, 1, 2, 'student', 81, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.768235-08'),
+	(291, 1, 3, 'student', 81, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.768361-08'),
+	(292, 1, 5, 'student', 81, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.768481-08'),
+	(293, 1, 6, 'student', 81, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.768719-08'),
+	(294, 1, 1, 'student', 82, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.768834-08'),
+	(295, 1, 2, 'student', 82, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.768986-08'),
+	(296, 1, 4, 'student', 82, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.769122-08'),
+	(297, 1, 5, 'student', 82, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.769248-08');
+INSERT INTO public.docs VALUES
+	(298, 1, 6, 'student', 82, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.769367-08'),
+	(299, 1, 1, 'student', 83, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.769481-08'),
+	(300, 1, 3, 'student', 83, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.769592-08'),
+	(301, 1, 4, 'student', 83, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.769707-08'),
+	(302, 1, 5, 'student', 83, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.769832-08'),
+	(303, 1, 2, 'student', 84, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.770347-08'),
+	(304, 1, 3, 'student', 84, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.77047-08'),
+	(305, 1, 4, 'student', 84, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.770587-08'),
+	(306, 1, 6, 'student', 84, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.770702-08'),
+	(307, 1, 1, 'student', 86, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.770818-08'),
+	(308, 1, 2, 'student', 86, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.770957-08'),
+	(309, 1, 4, 'student', 86, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.771068-08'),
+	(310, 1, 5, 'student', 86, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.771181-08'),
+	(311, 1, 6, 'student', 86, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.771313-08'),
+	(312, 1, 1, 'student', 87, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.771427-08'),
+	(313, 1, 3, 'student', 87, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.771532-08'),
+	(314, 1, 4, 'student', 87, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.771631-08'),
+	(315, 1, 5, 'student', 87, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.771731-08'),
+	(316, 1, 2, 'student', 88, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.771875-08'),
+	(317, 1, 3, 'student', 88, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.771983-08'),
+	(318, 1, 4, 'student', 88, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.772085-08'),
+	(319, 1, 6, 'student', 88, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.772823-08'),
+	(320, 1, 1, 'student', 89, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.772931-08'),
+	(321, 1, 2, 'student', 89, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.773081-08'),
+	(322, 1, 3, 'student', 89, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.773187-08'),
+	(323, 1, 5, 'student', 89, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.773343-08'),
+	(324, 1, 6, 'student', 89, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.773446-08'),
+	(325, 1, 1, 'student', 148, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.773554-08'),
+	(326, 1, 3, 'student', 148, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.773656-08'),
+	(327, 1, 4, 'student', 148, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.773761-08'),
+	(328, 1, 5, 'student', 148, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.773876-08'),
+	(329, 1, 2, 'student', 149, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.774034-08'),
+	(330, 1, 3, 'student', 149, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.774159-08'),
+	(331, 1, 4, 'student', 149, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.77427-08'),
+	(332, 1, 6, 'student', 149, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.774399-08'),
+	(333, 1, 1, 'student', 150, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.77506-08'),
+	(334, 1, 2, 'student', 150, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.775209-08'),
+	(335, 1, 3, 'student', 150, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.775317-08'),
+	(336, 1, 5, 'student', 150, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.775419-08'),
+	(337, 1, 6, 'student', 150, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.775523-08'),
+	(338, 1, 7, 'staff', 1, 'photo-id.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.776087-08'),
+	(339, 1, 8, 'staff', 1, 'appointment-letter.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.776206-08'),
+	(340, 1, 9, 'staff', 1, 'qualification-certificates.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.776314-08'),
+	(341, 1, 11, 'staff', 1, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.77643-08'),
+	(342, 1, 7, 'staff', 2, 'photo-id.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.776555-08'),
+	(343, 1, 8, 'staff', 2, 'appointment-letter.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.776685-08'),
+	(344, 1, 10, 'staff', 2, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.776812-08'),
+	(345, 1, 11, 'staff', 2, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.776934-08'),
+	(346, 1, 7, 'staff', 3, 'photo-id.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.777109-08'),
+	(347, 1, 9, 'staff', 3, 'qualification-certificates.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.777235-08');
+INSERT INTO public.docs VALUES
+	(348, 1, 10, 'staff', 3, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.777358-08'),
+	(349, 1, 11, 'staff', 3, 'medical-certificate.pdf', 'application/pdf', 589, '2027-02-14', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.777839-08'),
+	(350, 1, 8, 'staff', 4, 'appointment-letter.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.777957-08'),
+	(351, 1, 9, 'staff', 4, 'qualification-certificates.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.778086-08'),
+	(352, 1, 10, 'staff', 4, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.778189-08'),
+	(353, 1, 7, 'staff', 6, 'photo-id.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.778315-08'),
+	(354, 1, 8, 'staff', 6, 'appointment-letter.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.778439-08'),
+	(355, 1, 10, 'staff', 6, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.77857-08'),
+	(356, 1, 11, 'staff', 6, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.778684-08'),
+	(357, 1, 7, 'staff', 7, 'photo-id.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.778816-08'),
+	(358, 1, 9, 'staff', 7, 'qualification-certificates.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.778922-08'),
+	(359, 1, 10, 'staff', 7, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.779069-08'),
+	(360, 1, 11, 'staff', 7, 'medical-certificate.pdf', 'application/pdf', 589, '2027-02-14', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.779182-08'),
+	(361, 1, 8, 'staff', 8, 'appointment-letter.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.779299-08'),
+	(362, 1, 9, 'staff', 8, 'qualification-certificates.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.779429-08'),
+	(363, 1, 10, 'staff', 8, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.779538-08'),
+	(364, 1, 7, 'staff', 9, 'photo-id.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.779688-08'),
+	(365, 1, 8, 'staff', 9, 'appointment-letter.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.780305-08'),
+	(366, 1, 9, 'staff', 9, 'qualification-certificates.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.780425-08'),
+	(367, 1, 11, 'staff', 9, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.78054-08'),
+	(368, 1, 7, 'staff', 11, 'photo-id.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.78069-08'),
+	(369, 1, 9, 'staff', 11, 'qualification-certificates.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.780822-08'),
+	(370, 1, 10, 'staff', 11, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.780937-08'),
+	(371, 1, 11, 'staff', 11, 'medical-certificate.pdf', 'application/pdf', 589, '2027-02-14', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.781051-08'),
+	(372, 1, 8, 'staff', 12, 'appointment-letter.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.781176-08'),
+	(373, 1, 9, 'staff', 12, 'qualification-certificates.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.781302-08'),
+	(374, 1, 10, 'staff', 12, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.781423-08'),
+	(375, 3, 12, 'student', 105, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.783263-08'),
+	(376, 3, 13, 'student', 105, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.783544-08'),
+	(377, 3, 14, 'student', 105, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.783653-08'),
+	(378, 3, 16, 'student', 105, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.783766-08'),
+	(379, 3, 17, 'student', 105, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.783896-08'),
+	(380, 3, 12, 'student', 106, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.784077-08'),
+	(381, 3, 13, 'student', 106, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.784237-08'),
+	(382, 3, 15, 'student', 106, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.784362-08'),
+	(383, 3, 16, 'student', 106, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.784478-08'),
+	(384, 3, 17, 'student', 106, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.78459-08'),
+	(385, 3, 12, 'student', 107, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.784722-08'),
+	(386, 3, 14, 'student', 107, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.784839-08'),
+	(387, 3, 15, 'student', 107, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.784986-08'),
+	(388, 3, 16, 'student', 107, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.785125-08'),
+	(389, 3, 13, 'student', 108, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.785274-08'),
+	(390, 3, 14, 'student', 108, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.785422-08'),
+	(391, 3, 15, 'student', 108, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.785568-08'),
+	(392, 3, 17, 'student', 108, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.785802-08'),
+	(393, 3, 12, 'student', 110, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.785939-08'),
+	(394, 3, 13, 'student', 110, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.78609-08'),
+	(395, 3, 15, 'student', 110, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.786232-08'),
+	(396, 3, 16, 'student', 110, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.786364-08'),
+	(397, 3, 17, 'student', 110, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.786543-08');
+INSERT INTO public.docs VALUES
+	(398, 3, 12, 'student', 111, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.786715-08'),
+	(399, 3, 14, 'student', 111, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.786857-08'),
+	(400, 3, 15, 'student', 111, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.786992-08'),
+	(401, 3, 16, 'student', 111, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.787124-08'),
+	(402, 3, 13, 'student', 112, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.787278-08'),
+	(403, 3, 14, 'student', 112, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.787411-08'),
+	(404, 3, 15, 'student', 112, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.787548-08'),
+	(405, 3, 17, 'student', 112, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.787707-08'),
+	(406, 3, 12, 'student', 113, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.78786-08'),
+	(407, 3, 13, 'student', 113, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.788089-08'),
+	(408, 3, 14, 'student', 113, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.788214-08'),
+	(409, 3, 16, 'student', 113, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.788403-08'),
+	(410, 3, 17, 'student', 113, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.788558-08'),
+	(411, 3, 12, 'student', 115, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.788692-08'),
+	(412, 3, 14, 'student', 115, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.788814-08'),
+	(413, 3, 15, 'student', 115, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.788937-08'),
+	(414, 3, 16, 'student', 115, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.789055-08'),
+	(415, 3, 13, 'student', 116, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.7892-08'),
+	(416, 3, 14, 'student', 116, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.789313-08'),
+	(417, 3, 15, 'student', 116, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.789438-08'),
+	(418, 3, 17, 'student', 116, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.789549-08'),
+	(419, 3, 12, 'student', 117, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.789682-08'),
+	(420, 3, 13, 'student', 117, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.789814-08'),
+	(447, 3, 12, 'student', 125, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.793187-08'),
+	(421, 3, 14, 'student', 117, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.789966-08'),
+	(422, 3, 16, 'student', 117, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.790248-08'),
+	(423, 3, 17, 'student', 117, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.79036-08'),
+	(424, 3, 12, 'student', 118, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.790477-08'),
+	(425, 3, 13, 'student', 118, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.790604-08'),
+	(426, 3, 15, 'student', 118, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.790727-08'),
+	(427, 3, 16, 'student', 118, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.790839-08'),
+	(428, 3, 17, 'student', 118, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.790941-08'),
+	(429, 3, 13, 'student', 120, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.791072-08'),
+	(430, 3, 14, 'student', 120, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.791178-08'),
+	(431, 3, 15, 'student', 120, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.791315-08'),
+	(432, 3, 17, 'student', 120, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.79144-08'),
+	(433, 3, 12, 'student', 121, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.791558-08'),
+	(435, 3, 14, 'student', 121, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.791809-08'),
+	(436, 3, 16, 'student', 121, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.791941-08'),
+	(437, 3, 17, 'student', 121, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.792129-08'),
+	(438, 3, 12, 'student', 122, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.792227-08'),
+	(439, 3, 13, 'student', 122, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.792351-08'),
+	(440, 3, 15, 'student', 122, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.792453-08'),
+	(441, 3, 16, 'student', 122, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.792558-08'),
+	(442, 3, 17, 'student', 122, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.792657-08'),
+	(443, 3, 12, 'student', 123, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.79276-08'),
+	(444, 3, 14, 'student', 123, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.792865-08'),
+	(445, 3, 15, 'student', 123, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.792966-08'),
+	(446, 3, 16, 'student', 123, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.79308-08'),
+	(449, 3, 14, 'student', 125, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.793418-08');
+INSERT INTO public.docs VALUES
+	(450, 3, 16, 'student', 125, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.793525-08'),
+	(451, 3, 17, 'student', 125, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.79366-08'),
+	(452, 3, 12, 'student', 126, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.793867-08'),
+	(453, 3, 13, 'student', 126, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.794022-08'),
+	(454, 3, 15, 'student', 126, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.794154-08'),
+	(455, 3, 16, 'student', 126, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.794272-08'),
+	(456, 3, 17, 'student', 126, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.794389-08'),
+	(457, 3, 12, 'student', 127, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.794507-08'),
+	(458, 3, 14, 'student', 127, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.794615-08'),
+	(459, 3, 15, 'student', 127, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.794724-08'),
+	(460, 3, 16, 'student', 127, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.794836-08'),
+	(461, 3, 13, 'student', 128, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.794975-08'),
+	(462, 3, 14, 'student', 128, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.795093-08'),
+	(463, 3, 15, 'student', 128, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.795259-08'),
+	(464, 3, 17, 'student', 128, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.795439-08'),
+	(465, 3, 12, 'student', 130, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.795576-08'),
+	(466, 3, 13, 'student', 130, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.795733-08'),
+	(467, 3, 15, 'student', 130, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.795864-08'),
+	(468, 3, 16, 'student', 130, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.796124-08'),
+	(469, 3, 17, 'student', 130, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.796239-08'),
+	(470, 3, 12, 'student', 131, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.796372-08'),
+	(471, 3, 14, 'student', 131, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.796491-08'),
+	(472, 3, 15, 'student', 131, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.796607-08'),
+	(473, 3, 16, 'student', 131, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.796721-08'),
+	(474, 3, 13, 'student', 132, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.796852-08'),
+	(475, 3, 14, 'student', 132, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.796964-08'),
+	(476, 3, 15, 'student', 132, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.797097-08'),
+	(477, 3, 17, 'student', 132, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.797238-08'),
+	(478, 3, 12, 'student', 133, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.797376-08'),
+	(479, 3, 13, 'student', 133, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.797516-08'),
+	(480, 3, 14, 'student', 133, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.797633-08'),
+	(481, 3, 16, 'student', 133, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.797749-08'),
+	(482, 3, 17, 'student', 133, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.797863-08'),
+	(483, 3, 12, 'student', 135, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.798094-08'),
+	(484, 3, 14, 'student', 135, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.798207-08'),
+	(485, 3, 15, 'student', 135, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.798319-08'),
+	(486, 3, 16, 'student', 135, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.79843-08'),
+	(488, 3, 14, 'student', 136, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.798673-08'),
+	(489, 3, 15, 'student', 136, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.798802-08'),
+	(490, 3, 17, 'student', 136, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.798927-08'),
+	(491, 3, 12, 'student', 137, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.799041-08'),
+	(492, 3, 13, 'student', 137, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.799167-08'),
+	(493, 3, 14, 'student', 137, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.799269-08'),
+	(494, 3, 16, 'student', 137, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.799373-08'),
+	(495, 3, 17, 'student', 137, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.799482-08'),
+	(496, 3, 12, 'student', 138, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.799585-08'),
+	(497, 3, 13, 'student', 138, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.799708-08'),
+	(498, 3, 15, 'student', 138, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.799828-08'),
+	(499, 3, 16, 'student', 138, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.800071-08'),
+	(500, 3, 17, 'student', 138, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.800186-08');
+INSERT INTO public.docs VALUES
+	(502, 3, 14, 'student', 140, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.800424-08'),
+	(503, 3, 15, 'student', 140, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.800531-08'),
+	(504, 3, 17, 'student', 140, 'medical-certificate.pdf', 'application/pdf', 589, '2027-07-19', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.800659-08'),
+	(505, 3, 12, 'student', 151, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.80077-08'),
+	(506, 3, 13, 'student', 151, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.800908-08'),
+	(507, 3, 14, 'student', 151, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.801024-08'),
+	(508, 3, 16, 'student', 151, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.801139-08'),
+	(509, 3, 17, 'student', 151, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.801251-08'),
+	(510, 3, 12, 'student', 152, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.801363-08'),
+	(511, 3, 13, 'student', 152, 'aadhaar-copy.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.801491-08'),
+	(512, 3, 15, 'student', 152, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.801597-08'),
+	(513, 3, 16, 'student', 152, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.801702-08'),
+	(514, 3, 17, 'student', 152, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.801935-08'),
+	(515, 3, 12, 'student', 153, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.802042-08'),
+	(516, 3, 14, 'student', 153, 'transfer-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.802168-08'),
+	(517, 3, 15, 'student', 153, 'previous-marksheet.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.802284-08'),
+	(518, 3, 16, 'student', 153, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.802392-08'),
+	(519, 3, 18, 'staff', 13, 'photo-id.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.802663-08'),
+	(520, 3, 19, 'staff', 13, 'appointment-letter.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.802779-08'),
+	(521, 3, 20, 'staff', 13, 'qualification-certificates.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.802899-08'),
+	(522, 3, 22, 'staff', 13, 'medical-certificate.pdf', 'application/pdf', 589, '2026-12-21', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.803011-08'),
+	(523, 3, 18, 'staff', 14, 'photo-id.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.803137-08'),
+	(524, 3, 19, 'staff', 14, 'appointment-letter.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.803248-08'),
+	(525, 3, 21, 'staff', 14, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.803364-08'),
+	(526, 3, 22, 'staff', 14, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.803472-08'),
+	(527, 3, 18, 'staff', 15, 'photo-id.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.803621-08'),
+	(528, 3, 20, 'staff', 15, 'qualification-certificates.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.803739-08'),
+	(529, 3, 21, 'staff', 15, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.803872-08'),
+	(530, 3, 22, 'staff', 15, 'medical-certificate.pdf', 'application/pdf', 589, '2027-02-14', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.804094-08'),
+	(531, 3, 19, 'staff', 16, 'appointment-letter.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.804215-08'),
+	(532, 3, 20, 'staff', 16, 'qualification-certificates.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.804334-08'),
+	(533, 3, 21, 'staff', 16, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.804566-08'),
+	(534, 3, 18, 'staff', 18, 'photo-id.png', 'image/png', 74, NULL, '\x89504e470d0a1a0a0000000d49484452000000080000000808020000004b6d29dc0000001149444154789c633871e70356c430b424006e88a501ebea6a740000000049454e44ae426082', '2026-12-31 13:11:26.804754-08'),
+	(535, 3, 19, 'staff', 18, 'appointment-letter.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.804931-08'),
+	(536, 3, 21, 'staff', 18, 'address-proof.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.805081-08'),
+	(537, 3, 22, 'staff', 18, 'medical-certificate.pdf', 'application/pdf', 589, '2027-01-20', '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:26.805195-08'),
+	(1, 1, 1, 'student', 1, 'birth-certificate.pdf', 'application/pdf', 589, NULL, '\x255044462d312e340a312030206f626a0a3c3c202f54797065202f436174616c6f67202f5061676573203220302052203e3e0a656e646f626a0a322030206f626a0a3c3c202f54797065202f5061676573202f4b696473205b33203020525d202f436f756e742031203e3e0a656e646f626a0a332030206f626a0a3c3c202f54797065202f50616765202f506172656e74203220302052202f4d65646961426f78205b30203020333030203132305d202f436f6e74656e7473203420302052202f5265736f7572636573203c3c202f466f6e74203c3c202f4631203520302052203e3e203e3e203e3e0a656e646f626a0a342030206f626a0a3c3c202f4c656e677468203435203e3e0a73747265616d0a4254202f4631203134205466203230203630205464202853616d706c6520646f63756d656e742920546a2045540a656e6473747265616d0a656e646f626a0a352030206f626a0a3c3c202f54797065202f466f6e74202f53756274797065202f5479706531202f42617365466f6e74202f48656c766574696361203e3e0a656e646f626a0a787265660a3020360a303030303030303030302036353533352066200a30303030303030303039203030303030206e200a30303030303030303538203030303030206e200a30303030303030313135203030303030206e200a30303030303030323431203030303030206e200a30303030303030333336203030303030206e200a747261696c65720a3c3c202f53697a652036202f526f6f74203120302052203e3e0a7374617274787265660a3430360a2525454f460a', '2026-12-31 13:11:44.163998-08');
+
+
+--
+-- Data for Name: draft_timetable; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.draft_timetable VALUES
+	(3, 25, 0, 0, 'Science', 14),
+	(3, 25, 0, 1, 'Science', 14),
+	(3, 25, 2, 5, 'Science', 14),
+	(3, 25, 2, 6, 'Science', 14),
+	(3, 22, 4, 0, 'Science', 14),
+	(3, 22, 4, 1, 'Science', 14),
+	(3, 21, 5, 5, 'Science', 14),
+	(3, 21, 5, 6, 'Science', 14),
+	(3, 23, 1, 0, 'Science', 14),
+	(3, 23, 1, 1, 'Science', 14),
+	(3, 24, 3, 5, 'Science', 14),
+	(3, 24, 3, 6, 'Science', 14),
+	(3, 26, 5, 0, 'Science', 14),
+	(3, 26, 5, 1, 'Science', 14),
+	(3, 23, 2, 0, 'Science', 14),
+	(3, 23, 2, 1, 'Science', 14),
+	(3, 26, 3, 0, 'Science', 14),
+	(3, 26, 3, 1, 'Science', 14),
+	(3, 24, 1, 4, 'Science', 14),
+	(3, 24, 1, 5, 'Science', 14),
+	(3, 21, 0, 5, 'Science', 14),
+	(3, 21, 0, 6, 'Science', 14),
+	(3, 22, 3, 6, 'English', 15),
+	(3, 26, 4, 2, 'English', 15),
+	(3, 25, 1, 4, 'English', 15),
+	(3, 25, 5, 1, 'English', 15),
+	(3, 24, 4, 4, 'Science', 14),
+	(3, 25, 4, 0, 'English', 15),
+	(3, 24, 2, 6, 'English', 15),
+	(3, 23, 0, 6, 'English', 15),
+	(3, 24, 0, 4, 'English', 15),
+	(3, 22, 2, 4, 'English', 15),
+	(3, 23, 3, 1, 'English', 15),
+	(3, 23, 4, 2, 'Science', 14),
+	(3, 21, 1, 0, 'English', 15),
+	(3, 21, 4, 1, 'English', 15),
+	(3, 22, 5, 5, 'English', 15),
+	(3, 25, 3, 5, 'English', 15),
+	(3, 26, 2, 5, 'English', 15),
+	(3, 24, 5, 2, 'English', 15),
+	(3, 23, 5, 4, 'English', 15),
+	(3, 24, 1, 6, 'English', 15),
+	(3, 23, 4, 4, 'English', 15),
+	(3, 23, 2, 2, 'English', 15),
+	(3, 21, 3, 2, 'Science', 14),
+	(3, 26, 0, 0, 'English', 15),
+	(3, 24, 4, 6, 'English', 15),
+	(3, 26, 1, 5, 'English', 15),
+	(3, 22, 0, 2, 'English', 15),
+	(3, 21, 2, 1, 'English', 15);
+INSERT INTO public.draft_timetable VALUES
+	(3, 26, 3, 4, 'English', 15),
+	(3, 26, 1, 6, 'Science', 14),
+	(3, 21, 3, 0, 'English', 15),
+	(3, 21, 5, 0, 'English', 15),
+	(3, 26, 4, 5, 'Hindi', 16),
+	(3, 25, 5, 4, 'Hindi', 16),
+	(3, 22, 1, 0, 'Hindi', 16),
+	(3, 22, 2, 1, 'Hindi', 16),
+	(3, 23, 3, 0, 'Hindi', 16),
+	(3, 25, 3, 2, 'Hindi', 16),
+	(3, 25, 4, 1, 'Hindi', 16),
+	(3, 23, 0, 2, 'Hindi', 16),
+	(3, 23, 5, 1, 'Hindi', 16),
+	(3, 24, 2, 2, 'Hindi', 16),
+	(3, 26, 0, 4, 'Hindi', 16),
+	(3, 25, 1, 1, 'Hindi', 16),
+	(3, 22, 3, 1, 'Hindi', 16),
+	(3, 23, 4, 6, 'Hindi', 16),
+	(3, 21, 1, 5, 'Hindi', 16),
+	(3, 24, 0, 0, 'Hindi', 16),
+	(3, 21, 2, 0, 'Hindi', 16),
+	(3, 26, 2, 6, 'Hindi', 16),
+	(3, 26, 5, 6, 'Hindi', 16),
+	(3, 21, 4, 4, 'Hindi', 16),
+	(3, 24, 5, 5, 'Hindi', 16),
+	(3, 22, 0, 5, 'Hindi', 16),
+	(3, 25, 2, 4, 'Maths', 13),
+	(3, 26, 0, 6, 'Maths', 13),
+	(3, 26, 4, 4, 'Maths', 13),
+	(3, 23, 3, 2, 'Maths', 13),
+	(3, 24, 5, 0, 'Maths', 13),
+	(3, 25, 3, 6, 'Maths', 17),
+	(3, 23, 1, 5, 'Maths', 13),
+	(3, 21, 4, 2, 'Maths', 17),
+	(3, 25, 0, 2, 'Maths', 17),
+	(3, 21, 2, 6, 'Maths', 17),
+	(3, 22, 1, 4, 'Maths', 17),
+	(3, 25, 5, 0, 'Maths', 17),
+	(3, 21, 3, 1, 'Maths', 13),
+	(3, 22, 5, 6, 'Maths', 13),
+	(3, 23, 5, 2, 'Maths', 17),
+	(3, 26, 2, 2, 'Maths', 17),
+	(3, 21, 1, 2, 'Maths', 17),
+	(3, 26, 1, 2, 'Maths', 13),
+	(3, 22, 2, 5, 'Maths', 13),
+	(3, 26, 3, 5, 'Maths', 17),
+	(3, 21, 0, 4, 'Maths', 13),
+	(3, 25, 4, 6, 'Maths', 13),
+	(3, 25, 1, 5, 'Maths', 17),
+	(3, 23, 0, 0, 'Maths', 17);
+INSERT INTO public.draft_timetable VALUES
+	(3, 22, 4, 5, 'Maths', 17),
+	(3, 24, 0, 1, 'Maths', 17),
+	(3, 24, 2, 0, 'Maths', 17),
+	(3, 24, 3, 2, 'Maths', 17),
+	(3, 24, 4, 0, 'Maths', 13),
+	(3, 24, 1, 1, 'Maths', 17),
+	(3, 22, 3, 5, 'Maths', 13),
+	(3, 23, 4, 0, 'Maths', 17),
+	(3, 21, 5, 1, 'Maths', 13),
+	(3, 22, 0, 1, 'Maths', 13),
+	(1, 5, 5, 4, 'Computer', 5),
+	(1, 5, 5, 5, 'Computer', 5),
+	(1, 8, 4, 1, 'Computer', 5),
+	(1, 8, 4, 2, 'Computer', 5),
+	(1, 1, 0, 0, 'Computer', 10),
+	(1, 1, 0, 1, 'Computer', 10),
+	(1, 3, 0, 0, 'Computer', 5),
+	(1, 3, 0, 1, 'Computer', 5),
+	(1, 6, 4, 1, 'Computer', 10),
+	(1, 6, 4, 2, 'Computer', 10),
+	(1, 9, 3, 5, 'Computer', 5),
+	(1, 9, 3, 6, 'Computer', 5),
+	(1, 7, 1, 1, 'Computer', 10),
+	(1, 7, 1, 2, 'Computer', 10),
+	(1, 4, 5, 0, 'Computer', 10),
+	(1, 4, 5, 1, 'Computer', 10),
+	(1, 2, 1, 4, 'Computer', 5),
+	(1, 2, 1, 5, 'Computer', 5),
+	(1, 7, 0, 5, 'Hindi', 11),
+	(1, 5, 1, 2, 'Hindi', 11),
+	(1, 8, 5, 6, 'Hindi', 11),
+	(1, 8, 2, 0, 'English', 11),
+	(1, 8, 3, 1, 'English', 11),
+	(1, 5, 4, 2, 'English', 11),
+	(1, 7, 3, 6, 'English', 11),
+	(1, 5, 0, 4, 'English', 11),
+	(1, 5, 2, 2, 'English', 11),
+	(1, 4, 1, 1, 'English', 11),
+	(1, 4, 4, 1, 'Hindi', 11),
+	(1, 8, 1, 5, 'Hindi', 11),
+	(1, 7, 5, 2, 'English', 11),
+	(1, 4, 3, 0, 'English', 11),
+	(1, 7, 4, 6, 'Hindi', 11),
+	(1, 7, 2, 4, 'Hindi', 11),
+	(1, 8, 0, 2, 'English', 11),
+	(1, 5, 3, 2, 'English', 11),
+	(1, 4, 2, 1, 'Hindi', 11),
+	(1, 5, 4, 5, 'Hindi', 11),
+	(1, 4, 0, 6, 'English', 11),
+	(1, 4, 5, 4, 'English', 11);
+INSERT INTO public.draft_timetable VALUES
+	(1, 7, 4, 0, 'English', 11),
+	(1, 8, 5, 0, 'English', 11),
+	(1, 7, 1, 6, 'English', 11),
+	(1, 4, 1, 4, 'Hindi', 11),
+	(1, 6, 2, 1, 'Maths', 10),
+	(1, 7, 3, 0, 'Maths', 10),
+	(1, 6, 3, 4, 'Maths', 10),
+	(1, 4, 2, 0, 'Maths', 10),
+	(1, 7, 5, 4, 'Maths', 10),
+	(1, 4, 0, 4, 'Maths', 10),
+	(1, 6, 1, 6, 'Maths', 10),
+	(1, 7, 2, 6, 'Maths', 10),
+	(1, 7, 0, 2, 'Maths', 10),
+	(1, 4, 4, 0, 'Maths', 10),
+	(1, 6, 5, 5, 'Maths', 10),
+	(1, 6, 0, 5, 'Maths', 10),
+	(1, 4, 3, 6, 'Maths', 10),
+	(1, 5, 0, 5, 'Maths', 4),
+	(1, 5, 1, 6, 'Maths', 4),
+	(1, 5, 2, 0, 'Maths', 4),
+	(1, 5, 3, 4, 'Maths', 4),
+	(1, 5, 4, 6, 'Maths', 4),
+	(1, 9, 2, 5, 'Computer', 5),
+	(1, 3, 2, 6, 'Computer', 5),
+	(1, 4, 0, 5, 'Computer', 5),
+	(1, 7, 2, 2, 'Computer', 5),
+	(1, 6, 3, 0, 'Computer', 5),
+	(1, 1, 1, 2, 'Computer', 5),
+	(1, 6, 1, 2, 'EVS', 9),
+	(1, 7, 5, 6, 'EVS', 9),
+	(1, 3, 5, 1, 'EVS', 4),
+	(1, 2, 3, 1, 'EVS', 9),
+	(1, 7, 4, 4, 'EVS', 9),
+	(1, 8, 0, 0, 'EVS', 9),
+	(1, 7, 3, 5, 'EVS', 4),
+	(1, 5, 2, 6, 'EVS', 9),
+	(1, 3, 4, 2, 'EVS', 9),
+	(1, 8, 1, 4, 'EVS', 9),
+	(1, 1, 4, 4, 'EVS', 4),
+	(1, 5, 0, 6, 'EVS', 4),
+	(1, 2, 2, 2, 'EVS', 9),
+	(1, 5, 3, 6, 'EVS', 9),
+	(1, 8, 2, 4, 'EVS', 4),
+	(1, 6, 5, 1, 'EVS', 9),
+	(1, 9, 1, 1, 'EVS', 4),
+	(1, 9, 0, 2, 'EVS', 9),
+	(1, 6, 2, 5, 'EVS', 4),
+	(1, 1, 5, 0, 'EVS', 4),
+	(1, 5, 5, 2, 'EVS', 9),
+	(1, 7, 0, 4, 'EVS', 4);
+INSERT INTO public.draft_timetable VALUES
+	(1, 2, 4, 5, 'EVS', 4),
+	(1, 4, 3, 2, 'EVS', 4),
+	(1, 4, 1, 5, 'EVS', 9),
+	(1, 4, 2, 5, 'EVS', 9),
+	(1, 8, 3, 4, 'EVS', 9),
+	(1, 4, 4, 5, 'EVS', 9),
+	(1, 9, 5, 2, 'EVS', 4),
+	(1, 1, 2, 1, 'EVS', 4),
+	(1, 3, 1, 2, 'EVS', 4),
+	(1, 1, 3, 0, 'EVS', 4),
+	(1, 2, 0, 6, 'EVS', 9),
+	(1, 2, 5, 2, 'English', 6),
+	(1, 6, 0, 2, 'English', 1),
+	(1, 2, 3, 0, 'English', 1),
+	(1, 3, 3, 5, 'English', 6),
+	(1, 1, 4, 5, 'English', 6),
+	(1, 2, 2, 1, 'English', 1),
+	(1, 9, 4, 2, 'English', 1),
+	(1, 9, 1, 2, 'English', 1),
+	(1, 3, 2, 0, 'English', 6),
+	(1, 9, 0, 6, 'English', 6),
+	(1, 3, 1, 1, 'English', 6),
+	(1, 6, 1, 5, 'English', 1),
+	(1, 2, 4, 6, 'English', 6),
+	(1, 1, 3, 4, 'English', 1),
+	(1, 6, 5, 0, 'English', 6),
+	(1, 1, 1, 5, 'English', 6),
+	(1, 1, 2, 4, 'English', 1),
+	(1, 9, 5, 4, 'Maths', 3),
+	(1, 9, 2, 1, 'Maths', 3),
+	(1, 2, 5, 1, 'Maths', 8),
+	(1, 8, 0, 4, 'Maths', 3),
+	(1, 3, 3, 6, 'Maths', 8),
+	(1, 1, 5, 2, 'Maths', 8),
+	(1, 8, 4, 5, 'Maths', 8),
+	(1, 1, 3, 2, 'Maths', 3),
+	(1, 9, 4, 1, 'Maths', 3),
+	(1, 2, 0, 2, 'Maths', 8),
+	(1, 3, 5, 0, 'Maths', 3),
+	(1, 3, 4, 4, 'Maths', 8),
+	(1, 3, 1, 5, 'Maths', 3),
+	(1, 1, 2, 2, 'Maths', 8),
+	(1, 9, 1, 0, 'Maths', 8),
+	(1, 8, 3, 0, 'Maths', 8),
+	(1, 9, 0, 0, 'Maths', 3),
+	(1, 2, 1, 0, 'Maths', 3),
+	(1, 3, 0, 5, 'Maths', 8),
+	(1, 8, 2, 2, 'Maths', 3),
+	(1, 1, 4, 6, 'Maths', 3),
+	(1, 8, 1, 6, 'Maths', 8);
+INSERT INTO public.draft_timetable VALUES
+	(1, 2, 3, 6, 'Maths', 3),
+	(1, 2, 2, 5, 'Maths', 8),
+	(1, 6, 0, 1, 'Hindi', 2),
+	(1, 2, 5, 0, 'Hindi', 7),
+	(1, 9, 4, 0, 'Hindi', 2),
+	(1, 3, 4, 1, 'Hindi', 12),
+	(1, 9, 2, 0, 'Hindi', 12),
+	(1, 1, 0, 5, 'Hindi', 12),
+	(1, 6, 2, 6, 'Hindi', 2),
+	(1, 2, 4, 1, 'Hindi', 7),
+	(1, 3, 2, 2, 'Hindi', 7),
+	(1, 3, 5, 2, 'Hindi', 12),
+	(1, 1, 1, 4, 'Hindi', 2),
+	(1, 1, 5, 5, 'Hindi', 2),
+	(1, 6, 3, 5, 'Hindi', 12),
+	(1, 9, 3, 1, 'Hindi', 7);
 
 
 --
@@ -7228,6 +9925,66 @@ INSERT INTO public.leave_requests VALUES
 
 
 --
+-- Data for Name: lib2_book_info; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.lib2_book_info VALUES
+	(13, 1, 'A P J Abdul Kalam', 'Biography', 'S1'),
+	(14, 1, 'R K Narayan', 'Fiction', 'S2'),
+	(15, 1, 'Vishnu Sharma', 'Stories', 'S3'),
+	(16, 1, 'J Nehru', 'History', 'S4'),
+	(17, 1, 'R Tagore', 'Poetry', 'S1'),
+	(9, 1, 'R Kipling', 'Fiction', 'S2'),
+	(18, 1, 'S Rao', 'Science', 'S3'),
+	(19, 1, 'Orient', 'Reference', 'S4'),
+	(20, 3, 'A P J Abdul Kalam', 'Biography', 'S1'),
+	(21, 3, 'R K Narayan', 'Fiction', 'S2'),
+	(22, 3, 'Vishnu Sharma', 'Stories', 'S3'),
+	(23, 3, 'J Nehru', 'History', 'S4'),
+	(24, 3, 'R Tagore', 'Poetry', 'S1'),
+	(25, 3, 'R Kipling', 'Fiction', 'S2'),
+	(26, 3, 'S Rao', 'Science', 'S3'),
+	(27, 3, 'Orient', 'Reference', 'S4');
+
+
+--
+-- Data for Name: lib2_fines; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.lib2_fines VALUES
+	(1, 1, 19, 6, 8, 16, 'pending', NULL, '2026-12-31', NULL),
+	(2, 1, 20, 7, 3, 6, 'paid', NULL, '2026-12-31', '2026-12-29'),
+	(3, 1, 21, 8, 12, 24, 'waived', NULL, '2026-12-31', '2026-12-29'),
+	(4, 1, 22, 9, 5, 10, 'paid', NULL, '2026-12-31', '2026-12-29'),
+	(5, 3, 34, 110, 8, 16, 'pending', NULL, '2026-12-31', NULL),
+	(6, 3, 35, 111, 3, 6, 'paid', NULL, '2026-12-31', '2026-12-29'),
+	(7, 3, 36, 112, 12, 24, 'waived', NULL, '2026-12-31', '2026-12-29'),
+	(8, 3, 37, 113, 5, 10, 'paid', NULL, '2026-12-31', '2026-12-29');
+
+
+--
+-- Data for Name: lib2_reservations; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.lib2_reservations VALUES
+	(1, 1, 19, 11, 'waiting', '2026-12-31 13:11:54.095242-08', NULL),
+	(2, 1, 19, 12, 'waiting', '2026-12-31 13:11:54.095242-08', NULL),
+	(3, 1, 13, 10, 'waiting', '2026-12-31 13:11:54.095242-08', NULL),
+	(4, 3, 27, 115, 'waiting', '2026-12-31 13:11:54.105306-08', NULL),
+	(5, 3, 27, 116, 'waiting', '2026-12-31 13:11:54.105306-08', NULL),
+	(6, 3, 20, 114, 'waiting', '2026-12-31 13:11:54.105306-08', NULL);
+
+
+--
+-- Data for Name: lib2_rules; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.lib2_rules VALUES
+	(1, 14, 2, 5, 2),
+	(3, 14, 2, 5, 2);
+
+
+--
 -- Data for Name: library_books; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -7243,7 +10000,22 @@ INSERT INTO public.library_books VALUES
 	(9, 1, 'The Jungle Book', 4),
 	(10, 1, 'Story of the Solar System', 2),
 	(11, 1, 'Poems for Little Ones', 3),
-	(12, 1, 'Draw and Colour', 4);
+	(12, 1, 'Draw and Colour', 4),
+	(13, 1, 'Wings of Fire', 2),
+	(14, 1, 'Malgudi Days', 2),
+	(15, 1, 'Panchatantra Tales', 2),
+	(16, 1, 'Discovery of India', 2),
+	(17, 1, 'Gitanjali', 2),
+	(18, 1, 'Science Experiments', 2),
+	(19, 1, 'Atlas of the World', 1),
+	(20, 3, 'Wings of Fire', 2),
+	(21, 3, 'Malgudi Days', 2),
+	(22, 3, 'Panchatantra Tales', 2),
+	(23, 3, 'Discovery of India', 2),
+	(24, 3, 'Gitanjali', 2),
+	(25, 3, 'The Jungle Book', 2),
+	(26, 3, 'Science Experiments', 2),
+	(27, 3, 'Atlas of the World', 1);
 
 
 --
@@ -7263,7 +10035,37 @@ INSERT INTO public.library_issues VALUES
 	(10, 1, 1, 32, '2026-12-31', '2027-01-14', '2026-12-31'),
 	(11, 1, 1, 32, '2026-12-31', '2027-01-14', '2026-12-31'),
 	(12, 1, 1, 32, '2026-12-31', '2027-01-14', '2026-12-31'),
-	(13, 1, 1, 32, '2026-12-31', '2027-01-14', '2026-12-31');
+	(13, 1, 1, 32, '2026-12-31', '2027-01-14', '2026-12-31'),
+	(14, 1, 13, 1, '2026-12-06', '2026-12-20', NULL),
+	(15, 1, 14, 2, '2026-12-11', '2026-12-25', NULL),
+	(16, 1, 15, 3, '2026-12-14', '2026-12-28', NULL),
+	(17, 1, 19, 4, '2026-12-26', '2027-01-09', NULL),
+	(18, 1, 16, 5, '2026-12-01', '2026-12-15', NULL),
+	(19, 1, 17, 6, '2026-12-03', '2026-12-17', '2026-12-25'),
+	(20, 1, 9, 7, '2026-12-08', '2026-12-22', '2026-12-25'),
+	(21, 1, 18, 8, '2026-11-29', '2026-12-13', '2026-12-25'),
+	(22, 1, 14, 9, '2026-12-06', '2026-12-20', '2026-12-25'),
+	(23, 1, 13, 10, '2026-11-21', '2026-12-05', '2026-12-01'),
+	(24, 1, 16, 11, '2026-11-20', '2026-12-04', '2026-11-30'),
+	(25, 1, 18, 12, '2026-11-19', '2026-12-03', '2026-11-29'),
+	(26, 1, 15, 10, '2026-11-18', '2026-12-02', '2026-11-28'),
+	(27, 1, 9, 11, '2026-11-17', '2026-12-01', '2026-11-27'),
+	(28, 1, 14, 12, '2026-11-16', '2026-11-30', '2026-11-26'),
+	(29, 3, 20, 105, '2026-12-06', '2026-12-20', NULL),
+	(30, 3, 21, 106, '2026-12-11', '2026-12-25', NULL),
+	(31, 3, 22, 107, '2026-12-14', '2026-12-28', NULL),
+	(32, 3, 27, 108, '2026-12-26', '2027-01-09', NULL),
+	(33, 3, 23, 109, '2026-12-01', '2026-12-15', NULL),
+	(34, 3, 24, 110, '2026-12-03', '2026-12-17', '2026-12-25'),
+	(35, 3, 25, 111, '2026-12-08', '2026-12-22', '2026-12-25'),
+	(36, 3, 26, 112, '2026-11-29', '2026-12-13', '2026-12-25'),
+	(37, 3, 21, 113, '2026-12-06', '2026-12-20', '2026-12-25'),
+	(38, 3, 20, 114, '2026-11-21', '2026-12-05', '2026-12-01'),
+	(39, 3, 23, 115, '2026-11-20', '2026-12-04', '2026-11-30'),
+	(40, 3, 26, 116, '2026-11-19', '2026-12-03', '2026-11-29'),
+	(41, 3, 22, 114, '2026-11-18', '2026-12-02', '2026-11-28'),
+	(42, 3, 25, 115, '2026-11-17', '2026-12-01', '2026-11-27'),
+	(43, 3, 21, 116, '2026-11-16', '2026-11-30', '2026-11-26');
 
 
 --
@@ -7896,7 +10698,8 @@ INSERT INTO public.msg_messages VALUES
 	(11, 3, 5, 'parent', 12, 'Sunita Verma', 'We paid the April fee but I cannot find the receipt.', '2026-12-29 21:05:37.41148-08'),
 	(12, 3, 5, 'teacher', NULL, 'Class teacher', 'The receipt is ready at the office. We have also noted it in the register.', '2026-12-30 03:05:37.411641-08'),
 	(13, 3, 6, 'parent', 12, 'Sunita Verma', 'Diya Singh had a fever and was absent on Monday. A doctor note is attached to the leave request.', '2026-12-29 21:05:37.412139-08'),
-	(14, 3, 6, 'teacher', NULL, 'Class teacher', 'Thank you for informing us. Please let Diya Singh rest, I will share the missed classwork.', '2026-12-30 03:05:37.412319-08');
+	(14, 3, 6, 'teacher', NULL, 'Class teacher', 'Thank you for informing us. Please let Diya Singh rest, I will share the missed classwork.', '2026-12-30 03:05:37.412319-08'),
+	(16, 1, 8, 'parent', 3, 'Demo Parent', 'hi', '2026-12-31 13:06:36.394827-08');
 
 
 --
@@ -7905,11 +10708,12 @@ INSERT INTO public.msg_messages VALUES
 
 INSERT INTO public.msg_threads VALUES
 	(1, 1, 1, 3, 1, false, 'Maths homework difficulty', 'open', 0, 1, '2026-12-31 13:05:23.462207-08', '2026-12-31 10:05:23.464334-08'),
-	(2, 1, 1, 3, NULL, true, 'Fee receipt for April', 'closed', 1, 0, '2026-12-31 13:05:23.464757-08', '2026-12-31 10:05:23.465327-08'),
 	(3, 1, 2, 3, 1, false, 'Absent on Monday', 'open', 1, 0, '2026-12-31 13:05:23.465471-08', '2026-12-31 10:05:23.465921-08'),
 	(4, 3, 105, 12, 15, false, 'Maths homework difficulty', 'open', 0, 1, '2026-12-31 13:05:37.409646-08', '2026-12-31 10:05:37.411086-08'),
+	(6, 3, 106, 12, 15, false, 'Absent on Monday', 'open', 1, 0, '2026-12-31 13:05:37.411927-08', '2026-12-31 10:05:37.41246-08'),
+	(2, 1, 1, 3, NULL, true, 'Fee receipt for April', 'closed', 1, 0, '2026-12-31 13:05:23.464757-08', '2026-12-31 10:05:23.465327-08'),
 	(5, 3, 105, 12, NULL, true, 'Fee receipt for April', 'closed', 1, 0, '2026-12-31 13:05:37.411273-08', '2026-12-31 10:05:37.411788-08'),
-	(6, 3, 106, 12, 15, false, 'Absent on Monday', 'open', 1, 0, '2026-12-31 13:05:37.411927-08', '2026-12-31 10:05:37.41246-08');
+	(8, 1, 1, 3, 1, false, 'T', 'open', 0, 1, '2026-12-31 13:06:36.394827-08', '2026-12-31 13:06:36.394827-08');
 
 
 --
@@ -7973,7 +10777,6 @@ INSERT INTO public.ptm_days VALUES
 --
 
 INSERT INTO public.ptm_slots VALUES
-	(1, 1, 1, 1, '10:00', NULL, NULL, NULL),
 	(2, 1, 1, 1, '10:10', NULL, NULL, NULL),
 	(4, 1, 1, 1, '10:30', NULL, NULL, NULL),
 	(5, 1, 1, 1, '10:40', NULL, NULL, NULL),
@@ -8022,9 +10825,9 @@ INSERT INTO public.ptm_slots VALUES
 	(48, 1, 1, 4, '11:50', NULL, NULL, NULL),
 	(49, 1, 1, 5, '10:00', NULL, NULL, NULL),
 	(50, 1, 1, 5, '10:10', NULL, NULL, NULL),
-	(51, 1, 1, 5, '10:20', NULL, NULL, NULL);
+	(51, 1, 1, 5, '10:20', NULL, NULL, NULL),
+	(52, 1, 1, 5, '10:30', NULL, NULL, NULL);
 INSERT INTO public.ptm_slots VALUES
-	(52, 1, 1, 5, '10:30', NULL, NULL, NULL),
 	(53, 1, 1, 5, '10:40', NULL, NULL, NULL),
 	(54, 1, 1, 5, '10:50', NULL, NULL, NULL),
 	(55, 1, 1, 5, '11:00', NULL, NULL, NULL),
@@ -8073,9 +10876,9 @@ INSERT INTO public.ptm_slots VALUES
 	(98, 1, 1, 9, '10:10', NULL, NULL, NULL),
 	(99, 1, 1, 9, '10:20', NULL, NULL, NULL),
 	(100, 1, 1, 9, '10:30', NULL, NULL, NULL),
-	(101, 1, 1, 9, '10:40', NULL, NULL, NULL);
+	(101, 1, 1, 9, '10:40', NULL, NULL, NULL),
+	(102, 1, 1, 9, '10:50', NULL, NULL, NULL);
 INSERT INTO public.ptm_slots VALUES
-	(102, 1, 1, 9, '10:50', NULL, NULL, NULL),
 	(103, 1, 1, 9, '11:00', NULL, NULL, NULL),
 	(104, 1, 1, 9, '11:10', NULL, NULL, NULL),
 	(105, 1, 1, 9, '11:20', NULL, NULL, NULL),
@@ -8124,9 +10927,9 @@ INSERT INTO public.ptm_slots VALUES
 	(148, 3, 2, 16, '10:30', NULL, NULL, NULL),
 	(149, 3, 2, 16, '10:40', NULL, NULL, NULL),
 	(150, 3, 2, 16, '10:50', NULL, NULL, NULL),
-	(151, 3, 2, 16, '11:00', NULL, NULL, NULL);
+	(151, 3, 2, 16, '11:00', NULL, NULL, NULL),
+	(152, 3, 2, 16, '11:10', NULL, NULL, NULL);
 INSERT INTO public.ptm_slots VALUES
-	(152, 3, 2, 16, '11:10', NULL, NULL, NULL),
 	(153, 3, 2, 16, '11:20', NULL, NULL, NULL),
 	(154, 3, 2, 16, '11:30', NULL, NULL, NULL),
 	(155, 3, 2, 16, '11:40', NULL, NULL, NULL),
@@ -8143,7 +10946,8 @@ INSERT INTO public.ptm_slots VALUES
 	(165, 3, 2, 17, '11:20', NULL, NULL, NULL),
 	(166, 3, 2, 17, '11:30', NULL, NULL, NULL),
 	(167, 3, 2, 17, '11:40', NULL, NULL, NULL),
-	(168, 3, 2, 17, '11:50', NULL, NULL, NULL);
+	(168, 3, 2, 17, '11:50', NULL, NULL, NULL),
+	(1, 1, 1, 1, '10:00', NULL, NULL, NULL);
 
 
 --
@@ -9302,6 +12106,46 @@ INSERT INTO public.receipts VALUES
 
 
 --
+-- Data for Name: ro_batches; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: ro_class_next; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.ro_class_next VALUES
+	(1, 1, 2),
+	(1, 2, 3),
+	(1, 3, 4),
+	(1, 4, 5),
+	(1, 5, 6),
+	(1, 6, 7),
+	(1, 7, 8),
+	(1, 8, 9),
+	(1, 9, NULL),
+	(3, 21, 22),
+	(3, 22, 23),
+	(3, 23, 24),
+	(3, 24, 25),
+	(3, 25, 26),
+	(3, 26, NULL);
+
+
+--
+-- Data for Name: ro_moves; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
+-- Data for Name: ro_session_log; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+
+
+--
 -- Data for Name: schema_migrations; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -9320,7 +12164,15 @@ INSERT INTO public.schema_migrations VALUES
 	('030_reportcard.sql', '2026-12-31 13:04:54.432755-08'),
 	('020_concessions.sql', '2026-12-31 13:05:03.114162-08'),
 	('060_messages.sql', '2026-12-31 13:05:09.233922-08'),
-	('070_learning.sql', '2026-12-31 13:05:09.245091-08');
+	('070_learning.sql', '2026-12-31 13:05:09.245091-08'),
+	('009_audit.sql', '2026-12-31 13:10:13.197003-08'),
+	('100_cards.sql', '2026-12-31 13:10:39.180333-08'),
+	('110_accounts.sql', '2026-12-31 13:11:06.901773-08'),
+	('120_transport2.sql', '2026-12-31 13:11:06.912905-08'),
+	('140_autottable.sql', '2026-12-31 13:11:06.922588-08'),
+	('150_rollover.sql', '2026-12-31 13:11:06.929374-08'),
+	('130_library2.sql', '2026-12-31 13:11:17.762047-08'),
+	('160_documents.sql', '2026-12-31 13:11:17.773009-08');
 
 
 --
@@ -9329,7 +12181,7 @@ INSERT INTO public.schema_migrations VALUES
 
 INSERT INTO public.schools VALUES
 	(3, 'Greenfield Academy', '2026-06-01', 10, 3001, 1038, '{"hostel": false, "library": false, "payroll": false, "transport": false}', true, 'Jaipur', '["Enquiry", "Interview", "Admitted"]', '{"days": [0, 1, 2, 3, 4, 5], "periods": [{"end": "09:10", "name": "Period 1", "start": "08:30"}, {"end": "09:50", "name": "Period 2", "start": "09:10"}, {"end": "10:30", "name": "Period 3", "start": "09:50"}, {"end": "10:50", "name": "Break", "break": true, "start": "10:30"}, {"end": "11:30", "name": "Period 4", "start": "10:50"}, {"end": "12:10", "name": "Period 5", "start": "11:30"}, {"end": "12:50", "name": "Period 6", "start": "12:10"}]}'),
-	(1, 'Sunrise Public School', '2026-04-01', 7, 1109, 1107, '{}', true, NULL, '["Enquiry", "Applied", "Approved", "Admitted"]', '{"days": [0, 1, 2, 3, 4, 5], "periods": [{"end": "09:10", "name": "Period 1", "start": "08:30"}, {"end": "09:50", "name": "Period 2", "start": "09:10"}, {"end": "10:30", "name": "Period 3", "start": "09:50"}, {"end": "10:50", "name": "Break", "break": true, "start": "10:30"}, {"end": "11:30", "name": "Period 4", "start": "10:50"}, {"end": "12:10", "name": "Period 5", "start": "11:30"}, {"end": "12:50", "name": "Period 6", "start": "12:10"}]}');
+	(1, 'Sunrise Public School', '2026-04-01', 7, 1109, 1107, '{"timetable": true}', true, NULL, '["Enquiry", "Applied", "Approved", "Admitted"]', '{"days": [0, 1, 2, 3, 4, 5], "periods": [{"end": "09:10", "name": "Period 1", "start": "08:30"}, {"end": "09:50", "name": "Period 2", "start": "09:10"}, {"end": "10:30", "name": "Period 3", "start": "09:50"}, {"end": "10:50", "name": "Break", "break": true, "start": "10:30"}, {"end": "11:30", "name": "Period 4", "start": "10:50"}, {"end": "12:10", "name": "Period 5", "start": "11:30"}, {"end": "12:50", "name": "Period 6", "start": "12:10"}]}');
 
 
 --
@@ -9404,19 +12256,25 @@ INSERT INTO public.staff_attendance VALUES
 
 
 --
+-- Data for Name: student_status; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.student_status VALUES
+	(148, 1, 'left', '2026-03-06', 'Completed final class', NULL),
+	(149, 1, 'left', '2026-09-02', 'Family moved to another city', NULL),
+	(150, 1, 'left', '2026-11-16', 'Transfer certificate issued', NULL),
+	(151, 3, 'left', '2026-03-06', 'Completed final class', NULL),
+	(152, 3, 'left', '2026-09-02', 'Family moved to another city', NULL),
+	(153, 3, 'left', '2026-11-16', 'Transfer certificate issued', NULL);
+
+
+--
 -- Data for Name: students; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 INSERT INTO public.students VALUES
 	(1, 1, 'S1001', 'Ritika Kulkarni', 1, 1, 'Girl', '2012-02-15', 'Madhu Kulkarni', '00000 10037', '2026-04-01', '{}'),
 	(2, 1, 'S1002', 'Nitin Pandey', 1, 2, 'Boy', '2012-11-05', 'Gaurav Pandey', '00000 10074', '2026-04-01', '{}'),
-	(3, 1, 'S1003', 'Ahana Saxena', 1, 3, 'Girl', '2012-01-11', 'Harish Saxena', '00000 10111', '2026-04-01', '{}'),
-	(4, 1, 'S1004', 'Mahi Bhatt', 1, 4, 'Boy', '2012-11-21', 'Naveen Bhatt', '00000 10148', '2026-04-01', '{}'),
-	(5, 1, 'S1005', 'Daksh Rao', 1, 5, 'Girl', '2012-01-12', 'Ramesh Rao', '00000 10185', '2026-04-01', '{}'),
-	(6, 1, 'S1006', 'Nitin Rao', 1, 6, 'Boy', '2012-09-26', 'Gaurav Rao', '00000 10222', '2026-04-01', '{}'),
-	(7, 1, 'S1007', 'Disha Joshi', 1, 7, 'Boy', '2012-09-09', 'Geeta Joshi', '00000 10259', '2026-04-01', '{}'),
-	(8, 1, 'S1008', 'Jiya Rao', 1, 8, 'Boy', '2012-06-13', 'Shweta Rao', '00000 10296', '2026-04-01', '{}'),
-	(9, 1, 'S1009', 'Tanay Chauhan', 1, 9, 'Girl', '2012-03-18', 'Gaurav Chauhan', '00000 10333', '2026-04-01', '{}'),
 	(10, 1, 'S1010', 'Om Kulkarni', 2, 1, 'Girl', '2013-04-22', 'Naveen Kulkarni', '00000 10370', '2026-04-01', '{}'),
 	(11, 1, 'S1011', 'Manav Ghosh', 2, 2, 'Girl', '2013-01-23', 'Komal Ghosh', '00000 10407', '2026-04-01', '{}'),
 	(12, 1, 'S1012', 'Lakshya Thakur', 2, 3, 'Boy', '2013-01-21', 'Deepak Thakur', '00000 10444', '2026-04-01', '{}'),
@@ -9457,15 +12315,15 @@ INSERT INTO public.students VALUES
 	(47, 1, 'S1047', 'Atharv Iyer', 5, 8, 'Boy', '2016-04-14', 'Lata Iyer', '00000 11739', '2026-04-01', '{}'),
 	(48, 1, 'S1048', 'Lakshya Banerjee', 5, 9, 'Boy', '2016-07-06', 'Naveen Banerjee', '00000 11776', '2026-04-01', '{}'),
 	(49, 1, 'S1049', 'Veer Nair', 5, 10, 'Girl', '2016-05-12', 'Seema Nair', '00000 11813', '2026-04-01', '{}'),
-	(50, 1, 'S1050', 'Charu Saxena', 6, 1, 'Boy', '2017-10-25', 'Lata Saxena', '00000 11850', '2026-04-01', '{}');
-INSERT INTO public.students VALUES
+	(50, 1, 'S1050', 'Charu Saxena', 6, 1, 'Boy', '2017-10-25', 'Lata Saxena', '00000 11850', '2026-04-01', '{}'),
 	(51, 1, 'S1051', 'Om Thakur', 6, 2, 'Girl', '2017-03-01', 'Rekha Thakur', '00000 11887', '2026-04-01', '{}'),
 	(52, 1, 'S1052', 'Charu Patil', 6, 3, 'Boy', '2017-12-12', 'Shweta Patil', '00000 11924', '2026-04-01', '{}'),
 	(53, 1, 'S1053', 'Mahi Iyer', 6, 4, 'Boy', '2017-09-17', 'Madhu Iyer', '00000 11961', '2026-04-01', '{}'),
 	(54, 1, 'S1054', 'Ahana Chauhan', 6, 5, 'Girl', '2017-07-25', 'Naveen Chauhan', '00000 11998', '2026-04-01', '{}'),
 	(55, 1, 'S1055', 'Daksh Menon', 6, 6, 'Boy', '2017-02-13', 'Lata Menon', '00000 12035', '2026-04-01', '{}'),
 	(56, 1, 'S1056', 'Navika Ghosh', 6, 7, 'Boy', '2017-11-12', 'Gaurav Ghosh', '00000 12072', '2026-04-01', '{}'),
-	(57, 1, 'S1057', 'Lakshya Nair', 6, 8, 'Girl', '2017-12-03', 'Gaurav Nair', '00000 12109', '2026-04-01', '{}'),
+	(57, 1, 'S1057', 'Lakshya Nair', 6, 8, 'Girl', '2017-12-03', 'Gaurav Nair', '00000 12109', '2026-04-01', '{}');
+INSERT INTO public.students VALUES
 	(58, 1, 'S1058', 'Tanay Reddy', 6, 9, 'Girl', '2017-09-21', 'Shweta Reddy', '00000 12146', '2026-04-01', '{}'),
 	(59, 1, 'S1059', 'Navika Menon', 6, 10, 'Boy', '2017-02-26', 'Ramesh Menon', '00000 12183', '2026-04-01', '{}'),
 	(60, 1, 'S1060', 'Om Ghosh', 6, 11, 'Girl', '2017-04-16', 'Deepak Ghosh', '00000 12220', '2026-04-01', '{}'),
@@ -9508,15 +12366,15 @@ INSERT INTO public.students VALUES
 	(111, 3, 'G1007', 'Anaya Khan', 22, 1, 'Girl', '2022-01-15', 'Meena Khan', '00000 61007', '2026-06-01', '{"house": "Blue", "blood_group": "O+"}'),
 	(112, 3, 'G1008', 'Riya Shetty', 22, 2, 'Boy', '2022-03-15', 'Sunil Shetty', '00000 61008', '2026-06-01', '{"house": "Green", "blood_group": "B+"}'),
 	(113, 3, 'G1009', 'Arjun Khan', 22, 3, 'Girl', '2022-06-15', 'Anil Khan', '00000 61009', '2026-06-01', '{"house": "Blue", "blood_group": "B+"}'),
-	(114, 3, 'G1010', 'Krish Das', 22, 4, 'Boy', '2022-05-15', 'Vijay Das', '00000 61010', '2026-06-01', '{"house": "Green", "blood_group": "O+"}');
-INSERT INTO public.students VALUES
+	(114, 3, 'G1010', 'Krish Das', 22, 4, 'Boy', '2022-05-15', 'Vijay Das', '00000 61010', '2026-06-01', '{"house": "Green", "blood_group": "O+"}'),
 	(115, 3, 'G1011', 'Dev Singh', 22, 5, 'Boy', '2022-09-15', 'Meena Singh', '00000 61011', '2026-06-01', '{"house": "Blue", "blood_group": "AB+"}'),
 	(116, 3, 'G1012', 'Tara Das', 22, 6, 'Girl', '2022-03-15', 'Rita Das', '00000 61012', '2026-06-01', '{"house": "Green", "blood_group": "A+"}'),
 	(117, 3, 'G1013', 'Arjun Pillai', 23, 1, 'Boy', '2021-01-15', 'Vijay Pillai', '00000 61013', '2026-06-01', '{"house": "Yellow", "blood_group": "A+"}'),
 	(118, 3, 'G1014', 'Tara Singh', 23, 2, 'Girl', '2021-07-15', 'Meena Singh', '00000 61014', '2026-06-01', '{"house": "Red", "blood_group": "B+"}'),
 	(119, 3, 'G1015', 'Yash Chopra', 23, 3, 'Boy', '2021-04-15', 'Anil Chopra', '00000 61015', '2026-06-01', '{"house": "Blue", "blood_group": "O+"}'),
 	(120, 3, 'G1016', 'Rohan Chopra', 23, 4, 'Girl', '2021-03-15', 'Anil Chopra', '00000 61016', '2026-06-01', '{"house": "Green", "blood_group": "O+"}'),
-	(121, 3, 'G1017', 'Myra Gupta', 23, 5, 'Boy', '2021-03-15', 'Vijay Gupta', '00000 61017', '2026-06-01', '{"house": "Red", "blood_group": "AB+"}'),
+	(121, 3, 'G1017', 'Myra Gupta', 23, 5, 'Boy', '2021-03-15', 'Vijay Gupta', '00000 61017', '2026-06-01', '{"house": "Red", "blood_group": "AB+"}');
+INSERT INTO public.students VALUES
 	(122, 3, 'G1018', 'Arjun Kapoor', 23, 6, 'Girl', '2021-05-15', 'Meena Kapoor', '00000 61018', '2026-06-01', '{"house": "Yellow", "blood_group": "A+"}'),
 	(123, 3, 'G1019', 'Pari Khan', 24, 1, 'Boy', '2020-04-15', 'Vijay Khan', '00000 61019', '2026-06-01', '{"house": "Green", "blood_group": "A+"}'),
 	(124, 3, 'G1020', 'Pari Khan', 24, 2, 'Girl', '2020-04-15', 'Sunil Khan', '00000 61020', '2026-06-01', '{"house": "Red", "blood_group": "AB+"}'),
@@ -9535,7 +12393,20 @@ INSERT INTO public.students VALUES
 	(137, 3, 'G1033', 'Rohan Kapoor', 26, 3, 'Girl', '2018-07-15', 'Vijay Kapoor', '00000 61033', '2026-06-01', '{"house": "Yellow", "blood_group": "B+"}'),
 	(138, 3, 'G1034', 'Riya Sharma', 26, 4, 'Girl', '2018-02-15', 'Meena Sharma', '00000 61034', '2026-06-01', '{"house": "Red", "blood_group": "B+"}'),
 	(139, 3, 'G1035', 'Zoya Gupta', 26, 5, 'Girl', '2018-09-15', 'Anil Gupta', '00000 61035', '2026-06-01', '{"house": "Yellow", "blood_group": "O+"}'),
-	(140, 3, 'G1036', 'Aarav Gupta', 26, 6, 'Girl', '2018-06-15', 'Meena Gupta', '00000 61036', '2026-06-01', '{"house": "Yellow", "blood_group": "O+"}');
+	(140, 3, 'G1036', 'Aarav Gupta', 26, 6, 'Girl', '2018-06-15', 'Meena Gupta', '00000 61036', '2026-06-01', '{"house": "Yellow", "blood_group": "O+"}'),
+	(149, 1, 'ALM-1-2', 'Aman Tiwari', 1, 91, 'M', '2012-04-11', 'Guardian of Aman Tiwari', '00000 11001', '2025-11-26', '{}'),
+	(148, 1, 'ALM-1-1', 'Ritika Verma', 9, 90, 'F', '2012-03-10', 'Guardian of Ritika Verma', '00000 11000', '2025-11-26', '{}'),
+	(150, 1, 'ALM-1-3', 'Pooja Nair', 1, 92, 'F', '2012-05-12', 'Guardian of Pooja Nair', '00000 11002', '2025-11-26', '{}'),
+	(151, 3, 'ALM-3-1', 'Ritika Verma', 26, 90, 'F', '2012-03-10', 'Guardian of Ritika Verma', '00000 13000', '2025-11-26', '{}'),
+	(152, 3, 'ALM-3-2', 'Aman Tiwari', 21, 91, 'M', '2012-04-11', 'Guardian of Aman Tiwari', '00000 13001', '2025-11-26', '{}'),
+	(153, 3, 'ALM-3-3', 'Pooja Nair', 21, 92, 'F', '2012-05-12', 'Guardian of Pooja Nair', '00000 13002', '2025-11-26', '{}'),
+	(5, 1, 'S1005', 'Daksh Rao', 1, 5, 'Girl', '2012-01-12', 'Ramesh Rao', '00000 10185', '2026-04-01', '{}'),
+	(3, 1, 'S1003', 'Ahana Saxena', 1, 3, 'Girl', '2012-01-11', 'Harish Saxena', '00000 10111', '2026-04-01', '{}'),
+	(7, 1, 'S1007', 'Disha Joshi', 1, 7, 'Boy', '2012-09-09', 'Geeta Joshi', '00000 10259', '2026-04-01', '{}'),
+	(8, 1, 'S1008', 'Jiya Rao', 1, 8, 'Boy', '2012-06-13', 'Shweta Rao', '00000 10296', '2026-04-01', '{}'),
+	(4, 1, 'S1004', 'Mahi Bhatt', 1, 4, 'Boy', '2012-11-21', 'Naveen Bhatt', '00000 10148', '2026-04-01', '{}'),
+	(6, 1, 'S1006', 'Nitin Rao', 1, 6, 'Boy', '2012-09-26', 'Gaurav Rao', '00000 10222', '2026-04-01', '{}'),
+	(9, 1, 'S1009', 'Tanay Chauhan', 1, 9, 'Girl', '2012-03-18', 'Gaurav Chauhan', '00000 10333', '2026-04-01', '{}');
 
 
 --
@@ -9919,11 +12790,6 @@ INSERT INTO public.timetable VALUES
 --
 
 INSERT INTO public.transport_assign VALUES
-	(1, 1),
-	(5, 2),
-	(9, 3),
-	(13, 1),
-	(17, 2),
 	(21, 3),
 	(25, 1),
 	(29, 2),
@@ -9941,7 +12807,230 @@ INSERT INTO public.transport_assign VALUES
 	(77, 2),
 	(81, 3),
 	(85, 1),
-	(89, 2);
+	(89, 2),
+	(1, 1),
+	(2, 1),
+	(3, 1),
+	(4, 1),
+	(5, 1),
+	(6, 1),
+	(7, 2),
+	(8, 2),
+	(9, 2),
+	(10, 2),
+	(11, 2),
+	(12, 2),
+	(13, 3),
+	(14, 3),
+	(15, 3),
+	(16, 3),
+	(17, 3),
+	(18, 3),
+	(105, 4),
+	(106, 4),
+	(107, 4),
+	(108, 4),
+	(109, 4),
+	(110, 4),
+	(111, 5),
+	(112, 5),
+	(113, 5),
+	(114, 5),
+	(115, 5),
+	(116, 5);
+
+
+--
+-- Data for Name: transport_docs; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.transport_docs VALUES
+	(1, 1, 1, 'Insurance', 'INS-10037', '2027-08-28'),
+	(2, 1, 1, 'Fitness', 'FIT-10037', '2027-02-27'),
+	(3, 1, 1, 'Permit', 'PER-10037', '2028-03-15'),
+	(4, 1, 1, 'Pollution', 'POL-10037', '2027-02-04'),
+	(5, 1, 1, 'Tax', 'TAX-10037', '2027-03-06'),
+	(6, 1, 2, 'Insurance', 'INS-10074', '2027-10-07'),
+	(7, 1, 2, 'Fitness', 'FIT-10074', '2027-04-08'),
+	(8, 1, 2, 'Permit', 'PER-10074', '2028-04-24'),
+	(9, 1, 2, 'Pollution', 'POL-10074', '2027-03-16'),
+	(10, 1, 2, 'Tax', 'TAX-10074', '2027-04-15'),
+	(11, 1, 3, 'Insurance', 'INS-10111', '2027-11-16'),
+	(12, 1, 3, 'Fitness', 'FIT-10111', '2027-05-18'),
+	(13, 1, 3, 'Permit', 'PER-10111', '2028-06-03'),
+	(14, 1, 3, 'Pollution', 'POL-10111', '2027-04-25'),
+	(15, 1, 3, 'Tax', 'TAX-10111', '2027-05-25'),
+	(16, 3, 4, 'Insurance', 'INS-10148', '2027-08-28'),
+	(17, 3, 4, 'Fitness', 'FIT-10148', '2027-02-27'),
+	(18, 3, 4, 'Permit', 'PER-10148', '2028-03-15'),
+	(19, 3, 4, 'Pollution', 'POL-10148', '2027-02-04'),
+	(20, 3, 4, 'Tax', 'TAX-10148', '2027-03-06'),
+	(21, 3, 5, 'Insurance', 'INS-10185', '2027-10-07'),
+	(22, 3, 5, 'Fitness', 'FIT-10185', '2027-04-08'),
+	(23, 3, 5, 'Permit', 'PER-10185', '2028-04-24'),
+	(24, 3, 5, 'Pollution', 'POL-10185', '2027-03-16'),
+	(25, 3, 5, 'Tax', 'TAX-10185', '2027-04-15');
+
+
+--
+-- Data for Name: transport_fuel; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.transport_fuel VALUES
+	(1, 1, 1, '2026-11-01', 60.00, 5520, 61420),
+	(2, 1, 1, '2026-11-19', 62.00, 5704, 61855),
+	(3, 1, 1, '2026-12-07', 64.00, 5888, 62305),
+	(4, 1, 1, '2026-12-25', 66.00, 6072, 62770),
+	(5, 1, 2, '2026-11-01', 60.00, 5520, 70420),
+	(6, 1, 2, '2026-11-19', 62.00, 5704, 70855),
+	(7, 1, 2, '2026-12-07', 64.00, 5888, 71305),
+	(8, 1, 2, '2026-12-25', 66.00, 6072, 71770),
+	(9, 1, 3, '2026-11-01', 60.00, 5520, 79420),
+	(10, 1, 3, '2026-11-19', 62.00, 5704, 79855),
+	(11, 1, 3, '2026-12-07', 64.00, 5888, 80305),
+	(12, 1, 3, '2026-12-25', 66.00, 6072, 80770),
+	(13, 3, 4, '2026-11-01', 60.00, 5520, 61420),
+	(14, 3, 4, '2026-11-19', 62.00, 5704, 61855),
+	(15, 3, 4, '2026-12-07', 64.00, 5888, 62305),
+	(16, 3, 4, '2026-12-25', 66.00, 6072, 62770),
+	(17, 3, 5, '2026-11-01', 60.00, 5520, 70420),
+	(18, 3, 5, '2026-11-19', 62.00, 5704, 70855),
+	(19, 3, 5, '2026-12-07', 64.00, 5888, 71305),
+	(20, 3, 5, '2026-12-25', 66.00, 6072, 71770);
+
+
+--
+-- Data for Name: transport_licences; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.transport_licences VALUES
+	(1, 1, '2027-10-27'),
+	(2, 1, '2027-01-22'),
+	(3, 1, '2028-11-30');
+
+
+--
+-- Data for Name: transport_payments; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.transport_payments VALUES
+	(1, 1, 1, 1, '2026-09-01', 600),
+	(2, 1, 1, 1, '2026-10-01', 600),
+	(3, 1, 1, 1, '2026-11-01', 600),
+	(4, 1, 2, 2, '2026-09-01', 750),
+	(5, 1, 2, 2, '2026-10-01', 750),
+	(6, 1, 3, 4, '2026-09-01', 600),
+	(7, 1, 3, 4, '2026-10-01', 600),
+	(8, 1, 3, 4, '2026-11-01', 600),
+	(9, 1, 4, 5, '2026-09-01', 750),
+	(10, 1, 4, 5, '2026-10-01', 750),
+	(11, 1, 5, 7, '2026-09-01', 700),
+	(12, 1, 5, 7, '2026-10-01', 700),
+	(13, 1, 5, 7, '2026-11-01', 700),
+	(14, 1, 6, 8, '2026-09-01', 850),
+	(15, 1, 6, 8, '2026-10-01', 850),
+	(16, 1, 7, 10, '2026-09-01', 700),
+	(17, 1, 7, 10, '2026-10-01', 700),
+	(18, 1, 7, 10, '2026-11-01', 700),
+	(19, 1, 8, 11, '2026-09-01', 850),
+	(20, 1, 8, 11, '2026-10-01', 850),
+	(21, 1, 9, 13, '2026-09-01', 800),
+	(22, 1, 9, 13, '2026-10-01', 800),
+	(23, 1, 9, 13, '2026-11-01', 800),
+	(24, 1, 10, 14, '2026-09-01', 950),
+	(25, 1, 10, 14, '2026-10-01', 950),
+	(26, 1, 11, 16, '2026-09-01', 800),
+	(27, 1, 11, 16, '2026-10-01', 800),
+	(28, 1, 11, 16, '2026-11-01', 800),
+	(29, 1, 12, 17, '2026-09-01', 950),
+	(30, 1, 12, 17, '2026-10-01', 950),
+	(31, 3, 13, 105, '2026-09-01', 600),
+	(32, 3, 13, 105, '2026-10-01', 600),
+	(33, 3, 13, 105, '2026-11-01', 600),
+	(34, 3, 14, 106, '2026-09-01', 750),
+	(35, 3, 14, 106, '2026-10-01', 750),
+	(36, 3, 15, 108, '2026-09-01', 600),
+	(37, 3, 15, 108, '2026-10-01', 600),
+	(38, 3, 15, 108, '2026-11-01', 600),
+	(39, 3, 16, 109, '2026-09-01', 750),
+	(40, 3, 16, 109, '2026-10-01', 750),
+	(41, 3, 17, 111, '2026-09-01', 700),
+	(42, 3, 17, 111, '2026-10-01', 700),
+	(43, 3, 17, 111, '2026-11-01', 700),
+	(44, 3, 18, 112, '2026-09-01', 850),
+	(45, 3, 18, 112, '2026-10-01', 850),
+	(46, 3, 19, 114, '2026-09-01', 700),
+	(47, 3, 19, 114, '2026-10-01', 700),
+	(48, 3, 19, 114, '2026-11-01', 700),
+	(49, 3, 20, 115, '2026-09-01', 850),
+	(50, 3, 20, 115, '2026-10-01', 850);
+INSERT INTO public.transport_payments VALUES
+	(52, 1, 22, 3, '2026-10-01', 900);
+
+
+--
+-- Data for Name: transport_receipts; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.transport_receipts VALUES
+	(1, 1, 1, 1800, 'Cash', '2026-12-11'),
+	(2, 1, 2, 1500, 'UPI', '2026-12-11'),
+	(3, 1, 4, 1800, 'UPI', '2026-12-11'),
+	(4, 1, 5, 1500, 'Cash', '2026-12-11'),
+	(5, 1, 7, 2100, 'Cash', '2026-12-11'),
+	(6, 1, 8, 1700, 'UPI', '2026-12-11'),
+	(7, 1, 10, 2100, 'UPI', '2026-12-11'),
+	(8, 1, 11, 1700, 'Cash', '2026-12-11'),
+	(9, 1, 13, 2400, 'Cash', '2026-12-11'),
+	(10, 1, 14, 1900, 'UPI', '2026-12-11'),
+	(11, 1, 16, 2400, 'UPI', '2026-12-11'),
+	(12, 1, 17, 1900, 'Cash', '2026-12-11'),
+	(13, 3, 105, 1800, 'Cash', '2026-12-11'),
+	(14, 3, 106, 1500, 'UPI', '2026-12-11'),
+	(15, 3, 108, 1800, 'UPI', '2026-12-11'),
+	(16, 3, 109, 1500, 'Cash', '2026-12-11'),
+	(17, 3, 111, 2100, 'Cash', '2026-12-11'),
+	(18, 3, 112, 1700, 'UPI', '2026-12-11'),
+	(19, 3, 114, 2100, 'UPI', '2026-12-11'),
+	(20, 3, 115, 1700, 'Cash', '2026-12-11'),
+	(22, 1, 3, 900, 'Cash', '2026-12-31');
+
+
+--
+-- Data for Name: transport_riders; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.transport_riders VALUES
+	(1, 1, 1, 1, '2026-09-01'),
+	(2, 1, 1, 2, '2026-09-01'),
+	(3, 1, 1, 3, '2026-09-01'),
+	(4, 1, 1, 1, '2026-09-01'),
+	(5, 1, 1, 2, '2026-09-01'),
+	(6, 1, 1, 3, '2026-09-01'),
+	(7, 1, 2, 4, '2026-09-01'),
+	(8, 1, 2, 5, '2026-09-01'),
+	(9, 1, 2, 6, '2026-09-01'),
+	(10, 1, 2, 4, '2026-09-01'),
+	(11, 1, 2, 5, '2026-09-01'),
+	(12, 1, 2, 6, '2026-09-01'),
+	(13, 1, 3, 7, '2026-09-01'),
+	(14, 1, 3, 8, '2026-09-01'),
+	(15, 1, 3, 9, '2026-09-01'),
+	(16, 1, 3, 7, '2026-09-01'),
+	(17, 1, 3, 8, '2026-09-01'),
+	(18, 1, 3, 9, '2026-09-01'),
+	(105, 3, 4, 10, '2026-09-01'),
+	(106, 3, 4, 11, '2026-09-01'),
+	(107, 3, 4, 12, '2026-09-01'),
+	(108, 3, 4, 10, '2026-09-01'),
+	(109, 3, 4, 11, '2026-09-01'),
+	(110, 3, 4, 12, '2026-09-01'),
+	(111, 3, 5, 13, '2026-09-01'),
+	(112, 3, 5, 14, '2026-09-01'),
+	(113, 3, 5, 15, '2026-09-01'),
+	(114, 3, 5, 13, '2026-09-01'),
+	(115, 3, 5, 14, '2026-09-01'),
+	(116, 3, 5, 15, '2026-09-01');
 
 
 --
@@ -9949,9 +13038,50 @@ INSERT INTO public.transport_assign VALUES
 --
 
 INSERT INTO public.transport_routes VALUES
-	(1, 1, 'Route 1: North colony', 'Bus 1', 'Ramesh (sample)', 'Green Park, Lake View, Market Road'),
-	(2, 1, 'Route 2: Station side', 'Bus 2', 'Suresh (sample)', 'Station Gate, Civil Lines, Temple Square'),
-	(3, 1, 'Route 3: Highway', 'Bus 3', 'Mahesh (sample)', 'Toll Plaza, Industrial Area, New Township');
+	(1, 1, 'Route 1: North colony', 'Bus 1', 'Ramesh (sample)', 'Green Park, Lake View, Market Road', 40),
+	(2, 1, 'Route 2: Station side', 'Bus 2', 'Suresh (sample)', 'Station Gate, Civil Lines, Temple Square', 40),
+	(3, 1, 'Route 3: Highway', 'Bus 3', 'Mahesh (sample)', 'Toll Plaza, Industrial Area, New Township', 40),
+	(4, 3, 'Route 1 - Civil Lines', 'KA-01-AB-1234', 'Ramesh Yadav', 'Civil Lines, Market, School', 30),
+	(5, 3, 'Route 2 - Lake Road', 'KA-01-CD-5678', 'Sunil Verma', 'Lake Road, Temple, School', 20);
+
+
+--
+-- Data for Name: transport_service; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.transport_service VALUES
+	(1, 1, 1, '2026-09-02', 'Engine oil and filter change', 4200, '2026-12-21'),
+	(2, 1, 1, '2026-11-16', 'Brake pads replaced', 6800, '2027-03-01'),
+	(3, 1, 2, '2026-09-02', 'Engine oil and filter change', 4200, '2027-01-10'),
+	(4, 1, 2, '2026-11-16', 'Brake pads replaced', 6800, '2027-03-01'),
+	(5, 1, 3, '2026-09-02', 'Engine oil and filter change', 4200, '2027-01-30'),
+	(6, 1, 3, '2026-11-16', 'Brake pads replaced', 6800, '2027-03-01'),
+	(7, 3, 4, '2026-09-02', 'Engine oil and filter change', 4200, '2026-12-21'),
+	(8, 3, 4, '2026-11-16', 'Brake pads replaced', 6800, '2027-03-01'),
+	(9, 3, 5, '2026-09-02', 'Engine oil and filter change', 4200, '2027-01-10'),
+	(10, 3, 5, '2026-11-16', 'Brake pads replaced', 6800, '2027-03-01');
+
+
+--
+-- Data for Name: transport_stops; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.transport_stops VALUES
+	(1, 1, 1, 'Civil Lines', 1, 600),
+	(2, 1, 1, 'Main Market', 2, 750),
+	(3, 1, 1, 'Temple Chowk', 3, 900),
+	(4, 1, 2, 'Temple Chowk', 1, 700),
+	(5, 1, 2, 'Lake Road', 2, 850),
+	(6, 1, 2, 'Bus Stand', 3, 1000),
+	(7, 1, 3, 'Bus Stand', 1, 800),
+	(8, 1, 3, 'Railway Colony', 2, 950),
+	(9, 1, 3, 'Civil Lines', 3, 1100),
+	(10, 3, 4, 'Civil Lines', 1, 600),
+	(11, 3, 4, 'Main Market', 2, 750),
+	(12, 3, 4, 'Temple Chowk', 3, 900),
+	(13, 3, 5, 'Temple Chowk', 1, 700),
+	(14, 3, 5, 'Lake Road', 2, 850),
+	(15, 3, 5, 'Bus Stand', 3, 1000);
 
 
 --
@@ -9959,16 +13089,51 @@ INSERT INTO public.transport_routes VALUES
 --
 
 INSERT INTO public.users VALUES
-	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$CZfrdU1GGDE./I.BnAep/.gxCBmTSwEHlHHxDouavtUNJ9sQekjp2', 'admin', true, NULL),
-	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$CZfrdU1GGDE./I.BnAep/.gxCBmTSwEHlHHxDouavtUNJ9sQekjp2', 'parent', true, NULL),
-	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$CZfrdU1GGDE./I.BnAep/.gxCBmTSwEHlHHxDouavtUNJ9sQekjp2', 'owner', true, NULL),
-	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$CZfrdU1GGDE./I.BnAep/.gxCBmTSwEHlHHxDouavtUNJ9sQekjp2', 'teacher', true, 4),
-	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$CZfrdU1GGDE./I.BnAep/.gxCBmTSwEHlHHxDouavtUNJ9sQekjp2', 'teacher', true, 10),
-	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$CZfrdU1GGDE./I.BnAep/.gxCBmTSwEHlHHxDouavtUNJ9sQekjp2', 'teacher', true, 11),
-	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$CZfrdU1GGDE./I.BnAep/.gxCBmTSwEHlHHxDouavtUNJ9sQekjp2', 'admin', true, NULL),
-	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$CZfrdU1GGDE./I.BnAep/.gxCBmTSwEHlHHxDouavtUNJ9sQekjp2', 'teacher', true, 14),
-	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$CZfrdU1GGDE./I.BnAep/.gxCBmTSwEHlHHxDouavtUNJ9sQekjp2', 'teacher', true, 15),
-	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$CZfrdU1GGDE./I.BnAep/.gxCBmTSwEHlHHxDouavtUNJ9sQekjp2', 'parent', true, NULL);
+	(1, 1, 'admin@school.local', 'School Admin', '$2b$10$cqbEk4nMquXe2oSbkAmIm.l30fse7FomwCLHt7zZtp0qD90aSo3Au', 'admin', true, NULL),
+	(3, 1, 'parent@school.local', 'Demo Parent', '$2b$10$cqbEk4nMquXe2oSbkAmIm.l30fse7FomwCLHt7zZtp0qD90aSo3Au', 'parent', true, NULL),
+	(5, NULL, 'owner@platform.local', 'Platform Owner', '$2b$10$cqbEk4nMquXe2oSbkAmIm.l30fse7FomwCLHt7zZtp0qD90aSo3Au', 'owner', true, NULL),
+	(2, 1, 'teacher@school.local', 'Class Teacher', '$2b$10$cqbEk4nMquXe2oSbkAmIm.l30fse7FomwCLHt7zZtp0qD90aSo3Au', 'teacher', true, 4),
+	(7, 1, 'maths@school.local', 'Maths Subject Teacher', '$2b$10$cqbEk4nMquXe2oSbkAmIm.l30fse7FomwCLHt7zZtp0qD90aSo3Au', 'teacher', true, 10),
+	(8, 1, 'english@school.local', 'English and Hindi Subject Teacher', '$2b$10$cqbEk4nMquXe2oSbkAmIm.l30fse7FomwCLHt7zZtp0qD90aSo3Au', 'teacher', true, 11),
+	(9, 3, 'admin@greenfield.local', 'Greenfield Admin', '$2b$10$cqbEk4nMquXe2oSbkAmIm.l30fse7FomwCLHt7zZtp0qD90aSo3Au', 'admin', true, NULL),
+	(11, 3, 'science@greenfield.local', 'Imran Ali (subject teacher)', '$2b$10$cqbEk4nMquXe2oSbkAmIm.l30fse7FomwCLHt7zZtp0qD90aSo3Au', 'teacher', true, 14),
+	(10, 3, 'classteacher@greenfield.local', 'Kavita Rao (class teacher, Nursery)', '$2b$10$cqbEk4nMquXe2oSbkAmIm.l30fse7FomwCLHt7zZtp0qD90aSo3Au', 'teacher', true, 15),
+	(12, 3, 'parent@greenfield.local', 'Meena Verma', '$2b$10$cqbEk4nMquXe2oSbkAmIm.l30fse7FomwCLHt7zZtp0qD90aSo3Au', 'parent', true, NULL);
+
+
+--
+-- Name: acc_expenses_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.acc_expenses_id_seq', 84, true);
+
+
+--
+-- Name: acc_heads_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.acc_heads_id_seq', 20, true);
+
+
+--
+-- Name: acc_income_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.acc_income_id_seq', 12, true);
+
+
+--
+-- Name: acc_petty_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.acc_petty_id_seq', 12, true);
+
+
+--
+-- Name: acc_vendors_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.acc_vendors_id_seq', 12, true);
 
 
 --
@@ -9976,6 +13141,20 @@ INSERT INTO public.users VALUES
 --
 
 SELECT pg_catalog.setval('public.admissions_id_seq', 15, true);
+
+
+--
+-- Name: att_publish_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.att_publish_id_seq', 1, true);
+
+
+--
+-- Name: audit_log_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.audit_log_id_seq', 61, true);
 
 
 --
@@ -10004,6 +13183,20 @@ SELECT pg_catalog.setval('public.canteen_items_id_seq', 12, true);
 --
 
 SELECT pg_catalog.setval('public.canteen_ledger_id_seq', 289, true);
+
+
+--
+-- Name: cards_datesheet_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.cards_datesheet_id_seq', 180, true);
+
+
+--
+-- Name: cards_rooms_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.cards_rooms_id_seq', 8, true);
 
 
 --
@@ -10039,6 +13232,20 @@ SELECT pg_catalog.setval('public.custom_fields_id_seq', 4, true);
 --
 
 SELECT pg_catalog.setval('public.diary_id_seq', 3, true);
+
+
+--
+-- Name: doc_types_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.doc_types_id_seq', 44, true);
+
+
+--
+-- Name: docs_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.docs_id_seq', 538, true);
 
 
 --
@@ -10168,31 +13375,45 @@ SELECT pg_catalog.setval('public.leave_requests_id_seq', 10, true);
 
 
 --
+-- Name: lib2_fines_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.lib2_fines_id_seq', 8, true);
+
+
+--
+-- Name: lib2_reservations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.lib2_reservations_id_seq', 7, true);
+
+
+--
 -- Name: library_books_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.library_books_id_seq', 12, true);
+SELECT pg_catalog.setval('public.library_books_id_seq', 30, true);
 
 
 --
 -- Name: library_issues_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.library_issues_id_seq', 13, true);
+SELECT pg_catalog.setval('public.library_issues_id_seq', 46, true);
 
 
 --
 -- Name: msg_messages_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.msg_messages_id_seq', 14, true);
+SELECT pg_catalog.setval('public.msg_messages_id_seq', 18, true);
 
 
 --
 -- Name: msg_threads_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.msg_threads_id_seq', 6, true);
+SELECT pg_catalog.setval('public.msg_threads_id_seq', 8, true);
 
 
 --
@@ -10220,14 +13441,14 @@ SELECT pg_catalog.setval('public.payments_id_seq', 3, true);
 -- Name: ptm_days_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.ptm_days_id_seq', 2, true);
+SELECT pg_catalog.setval('public.ptm_days_id_seq', 3, true);
 
 
 --
 -- Name: ptm_slots_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.ptm_slots_id_seq', 168, true);
+SELECT pg_catalog.setval('public.ptm_slots_id_seq', 195, true);
 
 
 --
@@ -10242,6 +13463,27 @@ SELECT pg_catalog.setval('public.rc_scale_id_seq', 48, true);
 --
 
 SELECT pg_catalog.setval('public.receipts_id_seq', 131, true);
+
+
+--
+-- Name: ro_batches_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.ro_batches_id_seq', 4, true);
+
+
+--
+-- Name: ro_moves_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.ro_moves_id_seq', 9, true);
+
+
+--
+-- Name: ro_session_log_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.ro_session_log_id_seq', 1, false);
 
 
 --
@@ -10283,7 +13525,7 @@ SELECT pg_catalog.setval('public.staff_id_seq', 18, true);
 -- Name: students_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.students_id_seq', 147, true);
+SELECT pg_catalog.setval('public.students_id_seq', 153, true);
 
 
 --
@@ -10294,10 +13536,52 @@ SELECT pg_catalog.setval('public.subjects_id_seq', 11, true);
 
 
 --
+-- Name: transport_docs_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.transport_docs_id_seq', 25, true);
+
+
+--
+-- Name: transport_fuel_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.transport_fuel_id_seq', 20, true);
+
+
+--
+-- Name: transport_payments_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.transport_payments_id_seq', 52, true);
+
+
+--
+-- Name: transport_receipts_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.transport_receipts_id_seq', 22, true);
+
+
+--
 -- Name: transport_routes_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.transport_routes_id_seq', 3, true);
+SELECT pg_catalog.setval('public.transport_routes_id_seq', 5, true);
+
+
+--
+-- Name: transport_service_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.transport_service_id_seq', 10, true);
+
+
+--
+-- Name: transport_stops_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.transport_stops_id_seq', 15, true);
 
 
 --
@@ -10305,6 +13589,86 @@ SELECT pg_catalog.setval('public.transport_routes_id_seq', 3, true);
 --
 
 SELECT pg_catalog.setval('public.users_id_seq', 12, true);
+
+
+--
+-- Name: acc_budgets acc_budgets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_budgets
+    ADD CONSTRAINT acc_budgets_pkey PRIMARY KEY (head_id, month);
+
+
+--
+-- Name: acc_closings acc_closings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_closings
+    ADD CONSTRAINT acc_closings_pkey PRIMARY KEY (school_id, day);
+
+
+--
+-- Name: acc_expenses acc_expenses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_expenses
+    ADD CONSTRAINT acc_expenses_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: acc_heads acc_heads_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_heads
+    ADD CONSTRAINT acc_heads_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: acc_heads acc_heads_school_id_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_heads
+    ADD CONSTRAINT acc_heads_school_id_name_key UNIQUE (school_id, name);
+
+
+--
+-- Name: acc_income acc_income_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_income
+    ADD CONSTRAINT acc_income_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: acc_petty acc_petty_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_petty
+    ADD CONSTRAINT acc_petty_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: acc_settings acc_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_settings
+    ADD CONSTRAINT acc_settings_pkey PRIMARY KEY (school_id);
+
+
+--
+-- Name: acc_vendors acc_vendors_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_vendors
+    ADD CONSTRAINT acc_vendors_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: acc_vendors acc_vendors_school_id_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_vendors
+    ADD CONSTRAINT acc_vendors_school_id_name_key UNIQUE (school_id, name);
 
 
 --
@@ -10316,11 +13680,59 @@ ALTER TABLE ONLY public.admissions
 
 
 --
+-- Name: att_draft att_draft_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.att_draft
+    ADD CONSTRAINT att_draft_pkey PRIMARY KEY (school_id);
+
+
+--
+-- Name: att_publish att_publish_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.att_publish
+    ADD CONSTRAINT att_publish_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: att_requirements att_requirements_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.att_requirements
+    ADD CONSTRAINT att_requirements_pkey PRIMARY KEY (class_id, subject_id);
+
+
+--
+-- Name: att_settings att_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.att_settings
+    ADD CONSTRAINT att_settings_pkey PRIMARY KEY (school_id);
+
+
+--
+-- Name: att_unavail att_unavail_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.att_unavail
+    ADD CONSTRAINT att_unavail_pkey PRIMARY KEY (staff_id, day, period);
+
+
+--
 -- Name: attendance attendance_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.attendance
     ADD CONSTRAINT attendance_pkey PRIMARY KEY (student_id, day);
+
+
+--
+-- Name: audit_log audit_log_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.audit_log
+    ADD CONSTRAINT audit_log_pkey PRIMARY KEY (id);
 
 
 --
@@ -10377,6 +13789,54 @@ ALTER TABLE ONLY public.canteen_ledger
 
 ALTER TABLE ONLY public.canteen_wallets
     ADD CONSTRAINT canteen_wallets_pkey PRIMARY KEY (student_id);
+
+
+--
+-- Name: cards_datesheet cards_datesheet_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cards_datesheet
+    ADD CONSTRAINT cards_datesheet_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: cards_rooms cards_rooms_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cards_rooms
+    ADD CONSTRAINT cards_rooms_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: cards_rooms cards_rooms_school_id_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cards_rooms
+    ADD CONSTRAINT cards_rooms_school_id_name_key UNIQUE (school_id, name);
+
+
+--
+-- Name: cards_seats cards_seats_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cards_seats
+    ADD CONSTRAINT cards_seats_pkey PRIMARY KEY (exam_id, student_id);
+
+
+--
+-- Name: cards_tickets cards_tickets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cards_tickets
+    ADD CONSTRAINT cards_tickets_pkey PRIMARY KEY (exam_id, student_id);
+
+
+--
+-- Name: cards_tickets cards_tickets_school_id_ticket_no_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cards_tickets
+    ADD CONSTRAINT cards_tickets_school_id_ticket_no_key UNIQUE (school_id, ticket_no);
 
 
 --
@@ -10441,6 +13901,46 @@ ALTER TABLE ONLY public.custom_fields
 
 ALTER TABLE ONLY public.diary
     ADD CONSTRAINT diary_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: doc_types doc_types_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.doc_types
+    ADD CONSTRAINT doc_types_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: doc_types doc_types_school_id_applies_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.doc_types
+    ADD CONSTRAINT doc_types_school_id_applies_name_key UNIQUE (school_id, applies, name);
+
+
+--
+-- Name: docs docs_doc_type_id_entity_ref_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.docs
+    ADD CONSTRAINT docs_doc_type_id_entity_ref_id_key UNIQUE (doc_type_id, entity, ref_id);
+
+
+--
+-- Name: docs docs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.docs
+    ADD CONSTRAINT docs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: draft_timetable draft_timetable_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.draft_timetable
+    ADD CONSTRAINT draft_timetable_pkey PRIMARY KEY (class_id, day, period);
 
 
 --
@@ -10676,6 +14176,46 @@ ALTER TABLE ONLY public.leave_requests
 
 
 --
+-- Name: lib2_book_info lib2_book_info_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lib2_book_info
+    ADD CONSTRAINT lib2_book_info_pkey PRIMARY KEY (book_id);
+
+
+--
+-- Name: lib2_fines lib2_fines_issue_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lib2_fines
+    ADD CONSTRAINT lib2_fines_issue_id_key UNIQUE (issue_id);
+
+
+--
+-- Name: lib2_fines lib2_fines_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lib2_fines
+    ADD CONSTRAINT lib2_fines_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: lib2_reservations lib2_reservations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lib2_reservations
+    ADD CONSTRAINT lib2_reservations_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: lib2_rules lib2_rules_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lib2_rules
+    ADD CONSTRAINT lib2_rules_pkey PRIMARY KEY (school_id);
+
+
+--
 -- Name: library_books library_books_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -10844,6 +14384,46 @@ ALTER TABLE ONLY public.receipts
 
 
 --
+-- Name: ro_batches ro_batches_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ro_batches
+    ADD CONSTRAINT ro_batches_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: ro_batches ro_batches_school_id_batch_key_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ro_batches
+    ADD CONSTRAINT ro_batches_school_id_batch_key_key UNIQUE (school_id, batch_key);
+
+
+--
+-- Name: ro_class_next ro_class_next_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ro_class_next
+    ADD CONSTRAINT ro_class_next_pkey PRIMARY KEY (school_id, class_id);
+
+
+--
+-- Name: ro_moves ro_moves_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ro_moves
+    ADD CONSTRAINT ro_moves_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: ro_session_log ro_session_log_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ro_session_log
+    ADD CONSTRAINT ro_session_log_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: schema_migrations schema_migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -10916,6 +14496,14 @@ ALTER TABLE ONLY public.staff
 
 
 --
+-- Name: student_status student_status_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.student_status
+    ADD CONSTRAINT student_status_pkey PRIMARY KEY (student_id);
+
+
+--
 -- Name: students students_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -10972,11 +14560,91 @@ ALTER TABLE ONLY public.transport_assign
 
 
 --
+-- Name: transport_docs transport_docs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_docs
+    ADD CONSTRAINT transport_docs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: transport_docs transport_docs_route_id_kind_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_docs
+    ADD CONSTRAINT transport_docs_route_id_kind_key UNIQUE (route_id, kind);
+
+
+--
+-- Name: transport_fuel transport_fuel_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_fuel
+    ADD CONSTRAINT transport_fuel_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: transport_licences transport_licences_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_licences
+    ADD CONSTRAINT transport_licences_pkey PRIMARY KEY (driver_id);
+
+
+--
+-- Name: transport_payments transport_payments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_payments
+    ADD CONSTRAINT transport_payments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: transport_payments transport_payments_student_id_month_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_payments
+    ADD CONSTRAINT transport_payments_student_id_month_key UNIQUE (student_id, month);
+
+
+--
+-- Name: transport_receipts transport_receipts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_receipts
+    ADD CONSTRAINT transport_receipts_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: transport_riders transport_riders_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_riders
+    ADD CONSTRAINT transport_riders_pkey PRIMARY KEY (student_id);
+
+
+--
 -- Name: transport_routes transport_routes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.transport_routes
     ADD CONSTRAINT transport_routes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: transport_service transport_service_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_service
+    ADD CONSTRAINT transport_service_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: transport_stops transport_stops_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_stops
+    ADD CONSTRAINT transport_stops_pkey PRIMARY KEY (id);
 
 
 --
@@ -10996,10 +14664,45 @@ ALTER TABLE ONLY public.users
 
 
 --
+-- Name: acc_expenses_day; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX acc_expenses_day ON public.acc_expenses USING btree (school_id, day);
+
+
+--
+-- Name: acc_income_day; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX acc_income_day ON public.acc_income USING btree (school_id, day);
+
+
+--
+-- Name: att_backup_pub; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX att_backup_pub ON public.att_backup USING btree (publish_id);
+
+
+--
+-- Name: audit_school_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX audit_school_at ON public.audit_log USING btree (school_id, at DESC);
+
+
+--
 -- Name: canteen_ledger_st; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX canteen_ledger_st ON public.canteen_ledger USING btree (school_id, student_id, id);
+
+
+--
+-- Name: cards_datesheet_ix; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX cards_datesheet_ix ON public.cards_datesheet USING btree (school_id, exam_id, class_id);
 
 
 --
@@ -11014,6 +14717,13 @@ CREATE INDEX concessions_student ON public.concessions USING btree (school_id, s
 --
 
 CREATE INDEX diary_class ON public.diary USING btree (school_id, class_id, id DESC);
+
+
+--
+-- Name: docs_person; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX docs_person ON public.docs USING btree (school_id, entity, ref_id);
 
 
 --
@@ -11073,6 +14783,20 @@ CREATE INDEX leave_school_status ON public.leave_requests USING btree (school_id
 
 
 --
+-- Name: lib2_fines_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX lib2_fines_school ON public.lib2_fines USING btree (school_id, status);
+
+
+--
+-- Name: lib2_res_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX lib2_res_school ON public.lib2_reservations USING btree (school_id, book_id, status);
+
+
+--
 -- Name: msg_messages_thread; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -11094,6 +14818,13 @@ CREATE INDEX notifications_school ON public.notifications USING btree (school_id
 
 
 --
+-- Name: ro_moves_batch; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ro_moves_batch ON public.ro_moves USING btree (batch_id);
+
+
+--
 -- Name: sl_requests_school; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -11101,10 +14832,97 @@ CREATE INDEX sl_requests_school ON public.sl_requests USING btree (school_id, fr
 
 
 --
+-- Name: student_status_school; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX student_status_school ON public.student_status USING btree (school_id, status);
+
+
+--
 -- Name: students_class; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX students_class ON public.students USING btree (school_id, class_id);
+
+
+--
+-- Name: acc_budgets acc_budgets_head_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_budgets
+    ADD CONSTRAINT acc_budgets_head_id_fkey FOREIGN KEY (head_id) REFERENCES public.acc_heads(id) ON DELETE CASCADE;
+
+
+--
+-- Name: acc_budgets acc_budgets_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_budgets
+    ADD CONSTRAINT acc_budgets_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: acc_closings acc_closings_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_closings
+    ADD CONSTRAINT acc_closings_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: acc_expenses acc_expenses_head_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_expenses
+    ADD CONSTRAINT acc_expenses_head_id_fkey FOREIGN KEY (head_id) REFERENCES public.acc_heads(id);
+
+
+--
+-- Name: acc_expenses acc_expenses_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_expenses
+    ADD CONSTRAINT acc_expenses_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: acc_heads acc_heads_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_heads
+    ADD CONSTRAINT acc_heads_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: acc_income acc_income_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_income
+    ADD CONSTRAINT acc_income_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: acc_petty acc_petty_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_petty
+    ADD CONSTRAINT acc_petty_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: acc_settings acc_settings_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_settings
+    ADD CONSTRAINT acc_settings_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: acc_vendors acc_vendors_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.acc_vendors
+    ADD CONSTRAINT acc_vendors_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
 
 
 --
@@ -11132,6 +14950,78 @@ ALTER TABLE ONLY public.admissions
 
 
 --
+-- Name: att_backup att_backup_publish_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.att_backup
+    ADD CONSTRAINT att_backup_publish_id_fkey FOREIGN KEY (publish_id) REFERENCES public.att_publish(id) ON DELETE CASCADE;
+
+
+--
+-- Name: att_draft att_draft_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.att_draft
+    ADD CONSTRAINT att_draft_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id) ON DELETE CASCADE;
+
+
+--
+-- Name: att_publish att_publish_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.att_publish
+    ADD CONSTRAINT att_publish_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id) ON DELETE CASCADE;
+
+
+--
+-- Name: att_requirements att_requirements_class_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.att_requirements
+    ADD CONSTRAINT att_requirements_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: att_requirements att_requirements_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.att_requirements
+    ADD CONSTRAINT att_requirements_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id) ON DELETE CASCADE;
+
+
+--
+-- Name: att_requirements att_requirements_subject_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.att_requirements
+    ADD CONSTRAINT att_requirements_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(id) ON DELETE CASCADE;
+
+
+--
+-- Name: att_settings att_settings_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.att_settings
+    ADD CONSTRAINT att_settings_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id) ON DELETE CASCADE;
+
+
+--
+-- Name: att_unavail att_unavail_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.att_unavail
+    ADD CONSTRAINT att_unavail_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id) ON DELETE CASCADE;
+
+
+--
+-- Name: att_unavail att_unavail_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.att_unavail
+    ADD CONSTRAINT att_unavail_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id) ON DELETE CASCADE;
+
+
+--
 -- Name: attendance attendance_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -11145,6 +15035,14 @@ ALTER TABLE ONLY public.attendance
 
 ALTER TABLE ONLY public.attendance
     ADD CONSTRAINT attendance_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
+
+
+--
+-- Name: audit_log audit_log_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.audit_log
+    ADD CONSTRAINT audit_log_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id) ON DELETE CASCADE;
 
 
 --
@@ -11209,6 +15107,94 @@ ALTER TABLE ONLY public.canteen_wallets
 
 ALTER TABLE ONLY public.canteen_wallets
     ADD CONSTRAINT canteen_wallets_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
+
+
+--
+-- Name: cards_datesheet cards_datesheet_class_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cards_datesheet
+    ADD CONSTRAINT cards_datesheet_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: cards_datesheet cards_datesheet_exam_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cards_datesheet
+    ADD CONSTRAINT cards_datesheet_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.exams(id) ON DELETE CASCADE;
+
+
+--
+-- Name: cards_datesheet cards_datesheet_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cards_datesheet
+    ADD CONSTRAINT cards_datesheet_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: cards_rooms cards_rooms_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cards_rooms
+    ADD CONSTRAINT cards_rooms_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: cards_seats cards_seats_exam_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cards_seats
+    ADD CONSTRAINT cards_seats_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.exams(id) ON DELETE CASCADE;
+
+
+--
+-- Name: cards_seats cards_seats_room_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cards_seats
+    ADD CONSTRAINT cards_seats_room_id_fkey FOREIGN KEY (room_id) REFERENCES public.cards_rooms(id) ON DELETE CASCADE;
+
+
+--
+-- Name: cards_seats cards_seats_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cards_seats
+    ADD CONSTRAINT cards_seats_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: cards_seats cards_seats_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cards_seats
+    ADD CONSTRAINT cards_seats_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
+
+
+--
+-- Name: cards_tickets cards_tickets_exam_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cards_tickets
+    ADD CONSTRAINT cards_tickets_exam_id_fkey FOREIGN KEY (exam_id) REFERENCES public.exams(id) ON DELETE CASCADE;
+
+
+--
+-- Name: cards_tickets cards_tickets_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cards_tickets
+    ADD CONSTRAINT cards_tickets_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: cards_tickets cards_tickets_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.cards_tickets
+    ADD CONSTRAINT cards_tickets_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
 
 
 --
@@ -11313,6 +15299,54 @@ ALTER TABLE ONLY public.diary
 
 ALTER TABLE ONLY public.diary
     ADD CONSTRAINT diary_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: doc_types doc_types_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.doc_types
+    ADD CONSTRAINT doc_types_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: docs docs_doc_type_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.docs
+    ADD CONSTRAINT docs_doc_type_id_fkey FOREIGN KEY (doc_type_id) REFERENCES public.doc_types(id) ON DELETE CASCADE;
+
+
+--
+-- Name: docs docs_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.docs
+    ADD CONSTRAINT docs_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: draft_timetable draft_timetable_class_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.draft_timetable
+    ADD CONSTRAINT draft_timetable_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: draft_timetable draft_timetable_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.draft_timetable
+    ADD CONSTRAINT draft_timetable_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id) ON DELETE CASCADE;
+
+
+--
+-- Name: draft_timetable draft_timetable_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.draft_timetable
+    ADD CONSTRAINT draft_timetable_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id) ON DELETE SET NULL;
 
 
 --
@@ -11676,6 +15710,78 @@ ALTER TABLE ONLY public.leave_requests
 
 
 --
+-- Name: lib2_book_info lib2_book_info_book_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lib2_book_info
+    ADD CONSTRAINT lib2_book_info_book_id_fkey FOREIGN KEY (book_id) REFERENCES public.library_books(id) ON DELETE CASCADE;
+
+
+--
+-- Name: lib2_book_info lib2_book_info_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lib2_book_info
+    ADD CONSTRAINT lib2_book_info_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: lib2_fines lib2_fines_issue_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lib2_fines
+    ADD CONSTRAINT lib2_fines_issue_id_fkey FOREIGN KEY (issue_id) REFERENCES public.library_issues(id) ON DELETE CASCADE;
+
+
+--
+-- Name: lib2_fines lib2_fines_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lib2_fines
+    ADD CONSTRAINT lib2_fines_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: lib2_fines lib2_fines_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lib2_fines
+    ADD CONSTRAINT lib2_fines_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id);
+
+
+--
+-- Name: lib2_reservations lib2_reservations_book_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lib2_reservations
+    ADD CONSTRAINT lib2_reservations_book_id_fkey FOREIGN KEY (book_id) REFERENCES public.library_books(id) ON DELETE CASCADE;
+
+
+--
+-- Name: lib2_reservations lib2_reservations_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lib2_reservations
+    ADD CONSTRAINT lib2_reservations_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: lib2_reservations lib2_reservations_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lib2_reservations
+    ADD CONSTRAINT lib2_reservations_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id);
+
+
+--
+-- Name: lib2_rules lib2_rules_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lib2_rules
+    ADD CONSTRAINT lib2_rules_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
 -- Name: library_books library_books_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -11996,6 +16102,78 @@ ALTER TABLE ONLY public.receipts
 
 
 --
+-- Name: ro_batches ro_batches_class_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ro_batches
+    ADD CONSTRAINT ro_batches_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: ro_batches ro_batches_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ro_batches
+    ADD CONSTRAINT ro_batches_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: ro_class_next ro_class_next_class_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ro_class_next
+    ADD CONSTRAINT ro_class_next_class_id_fkey FOREIGN KEY (class_id) REFERENCES public.classes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: ro_class_next ro_class_next_next_class_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ro_class_next
+    ADD CONSTRAINT ro_class_next_next_class_id_fkey FOREIGN KEY (next_class_id) REFERENCES public.classes(id) ON DELETE SET NULL;
+
+
+--
+-- Name: ro_class_next ro_class_next_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ro_class_next
+    ADD CONSTRAINT ro_class_next_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: ro_moves ro_moves_batch_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ro_moves
+    ADD CONSTRAINT ro_moves_batch_id_fkey FOREIGN KEY (batch_id) REFERENCES public.ro_batches(id) ON DELETE CASCADE;
+
+
+--
+-- Name: ro_moves ro_moves_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ro_moves
+    ADD CONSTRAINT ro_moves_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: ro_moves ro_moves_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ro_moves
+    ADD CONSTRAINT ro_moves_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
+
+
+--
+-- Name: ro_session_log ro_session_log_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ro_session_log
+    ADD CONSTRAINT ro_session_log_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
 -- Name: sl_requests sl_requests_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -12081,6 +16259,30 @@ ALTER TABLE ONLY public.staff_attendance
 
 ALTER TABLE ONLY public.staff
     ADD CONSTRAINT staff_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: student_status student_status_batch_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.student_status
+    ADD CONSTRAINT student_status_batch_id_fkey FOREIGN KEY (batch_id) REFERENCES public.ro_batches(id) ON DELETE SET NULL;
+
+
+--
+-- Name: student_status student_status_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.student_status
+    ADD CONSTRAINT student_status_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: student_status student_status_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.student_status
+    ADD CONSTRAINT student_status_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
 
 
 --
@@ -12172,11 +16374,163 @@ ALTER TABLE ONLY public.transport_assign
 
 
 --
+-- Name: transport_docs transport_docs_route_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_docs
+    ADD CONSTRAINT transport_docs_route_id_fkey FOREIGN KEY (route_id) REFERENCES public.transport_routes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: transport_docs transport_docs_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_docs
+    ADD CONSTRAINT transport_docs_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: transport_fuel transport_fuel_route_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_fuel
+    ADD CONSTRAINT transport_fuel_route_id_fkey FOREIGN KEY (route_id) REFERENCES public.transport_routes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: transport_fuel transport_fuel_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_fuel
+    ADD CONSTRAINT transport_fuel_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: transport_licences transport_licences_driver_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_licences
+    ADD CONSTRAINT transport_licences_driver_id_fkey FOREIGN KEY (driver_id) REFERENCES public.drivers(id) ON DELETE CASCADE;
+
+
+--
+-- Name: transport_licences transport_licences_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_licences
+    ADD CONSTRAINT transport_licences_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: transport_payments transport_payments_receipt_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_payments
+    ADD CONSTRAINT transport_payments_receipt_id_fkey FOREIGN KEY (receipt_id) REFERENCES public.transport_receipts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: transport_payments transport_payments_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_payments
+    ADD CONSTRAINT transport_payments_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: transport_payments transport_payments_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_payments
+    ADD CONSTRAINT transport_payments_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
+
+
+--
+-- Name: transport_receipts transport_receipts_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_receipts
+    ADD CONSTRAINT transport_receipts_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: transport_receipts transport_receipts_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_receipts
+    ADD CONSTRAINT transport_receipts_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
+
+
+--
+-- Name: transport_riders transport_riders_route_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_riders
+    ADD CONSTRAINT transport_riders_route_id_fkey FOREIGN KEY (route_id) REFERENCES public.transport_routes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: transport_riders transport_riders_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_riders
+    ADD CONSTRAINT transport_riders_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: transport_riders transport_riders_stop_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_riders
+    ADD CONSTRAINT transport_riders_stop_id_fkey FOREIGN KEY (stop_id) REFERENCES public.transport_stops(id) ON DELETE CASCADE;
+
+
+--
+-- Name: transport_riders transport_riders_student_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_riders
+    ADD CONSTRAINT transport_riders_student_id_fkey FOREIGN KEY (student_id) REFERENCES public.students(id) ON DELETE CASCADE;
+
+
+--
 -- Name: transport_routes transport_routes_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.transport_routes
     ADD CONSTRAINT transport_routes_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: transport_service transport_service_route_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_service
+    ADD CONSTRAINT transport_service_route_id_fkey FOREIGN KEY (route_id) REFERENCES public.transport_routes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: transport_service transport_service_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_service
+    ADD CONSTRAINT transport_service_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
+
+
+--
+-- Name: transport_stops transport_stops_route_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_stops
+    ADD CONSTRAINT transport_stops_route_id_fkey FOREIGN KEY (route_id) REFERENCES public.transport_routes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: transport_stops transport_stops_school_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.transport_stops
+    ADD CONSTRAINT transport_stops_school_id_fkey FOREIGN KEY (school_id) REFERENCES public.schools(id);
 
 
 --

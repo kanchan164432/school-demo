@@ -1,6 +1,196 @@
 window.SCHOOL_PLUGINS = window.SCHOOL_PLUGINS || [];
 ;(function(){
 (function () {
+  const st = document.createElement('style');
+  st.textContent = '.acc-over{background:#fde8e8}.acc-bar{fill:#2f6fb0}.acc-bar2{fill:#c0504d}.acc-bar3{fill:#4a9a5a}';
+  document.head.appendChild(st);
+  const MODES = ['Cash', 'UPI', 'Card', 'Cheque', 'Bank'];
+  const modeOpts = (extra) => MODES.concat(extra || []).map((m) => '<option>' + m + '</option>').join('');
+  const thisMonth = () => new Date().toISOString().slice(0, 7);
+  const today = () => new Date().toISOString().slice(0, 10);
+  const G = 'Money and reports';
+
+  window.SCHOOL_PLUGINS.push({ id: 'acc_expenses', label: 'Expenses', roles: 'a', group: G, feature: 'accounts',
+    view: async (el, { api, esc, toast, table, hint, money, $ }) => {
+      el.innerHTML = '<h1>Expenses</h1>' + hint('<b>What this is for:</b> record what the school spends (rent, electricity, repairs and so on), keep the vendor list and petty cash. Salaries are not entered here: they come from Payroll.') +
+        '<div class="panel"><h2>New expense</h2><div class="bar"><label>Date<input id="ed" type="date"></label><label>Head<select id="eh"></select></label><label>Amount Rs<input id="ea" type="number" min="1" style="width:100px"></label><label>Paid to<input id="ep" maxlength="80" list="vl"></label><datalist id="vl"></datalist><label>Mode<select id="em">' + modeOpts(['Petty cash']) + '</select></label></div><div class="bar"><label>Bill number<input id="eb" maxlength="40" style="width:110px"></label><label>Note<input id="en" maxlength="200" style="width:220px"></label><label>Approved by<input id="eo" maxlength="60" style="width:130px"></label><button id="eg" type="button">Save expense</button></div></div>' +
+        '<div class="panel"><div class="bar"><label>Month<input id="fm" type="month"></label></div><div id="el"></div></div>' +
+        '<div class="grid2"><div class="panel"><h2>Petty cash</h2><div id="pc"></div></div><div class="panel"><h2>Other income</h2><div class="bar"><label>Date<input id="id" type="date"></label><label>Source<input id="is" maxlength="80" style="width:150px"></label><label>Amount Rs<input id="ia" type="number" min="1" style="width:90px"></label><label>Mode<select id="im">' + modeOpts() + '</select></label><button id="ig" type="button">Add</button></div><div id="il"></div></div></div>' +
+        '<div class="grid2"><div class="panel"><h2>Expense heads</h2><div class="bar"><input id="hn" maxlength="60" placeholder="New head"><button id="hg" type="button">Add head</button></div><div id="hl"></div></div><div class="panel"><h2>Vendors</h2><div class="bar"><input id="vn" maxlength="80" placeholder="Name"><input id="vm" maxlength="20" placeholder="Mobile" style="width:110px"><button id="vg" type="button">Add vendor</button></div><div id="vs"></div></div></div>';
+      $('#ed').value = today(); $('#id').value = today(); $('#fm').value = thisMonth();
+      async function heads() { const h = await api('GET', '/accounts/heads'); $('#eh').innerHTML = h.map((x) => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join(''); $('#hl').innerHTML = h.map((x) => '<span class="tag" data-id="' + x.id + '">' + esc(x.name) + ' <a href="#" class="hx">x</a></span> ').join(''); }
+      async function vendors() { const v = await api('GET', '/accounts/vendors'); $('#vl').innerHTML = v.map((x) => '<option value="' + esc(x.name) + '">').join(''); $('#vs').innerHTML = v.length ? table(['Vendor', 'Mobile', 'Paid so far', ''], v.map((x) => '<tr data-id="' + x.id + '"><td>' + esc(x.name) + '</td><td>' + esc(x.mobile || '-') + '</td><td>' + money(x.paid) + '</td><td><button class="sec vx" type="button">Delete</button></td></tr>')) : '<p class="muted">No vendors yet.</p>'; }
+      async function exps() { const l = await api('GET', '/accounts/expenses?month=' + $('#fm').value); $('#el').innerHTML = l.length ? '<p class="muted">Total ' + money(l.reduce((a, r) => a + r.amount, 0)) + '</p>' + table(['Date', 'Head', 'Paid to', 'Amount', 'Mode', 'Bill', 'Approved by', 'Note', ''], l.map((r) => '<tr data-id="' + r.id + '"><td>' + esc(r.day) + '</td><td>' + esc(r.head) + '</td><td>' + esc(r.paid_to) + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.mode) + '</td><td>' + esc(r.bill_no || '-') + '</td><td>' + esc(r.approved_by || '-') + '</td><td>' + esc(r.note || '') + '</td><td><button class="sec ex" type="button">Delete</button></td></tr>')) : '<p class="muted">No expenses in this month.</p>'; }
+      async function pet() { const p = await api('GET', '/accounts/petty'); $('#pc').innerHTML = '<p>Petty cash in hand: <b>' + money(p.balance) + '</b></p><div class="bar"><label>Date<input id="pd" type="date" value="' + today() + '"></label><label>Type<select id="pk"><option value="topup">Top-up from cash</option><option value="spend">Spent</option></select></label><label>Rs<input id="pa" type="number" min="1" style="width:80px"></label><label>Note<input id="pn" maxlength="120" style="width:130px"></label><button id="pg" type="button">Save</button></div>' + (p.entries.length ? table(['Date', 'Type', 'Amount', 'Note'], p.entries.slice(0, 8).map((r) => '<tr><td>' + esc(r.day) + '</td><td>' + (r.kind === 'topup' ? 'Top-up' : 'Spent') + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.note || '') + '</td></tr>')) : ''); }
+      async function inc() { const l = await api('GET', '/accounts/income'); $('#il').innerHTML = l.length ? table(['Date', 'Source', 'Amount', 'Mode', ''], l.slice(0, 8).map((r) => '<tr data-id="' + r.id + '"><td>' + esc(r.day) + '</td><td>' + esc(r.source) + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.mode) + '</td><td><button class="sec ix" type="button">Delete</button></td></tr>')) : '<p class="muted">No other income yet.</p>'; }
+      const run = async (fn) => { try { await fn(); } catch (e) { /* api shows the message */ } };
+      $('#eg').addEventListener('click', () => run(async () => { await api('POST', '/accounts/expenses', { day: $('#ed').value, head_id: $('#eh').value, amount: $('#ea').value, paid_to: $('#ep').value, mode: $('#em').value, bill_no: $('#eb').value, note: $('#en').value, approved_by: $('#eo').value }); toast('Expense saved'); ['#ea', '#ep', '#eb', '#en'].forEach((i) => ($(i).value = '')); exps(); vendors(); }));
+      $('#fm').addEventListener('change', exps);
+      $('#el').addEventListener('click', (e) => run(async () => { const b = e.target.closest('.ex'); if (!b || !confirm('Delete this expense?')) return; await api('DELETE', '/accounts/expenses/' + b.closest('tr').dataset.id); exps(); }));
+      $('#ig').addEventListener('click', () => run(async () => { await api('POST', '/accounts/income', { day: $('#id').value, source: $('#is').value, amount: $('#ia').value, mode: $('#im').value }); toast('Income added'); $('#is').value = ''; $('#ia').value = ''; inc(); }));
+      $('#il').addEventListener('click', (e) => run(async () => { const b = e.target.closest('.ix'); if (!b) return; await api('DELETE', '/accounts/income/' + b.closest('tr').dataset.id); inc(); }));
+      $('#pc').addEventListener('click', (e) => run(async () => { if (!e.target.closest('#pg')) return; await api('POST', '/accounts/petty', { day: $('#pd').value, kind: $('#pk').value, amount: $('#pa').value, note: $('#pn').value }); toast('Petty cash saved'); pet(); }));
+      $('#hg').addEventListener('click', () => run(async () => { await api('POST', '/accounts/heads', { name: $('#hn').value }); $('#hn').value = ''; heads(); }));
+      $('#hl').addEventListener('click', (e) => run(async () => { const a = e.target.closest('.hx'); if (!a) return; e.preventDefault(); await api('DELETE', '/accounts/heads/' + a.closest('.tag').dataset.id); heads(); }));
+      $('#vg').addEventListener('click', () => run(async () => { await api('POST', '/accounts/vendors', { name: $('#vn').value, mobile: $('#vm').value }); $('#vn').value = ''; $('#vm').value = ''; vendors(); }));
+      $('#vs').addEventListener('click', (e) => run(async () => { const b = e.target.closest('.vx'); if (!b) return; await api('DELETE', '/accounts/vendors/' + b.closest('tr').dataset.id); vendors(); }));
+      heads(); vendors(); exps(); pet(); inc();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'acc_cashbook', label: 'Cash book', roles: 'a', group: G, feature: 'accounts',
+    view: async (el, { api, esc, toast, table, hint, money, $ }) => {
+      el.innerHTML = '<h1>Cash book</h1>' + hint('<b>What this is for:</b> one day of money. Fees received (from receipts) and other income come in, expenses go out. Cash opening and closing balance are worked out for you. Close the day to lock it: nothing can be added or deleted for a closed day.') +
+        '<div class="panel"><div class="bar"><label>Day<input id="cd" type="date"></label><label>School opening cash Rs<input id="co" type="number" min="0" style="width:100px"></label><button id="cs" class="sec" type="button">Save opening cash</button></div><div id="cb"></div></div>';
+      $('#cd').value = today();
+      async function draw() {
+        const b = await api('GET', '/accounts/cashbook?day=' + $('#cd').value); $('#co').value = b.base_opening;
+        const rows = [];
+        b.fees_by_mode.forEach((r) => rows.push('<tr><td>Fees received</td><td>' + esc(r.mode) + '</td><td>' + money(r.t) + '</td><td></td></tr>'));
+        b.income.forEach((r) => rows.push('<tr><td>' + esc(r.source) + '</td><td>' + esc(r.mode) + '</td><td>' + money(r.amount) + '</td><td></td></tr>'));
+        b.expenses.forEach((r) => rows.push('<tr><td>' + esc(r.head) + ' to ' + esc(r.paid_to) + '</td><td>' + esc(r.mode) + '</td><td></td><td>' + money(r.amount) + '</td></tr>'));
+        b.petty_topups.forEach((r) => rows.push('<tr><td>Petty cash top-up</td><td>Cash</td><td></td><td>' + money(r.amount) + '</td></tr>'));
+        $('#cb').innerHTML = '<p>Opening cash <b>' + money(b.opening) + '</b> &nbsp; Cash in <b>' + money(b.cash_in) + '</b> &nbsp; Cash out <b>' + money(b.cash_out) + '</b> &nbsp; Closing cash <b>' + money(b.closing) + '</b> ' + (b.closed ? '<span class="tag ok">Day closed by ' + esc(b.closed_by || '') + '</span>' : '<button id="cc" type="button">Close the day</button>') + '</p>' +
+          (rows.length ? table(['Item', 'Mode', 'Received', 'Paid'], rows) : '<p class="muted">Nothing happened on this day.</p>') + '<p class="muted">Cash opening and closing count only cash. UPI, card, cheque and bank amounts are listed but go to the bank.</p>';
+      }
+      $('#cd').addEventListener('change', draw);
+      $('#cs').addEventListener('click', async () => { try { await api('PUT', '/accounts/opening', { opening_cash: $('#co').value }); toast('Saved'); draw(); } catch (e) { /* shown */ } });
+      $('#cb').addEventListener('click', async (e) => { if (!e.target.closest('#cc') || !confirm('Close this day? It cannot be reopened.')) return; try { await api('POST', '/accounts/cashbook/close', { day: $('#cd').value }); toast('Day closed'); draw(); } catch (er) { /* shown */ } });
+      draw();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'acc_statement', label: 'Income and expense statement', roles: 'a', group: G, feature: 'accounts',
+    view: async (el, { api, esc, table, hint, money, $, dl }) => {
+      el.innerHTML = '<h1>Income and expense statement</h1>' + hint('<b>What this is for:</b> a month at a glance: fees collected, other income, salaries paid and other expenses, with the surplus or deficit. Download it as a CSV file for the auditor.') +
+        '<div class="panel"><div class="bar"><label>Month<input id="sm" type="month"></label><button id="sd" class="sec" type="button">Download CSV</button></div><div id="so"></div></div>';
+      $('#sm').value = thisMonth();
+      const bars = (items) => { const mx = Math.max.apply(null, items.map((i) => i.v).concat([1])); return '<svg viewBox="0 0 520 ' + (items.length * 26 + 6) + '" width="100%" role="img" aria-label="Bar chart">' + items.map((i, k) => '<text x="0" y="' + (k * 26 + 17) + '" font-size="12">' + esc(i.l) + '</text><rect class="' + i.c + '" x="170" y="' + (k * 26 + 5) + '" width="' + Math.round(i.v / mx * 250) + '" height="16"></rect><text x="' + (176 + Math.round(i.v / mx * 250)) + '" y="' + (k * 26 + 17) + '" font-size="12">' + money(i.v) + '</text>').join('') + '</svg>'; };
+      async function draw() {
+        const s = await api('GET', '/accounts/statement?month=' + $('#sm').value);
+        const inc = s.fees.map((r) => ({ l: 'Fees (' + r.mode + ')', v: r.t, c: 'acc-bar3' })).concat(s.other.map((r) => ({ l: r.source, v: r.t, c: 'acc-bar3' })));
+        const exp = [{ l: 'Payroll paid', v: s.payroll, c: 'acc-bar2' }].concat(s.expenses.map((r) => ({ l: r.name, v: r.t, c: 'acc-bar2' })));
+        $('#so').innerHTML = '<p>Income <b>' + money(s.income_total) + '</b> &nbsp; Expense <b>' + money(s.expense_total) + '</b> &nbsp; ' + (s.surplus >= 0 ? 'Surplus' : 'Deficit') + ' <b>' + money(Math.abs(s.surplus)) + '</b></p>' +
+          '<div class="grid2"><div><h2>Income</h2>' + (inc.length ? bars(inc) : '<p class="muted">No income.</p>') + '</div><div><h2>Expense</h2>' + bars(exp) + '</div></div>' +
+          '<h2>Summary</h2>' + table(['Item', 'Amount'], inc.map((r) => '<tr><td>' + esc(r.l) + '</td><td>' + money(r.v) + '</td></tr>').concat(['<tr><td><b>Total income</b></td><td><b>' + money(s.income_total) + '</b></td></tr>'], exp.map((r) => '<tr><td>' + esc(r.l) + '</td><td>' + money(r.v) + '</td></tr>'), ['<tr><td><b>Total expense</b></td><td><b>' + money(s.expense_total) + '</b></td></tr>']));
+      }
+      $('#sm').addEventListener('change', draw); $('#sd').addEventListener('click', () => dl('/accounts/statement.csv?month=' + $('#sm').value)); draw();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'acc_budgets', label: 'Budgets', roles: 'a', group: G, feature: 'accounts',
+    view: async (el, { api, esc, toast, table, hint, money, $ }) => {
+      el.innerHTML = '<h1>Budgets</h1>' + hint('<b>What this is for:</b> set how much each expense head may spend in a month. Heads that spent more than the budget are marked in red.') + '<div class="panel"><div class="bar"><label>Month<input id="bm" type="month"></label></div><div id="bl"></div></div>';
+      $('#bm').value = thisMonth();
+      async function draw() {
+        const l = await api('GET', '/accounts/budgets?month=' + $('#bm').value);
+        $('#bl').innerHTML = table(['Head', 'Budget Rs', 'Spent', 'Left', 'Status', ''], l.map((r) => '<tr data-id="' + r.head_id + '"' + (r.over ? ' class="acc-over"' : '') + '><td>' + esc(r.name) + '</td><td><input class="bv" type="number" min="0" value="' + (r.has_budget ? r.budget : '') + '" style="width:100px"></td><td>' + money(r.spent) + '</td><td>' + (r.has_budget ? money(r.budget - r.spent) : '-') + '</td><td>' + (!r.has_budget ? '<span class="muted">No budget</span>' : r.over ? '<span class="tag bad">Over by ' + money(r.spent - r.budget) + '</span>' : '<span class="tag ok">Within budget</span>') + '</td><td><button class="sec bs" type="button">Save</button></td></tr>'));
+      }
+      $('#bm').addEventListener('change', draw);
+      $('#bl').addEventListener('click', async (e) => { const b = e.target.closest('.bs'); if (!b) return; const tr = b.closest('tr'); try { await api('PUT', '/accounts/budgets', { month: $('#bm').value, head_id: tr.dataset.id, amount: tr.querySelector('.bv').value }); toast('Budget saved'); draw(); } catch (er) { /* shown */ } });
+      draw();
+    } });
+})();
+
+})();
+;(function(){
+window.SCHOOL_PLUGINS.push({ id: 'audit', label: 'Change log', roles: 'a', group: 'Set up',
+  view: async (el, { api, esc, table, hint }) => {
+    const rows = await api('GET', '/audit');
+    el.innerHTML = '<h1>Change log</h1>' + hint('Every change made by a logged-in person: who, what and when. Only changes are listed, not what was typed.') +
+      (rows.length ? table(['When', 'Who', 'Role', 'Action', 'Where', 'Result'], rows.map((r) => '<tr><td>' + esc(r.at) + '</td><td>' + esc(r.user_name) + '</td><td>' + esc(r.role) + '</td><td>' + esc(r.method) + '</td><td>' + esc(r.path) + '</td><td>' + (r.status < 400 ? 'ok' : '<span class="tag bad">refused ' + r.status + '</span>') + '</td></tr>')) : '<p class="muted">No changes yet.</p>');
+  } });
+
+})();
+;(function(){
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '.at-tabs{display:flex;gap:6px;margin:8px 0}.at-tabs button.on{background:#1d4ed8;color:#fff}.at-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:900px){.at-two{grid-template-columns:1fr}}.at-cell{font-size:12px;line-height:1.25}.at-cell small{display:block;color:#666}.at-un{cursor:pointer;text-align:center;user-select:none}.at-un.x{background:#fecaca}.at-dbl{background:#e0f2fe}';
+  document.head.appendChild(st);
+  const DN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  window.SCHOOL_PLUGINS.push({ id: 'autottable', label: 'Timetable generator', roles: 'a', group: 'Academics', feature: 'timetable',
+    view: async (el, { api, esc, toast, table, hint, openModal, $, $$ }) => {
+      let setup, tab = 'req';
+      el.innerHTML = '<h1>Timetable generator</h1>' + hint('Tell the system how many periods each class needs per subject and when teachers are not free, press Generate, check the draft and the conflict list, then Publish to replace the live timetable. The old timetable is kept so you can restore it.') +
+        '<div class="at-tabs"><button type="button" data-t="req">1. Periods per week</button><button type="button" data-t="un">2. Teacher availability</button><button type="button" data-t="gen">3. Draft and publish</button></div><div id="atb"></div>';
+      const tabs = () => $$('.at-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
+      const lessonIdx = () => setup.cfg.periods.map((p, i) => (p.break ? -1 : i)).filter((i) => i >= 0);
+      async function reload() { setup = await api('GET', '/autottable/setup'); }
+
+      function viewReq() {
+        const body = $('#atb');
+        body.innerHTML = '<div class="bar"><label>Class<select id="rc">' + setup.classes.map((c) => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join('') + '</select></label><label>Max periods per teacher per day<input type="number" id="rmx" min="1" max="16" value="' + setup.max_per_day + '" style="width:70px"></label><button type="button" class="sec" id="rmxs">Save max</button></div><div id="rg"></div><p><button type="button" id="rs">Save this class</button> <button type="button" class="sec" id="rall">Save and copy to all classes</button> <span id="rt" class="muted"></span></p>';
+        const cap = setup.cfg.days.length * lessonIdx().length;
+        const draw = () => {
+          const cid = Number($('#rc').value), cur = {}; setup.requirements.filter((r) => r.class_id === cid).forEach((r) => { cur[r.subject_id] = r; });
+          $('#rg').innerHTML = table(['Subject', 'Periods per week', 'Double period (two in a row)'], setup.subjects.map((s) => '<tr data-s="' + s.id + '"><td>' + esc(s.name) + '</td><td><input type="number" min="0" max="' + cap + '" value="' + (cur[s.id] ? cur[s.id].periods_per_week : 0) + '" style="width:70px"></td><td><input type="checkbox"' + (cur[s.id] && cur[s.id].double_period ? ' checked' : '') + '></td></tr>'));
+          total();
+        };
+        const items = () => $$('#rg tr[data-s]').map((tr) => ({ subject_id: Number(tr.dataset.s), periods: Number(tr.querySelector('input[type=number]').value) || 0, double: tr.querySelector('input[type=checkbox]').checked })).filter((x) => x.periods > 0);
+        const total = () => { const n = items().reduce((a, x) => a + x.periods, 0); $('#rt').textContent = 'Total ' + n + ' of ' + cap + ' lesson periods in the week.'; };
+        $('#rc').addEventListener('change', draw); $('#rg').addEventListener('input', total);
+        $('#rs').addEventListener('click', async () => { try { await api('PUT', '/autottable/requirements', { class_id: Number($('#rc').value), items: items() }); await reload(); toast('Saved.'); } catch (e) { toast(e.message); } });
+        $('#rall').addEventListener('click', async () => { try { const it = items(); for (const c of setup.classes) await api('PUT', '/autottable/requirements', { class_id: c.id, items: it }); await reload(); toast('Copied to all classes.'); } catch (e) { toast(e.message); } });
+        $('#rmxs').addEventListener('click', async () => { try { await api('PUT', '/autottable/settings', { max_per_day: Number($('#rmx').value) }); await reload(); toast('Saved.'); } catch (e) { toast(e.message); } });
+        draw();
+      }
+
+      function viewUn() {
+        const body = $('#atb'), L = lessonIdx();
+        body.innerHTML = '<div class="bar"><label>Teacher<select id="ut">' + setup.teachers.map((t) => '<option value="' + t.id + '">' + esc(t.name) + (t.subject ? ' (' + esc(t.subject) + ')' : '') + '</option>').join('') + '</select></label></div><p class="muted">Click a period to mark the teacher as not available (red). Click again to clear.</p><div id="ug"></div><p><button type="button" id="us">Save availability</button></p>';
+        const draw = () => {
+          const tid = Number($('#ut').value), bad = new Set(setup.unavail.filter((u) => u.staff_id === tid).map((u) => u.day + ':' + u.period));
+          $('#ug').innerHTML = table(['Day'].concat(L.map((p) => esc(setup.cfg.periods[p].name))), setup.cfg.days.map((d) => '<tr><td><b>' + DN[d] + '</b></td>' + L.map((p) => '<td class="at-un' + (bad.has(d + ':' + p) ? ' x' : '') + '" data-d="' + d + '" data-p="' + p + '">' + (bad.has(d + ':' + p) ? 'Not free' : 'Free') + '</td>').join('') + '</tr>'));
+        };
+        $('#ut').addEventListener('change', draw);
+        $('#ug').addEventListener('click', (e) => { const c = e.target.closest('.at-un'); if (!c) return; c.classList.toggle('x'); c.textContent = c.classList.contains('x') ? 'Not free' : 'Free'; });
+        $('#us').addEventListener('click', async () => {
+          const slots = $$('#ug .at-un.x').map((c) => ({ day: Number(c.dataset.d), period: Number(c.dataset.p) }));
+          try { await api('PUT', '/autottable/unavail', { staff_id: Number($('#ut').value), slots }); await reload(); toast('Saved.'); } catch (e) { toast(e.message); }
+        });
+        draw();
+      }
+
+      async function viewGen() {
+        const body = $('#atb'), d = await api('GET', '/autottable/draft'), pubs = await api('GET', '/autottable/publishes');
+        const cn = (id) => (setup.classes.find((c) => c.id === id) || {}).name || id;
+        let h = '<div class="bar"><label>Variation<input type="number" id="gs" min="1" value="' + (d.draft ? d.draft.seed : 1) + '" style="width:80px"></label><button type="button" id="gg">Generate draft</button>' + (d.draft ? '<button type="button" id="gp">Publish this draft</button><button type="button" class="sec" id="gd">Discard draft</button>' : '') + '</div>';
+        if (!d.draft) h += '<p class="muted">No draft yet. Use a different Variation number to get a different arrangement.</p>';
+        else {
+          const r = d.draft.report;
+          h += '<div class="panel"><h2>Result</h2><p>Placed <b>' + r.placed + '</b> of <b>' + r.requested + '</b> periods in ' + r.ms + ' ms.' + (r.unplaced.length ? ' <span class="tag bad">' + r.unplaced.length + ' subject(s) not fully placed</span>' : ' <span class="tag ok">No clashes, everything placed</span>') + '</p>' +
+            (r.unplaced.length ? table(['Class', 'Subject', 'Periods missing', 'Why'], r.unplaced.map((u) => '<tr><td>' + esc(cn(u.class_id)) + '</td><td>' + esc(u.subject) + '</td><td>' + u.missing + '</td><td>' + esc(u.reason) + '</td></tr>')) : '') +
+            (r.warnings.length ? '<p class="muted">' + r.warnings.length + ' subject(s) have no teacher set up, so they were placed without clash checks.</p>' : '') + '</div>';
+          const cls = setup.classes.filter((c) => d.draft.class_ids.includes(c.id)), tch = [...new Map(d.rows.filter((x) => x.staff_id).map((x) => [x.staff_id, x.teacher])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+          h += '<div class="at-two"><div class="panel"><h2>Class view</h2><label>Class<select id="vc">' + cls.map((c) => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join('') + '</select></label><div id="vcg"></div></div><div class="panel"><h2>Teacher view</h2><label>Teacher<select id="vt">' + tch.map((t) => '<option value="' + t[0] + '">' + esc(t[1]) + '</option>').join('') + '</select></label><div id="vtg"></div></div></div>';
+        }
+        h += '<div class="panel"><h2>Published history</h2>' + (pubs.length ? table(['When', 'By', 'Classes', 'Status', ''], pubs.map((p) => '<tr><td>' + esc(p.at) + '</td><td>' + esc(p.published_by || '') + '</td><td>' + p.classes + '</td><td>' + (p.restored ? 'Restored' : 'Live') + '</td><td>' + (p.restored ? '' : '<button type="button" class="sec rs" data-id="' + p.id + '">Restore the replaced timetable</button>') + '</td></tr>')) : '<p class="muted">Nothing published yet.</p>') + '</div>';
+        body.innerHTML = h;
+        const L = lessonIdx();
+        const grid = (cells, label) => table(['Day'].concat(L.map((p) => esc(setup.cfg.periods[p].name))), setup.cfg.days.map((dd) => '<tr><td><b>' + DN[dd] + '</b></td>' + L.map((p) => { const c = cells[dd + ':' + p]; return '<td class="at-cell">' + (c ? esc(c[0]) + '<small>' + esc(c[1] || '') + '</small>' : '-') + '</td>'; }).join('') + '</tr>'));
+        if (d.draft) {
+          const drawC = () => { const id = Number($('#vc').value), m = {}; d.rows.filter((x) => x.class_id === id).forEach((x) => { m[x.day + ':' + x.period] = [x.subject, x.teacher || 'no teacher']; }); $('#vcg').innerHTML = grid(m); };
+          const drawT = () => { const id = Number($('#vt').value), m = {}; d.rows.filter((x) => x.staff_id === id).forEach((x) => { m[x.day + ':' + x.period] = [x.subject, cn(x.class_id)]; }); $('#vtg').innerHTML = $('#vt').value ? grid(m) : ''; };
+          $('#vc').addEventListener('change', drawC); $('#vt').addEventListener('change', drawT); drawC(); drawT();
+          $('#gd').addEventListener('click', async () => { await api('DELETE', '/autottable/draft'); viewGen(); });
+          $('#gp').addEventListener('click', () => {
+            openModal('<h2>Publish this timetable?</h2><p>This replaces the live timetable of ' + d.draft.class_ids.length + ' class(es). The current one is saved so you can restore it later.</p><p><button type="button" id="pc">Yes, publish</button> <button type="button" class="sec" onclick="document.getElementById(\'modal\').hidden=true">Cancel</button></p>');
+            $('#pc').addEventListener('click', async () => { try { await api('POST', '/autottable/publish', { confirm: true }); $('#modal').hidden = true; toast('Published.'); viewGen(); } catch (e) { toast(e.message); } });
+          });
+        }
+        $('#gg').addEventListener('click', async () => { $('#gg').disabled = true; try { await api('POST', '/autottable/generate', { seed: Number($('#gs').value) || 1 }); } catch (e) { toast(e.message); } viewGen(); });
+        $$('.rs').forEach((b) => b.addEventListener('click', () => {
+          openModal('<h2>Restore the old timetable?</h2><p>The classes in this publish go back to the timetable they had before.</p><p><button type="button" id="rc2">Yes, restore</button> <button type="button" class="sec" onclick="document.getElementById(\'modal\').hidden=true">Cancel</button></p>');
+          $('#rc2').addEventListener('click', async () => { try { await api('POST', '/autottable/restore/' + b.dataset.id, { confirm: true }); $('#modal').hidden = true; toast('Restored.'); viewGen(); } catch (e) { toast(e.message); } });
+        }));
+      }
+
+      const show = async () => { tabs(); if (tab === 'req') viewReq(); else if (tab === 'un') viewUn(); else await viewGen(); };
+      $$('.at-tabs button').forEach((b) => b.addEventListener('click', async () => { tab = b.dataset.t; await reload(); show(); }));
+      await reload(); show();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
   const KC = { holiday: '#c0392b', exam: '#2b4c9b', event: '#1e8449', ptm: '#b9770e' };
   const KL = { holiday: 'Holiday', exam: 'Exam', event: 'Event', ptm: 'PTM' };
   if (!document.getElementById('cal-style')) {
@@ -98,6 +288,76 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
 })();
 ;(function(){
 (function () {
+  const PS = 'body{font-family:Arial,sans-serif;margin:8mm}h2,h3{margin:2px 0}table{border-collapse:collapse;width:100%}td,th{border:1px solid #333;padding:4px 6px;font-size:12px;text-align:left}.card{border:1px solid #333;border-radius:6px;padding:6px;box-sizing:border-box;font-size:11px}.pg{page-break-after:always}';
+  const code39 = (txt) => {
+    const P = { '0': 'nnnwwnwnn', '1': 'wnnwnnnnw', '2': 'nnwwnnnnw', '3': 'wnwwnnnnn', '4': 'nnnwwnnnw', '5': 'wnnwwnnnn', '6': 'nnwwwnnnn', '7': 'nnnwnnwnw', '8': 'wnnwnnwnn', '9': 'nnwwnnwnn', 'A': 'wnnnnwnnw', 'B': 'nnwnnwnnw', 'C': 'wnwnnwnnn', 'D': 'nnnnwwnnw', 'E': 'wnnnwwnnn', 'F': 'nnwnwwnnn', 'G': 'nnnnnwwnw', 'H': 'wnnnnwwnn', 'I': 'nnwnnwwnn', 'J': 'nnnnwwwnn', 'K': 'wnnnnnnww', 'L': 'nnwnnnnww', 'M': 'wnwnnnnwn', 'N': 'nnnnwnnww', 'O': 'wnnnwnnwn', 'P': 'nnwnwnnwn', 'Q': 'nnnnnnwww', 'R': 'wnnnnnwwn', 'S': 'nnwnnnwwn', 'T': 'nnnnwnwwn', 'U': 'wwnnnnnnw', 'V': 'nwwnnnnnw', 'W': 'wwwnnnnnn', 'X': 'nwnnwnnnw', 'Y': 'wwnnwnnnn', 'Z': 'nwwnwnnnn', '-': 'nwnnnnwnw', '*': 'nwnnwnwnn' };
+    const s = '*' + String(txt).toUpperCase().replace(/[^0-9A-Z-]/g, '') + '*'; let x = 0, out = '';
+    for (const ch of s) { const p = P[ch]; for (let i = 0; i < 9; i++) { const w = p[i] === 'w' ? 3 : 1; if (i % 2 === 0) out += '<rect x="' + x + '" y="0" width="' + w + '" height="26" fill="#000"/>'; x += w; } x += 1; }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + x + ' 26" width="120" height="26" preserveAspectRatio="none">' + out + '</svg>';
+  };
+  const win = (title, body) => { const w = window.open('', '_blank'); if (!w) return false; w.document.write('<!doctype html><title>' + title + '</title><style>' + PS + '</style>' + body); w.document.close(); setTimeout(() => w.print(), 400); return true; };
+  window.SCHOOL_PLUGINS.push({ id: 'cards_id', label: 'ID cards', roles: 'a', group: 'Academics', feature: 'cards',
+    view: async (el, { api, esc, toast, opts, hint, $ }) => {
+      const classes = await api('GET', '/classes');
+      el.innerHTML = '<h1>ID cards</h1>' + hint('Print ID cards for one class or for all staff, eight to an A4 page.') +
+        '<div class="bar"><label>Cards for<select id="ck"><option value="students">Students of a class</option><option value="staff">All staff</option></select></label><label id="ccl">Class<select id="cc">' + opts(classes) + '</select></label><button type="button" id="cp">Print cards</button></div>';
+      $('#ck').onchange = () => { $('#ccl').style.display = $('#ck').value === 'staff' ? 'none' : ''; };
+      $('#cp').onclick = async () => { try {
+        const kind = $('#ck').value, d = await api('GET', '/cards/people?kind=' + kind + (kind === 'students' ? '&class_id=' + $('#cc').value : ''));
+        if (!d.rows.length) return toast('Nobody to print.');
+        const card = (r) => '<div class="card" style="width:92mm;height:62mm;display:inline-block;vertical-align:top;margin:1mm"><div style="text-align:center;font-weight:bold;font-size:13px;border-bottom:1px solid #333;padding-bottom:2px">' + esc(d.school) + '</div><div style="display:flex;gap:8px;margin-top:4px"><img src="/api/photo/' + d.kind + '/' + r.id + '" width="70" height="86" style="object-fit:cover;border:1px solid #999" onerror="this.style.visibility=\'hidden\'"><div><div style="font-size:14px;font-weight:bold">' + esc(r.name) + '</div><div>' + esc(r.line) + '</div>' + (r.guardian ? '<div>Guardian: ' + esc(r.guardian) + '</div>' : '') + '<div>Mobile: ' + esc(r.mobile || '-') + '</div>' + (r.blood ? '<div>Blood group: ' + esc(r.blood) + '</div>' : '') + '<div>Valid: ' + esc(d.valid) + '</div></div></div><div style="text-align:center;margin-top:4px">' + code39(r.code) + '<div style="font-size:10px">' + esc(r.code) + '</div></div></div>';
+        let body = ''; for (let i = 0; i < d.rows.length; i += 8) body += '<div class="pg">' + d.rows.slice(i, i + 8).map(card).join('') + '</div>';
+        if (!win('ID cards', body)) toast('Allow pop-ups to print.');
+      } catch (e) { toast(e.message || 'Failed'); } };
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'cards_sheet', label: 'Exam datesheet', roles: 'a', group: 'Academics', feature: 'cards',
+    view: async (el, { api, esc, toast, table, opts, hint, todayIso, $ }) => {
+      const [classes, exams] = await Promise.all([api('GET', '/classes'), api('GET', '/exams')]);
+      el.innerHTML = '<h1>Exam datesheet</h1>' + hint('For each exam and class, list the papers with date, time and room. Print the datesheet to display on the notice board.') +
+        '<div class="bar"><label>Exam<select id="de">' + opts(exams) + '</select></label><label>Class<select id="dc">' + opts(classes, '', 'All classes') + '</select></label><button type="button" id="dprint" class="sec">Print</button></div>' +
+        '<div class="panel"><h2>Add a paper</h2><div class="bar"><label>Class<select id="ac">' + opts(classes) + '</select></label><label>Subject<input id="as" maxlength="60"></label><label>Date<input type="date" id="ad" value="' + todayIso() + '"></label><label>Start<input type="time" id="at" value="09:00"></label><label>End<input type="time" id="an" value="12:00"></label><label>Room<input id="ar" maxlength="40"></label><button type="button" id="aadd">Add</button></div></div><div id="dl"></div>';
+      let cur = null;
+      const draw = async () => { if (!$('#de').value) { $('#dl').innerHTML = '<p class="muted">No exams yet.</p>'; return; }
+        cur = await api('GET', '/cards/datesheet?exam_id=' + $('#de').value + ($('#dc').value ? '&class_id=' + $('#dc').value : ''));
+        $('#dl').innerHTML = cur.rows.length ? table(['Class', 'Subject', 'Date', 'Start', 'End', 'Room', ''], cur.rows.map((r) => '<tr><td>' + esc(r.class) + '</td><td>' + esc(r.subject) + '</td><td>' + esc(r.exam_date) + '</td><td>' + esc(r.start_time) + '</td><td>' + esc(r.end_time) + '</td><td>' + esc(r.room || '-') + '</td><td><button type="button" class="sec rm" data-id="' + r.id + '">Delete</button></td></tr>')) : '<p class="muted">No papers entered.</p>'; };
+      $('#de').onchange = draw; $('#dc').onchange = draw;
+      $('#aadd').onclick = async () => { try { await api('POST', '/cards/datesheet', { exam_id: +$('#de').value, class_id: +$('#ac').value, subject: $('#as').value, exam_date: $('#ad').value, start_time: $('#at').value, end_time: $('#an').value, room: $('#ar').value }); $('#as').value = ''; toast('Added'); draw(); } catch (e) { toast(e.message || 'Failed'); } };
+      $('#dl').addEventListener('click', async (e) => { const b = e.target.closest('.rm'); if (!b) return; try { await api('DELETE', '/cards/datesheet/' + b.dataset.id); draw(); } catch (x) { toast(x.message); } });
+      $('#dprint').onclick = () => { if (!cur || !cur.rows.length) return toast('Nothing to print.');
+        const body = '<h2 style="text-align:center">' + esc(cur.school) + '</h2><h3 style="text-align:center">Datesheet: ' + esc(cur.exam) + '</h3><table><tr><th>Class</th><th>Subject</th><th>Date</th><th>Time</th><th>Room</th></tr>' + cur.rows.map((r) => '<tr><td>' + esc(r.class) + '</td><td>' + esc(r.subject) + '</td><td>' + esc(r.exam_date) + '</td><td>' + esc(r.start_time) + ' - ' + esc(r.end_time) + '</td><td>' + esc(r.room || '') + '</td></tr>').join('') + '</table>';
+        if (!win('Datesheet', body)) toast('Allow pop-ups to print.'); };
+      draw();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'cards_admit', label: 'Admit cards and seating', roles: 'a', group: 'Academics', feature: 'cards',
+    view: async (el, { api, esc, toast, table, opts, hint, $, $$ }) => {
+      const [classes, exams] = await Promise.all([api('GET', '/classes'), api('GET', '/exams')]);
+      el.innerHTML = '<h1>Admit cards and seating</h1>' + hint('Print hall tickets for a class from its datesheet, set up exam rooms, and seat students automatically with different classes side by side.') +
+        '<div class="bar"><label>Exam<select id="xe">' + opts(exams) + '</select></label></div>' +
+        '<div class="panel"><h2>Admit cards</h2><div class="bar"><label>Class<select id="xc">' + opts(classes) + '</select></label><button type="button" id="xp">Print admit cards</button></div></div>' +
+        '<div class="panel"><h2>Rooms</h2><div id="rl"></div><div class="bar"><label>Room name<input id="rn" maxlength="40"></label><label>Seats<input type="number" id="rc" value="30" min="1" max="500"></label><button type="button" id="ra">Add room</button></div></div>' +
+        '<div class="panel"><h2>Seating plan</h2><div class="bar" id="sc">' + classes.map((c) => '<label><input type="checkbox" value="' + c.id + '"> ' + esc(c.name) + '</label>').join(' ') + '</div><div class="bar"><button type="button" id="sa">Allocate seats</button><button type="button" id="sp" class="sec">Print room sheets</button></div></div>';
+      const run = async (f) => { try { await f(); } catch (e) { toast(e.message || 'Failed'); } };
+      const rooms = () => run(async () => { const r = await api('GET', '/cards/rooms'); $('#rl').innerHTML = r.length ? table(['Room', 'Seats', ''], r.map((x) => '<tr><td>' + esc(x.name) + '</td><td>' + x.capacity + '</td><td><button type="button" class="sec rx" data-id="' + x.id + '">Delete</button></td></tr>')) : '<p class="muted">No rooms yet.</p>'; });
+      $('#rl').addEventListener('click', (e) => { const b = e.target.closest('.rx'); if (b) run(async () => { await api('DELETE', '/cards/rooms/' + b.dataset.id); rooms(); }); });
+      $('#ra').onclick = () => run(async () => { await api('POST', '/cards/rooms', { name: $('#rn').value, capacity: +$('#rc').value }); $('#rn').value = ''; rooms(); });
+      $('#sa').onclick = () => run(async () => { const ids = $$('#sc input:checked').map((x) => +x.value); const r = await api('POST', '/cards/seating', { exam_id: +$('#xe').value, class_ids: ids }); toast(r.seated + ' students seated'); });
+      $('#xp').onclick = () => run(async () => { const d = await api('GET', '/cards/admit?exam_id=' + $('#xe').value + '&class_id=' + $('#xc').value);
+        const pap = '<table><tr><th>Subject</th><th>Date</th><th>Time</th><th>Room</th></tr>' + d.papers.map((p) => '<tr><td>' + esc(p.subject) + '</td><td>' + esc(p.exam_date) + '</td><td>' + esc(p.start_time) + '-' + esc(p.end_time) + '</td><td>' + esc(p.room || '') + '</td></tr>').join('') + '</table>';
+        const body = d.rows.map((r, i) => '<div class="card" style="margin-bottom:6mm;' + (i % 2 === 1 ? 'page-break-after:always' : '') + '"><h2 style="text-align:center">' + esc(d.school) + '</h2><div style="text-align:center"><b>Admit card: ' + esc(d.exam) + '</b></div><p><b>' + esc(r.name) + '</b> | Class ' + esc(d.class) + ' | Roll ' + r.roll + ' | Admission ' + esc(r.code) + '<br>Hall ticket no: <b>' + esc(r.ticket_no) + '</b>' + (r.room ? ' | Room ' + esc(r.room) + ', bench ' + r.bench + ' seat ' + r.seat : '') + '</p>' + pap + '<p style="margin-top:14mm">Class teacher signature ________ &nbsp; Principal signature ________</p></div>').join('');
+        if (!win('Admit cards', body)) toast('Allow pop-ups to print.'); });
+      $('#sp').onclick = () => run(async () => { const d = await api('GET', '/cards/seating?exam_id=' + $('#xe').value); if (!d.rows.length) return toast('Allocate seats first.');
+        const by = {}; d.rows.forEach((r) => (by[r.room] = by[r.room] || []).push(r));
+        const body = Object.keys(by).map((n) => '<div class="pg"><h2>' + esc(d.school) + '</h2><h3>' + esc(d.exam) + ': Room ' + esc(n) + ' (' + by[n].length + ' students)</h3><table><tr><th>Bench</th><th>Seat</th><th>Student</th><th>Class</th><th>Roll</th></tr>' + by[n].map((r) => '<tr><td>' + r.bench + '</td><td>' + r.seat + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.class) + '</td><td>' + r.roll + '</td></tr>').join('') + '</table></div>').join('');
+        if (!win('Room sheets', body)) toast('Allow pop-ups to print.'); });
+      rooms();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
   const KIND = { sibling: 'Sibling', staff_child: 'Staff child', merit: 'Merit', need: 'Need based', other: 'Other' };
   window.SCHOOL_PLUGINS.push({ id: 'concessions', label: 'Concessions and fines', roles: 'a', group: 'Money and reports', feature: 'concessions',
     view: async (el, { api, esc, toast, table, opts, hint, money, $ }) => {
@@ -130,6 +390,77 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
       el.innerHTML = '<h1>Fee defaulters</h1>' + hint('<b>What this is for:</b> students with unpaid months, after concessions and late fines, with the guardian mobile for follow-up. Download the list as a CSV file.') + '<div class="panel"><div class="bar"><label>Months due at least<input id="mn" type="number" min="1" max="24" value="2" style="width:70px"></label><button id="go" type="button">Show</button><button id="cv" class="sec" type="button">Download CSV</button></div><div id="out"></div></div>';
       async function draw() { const l = await api('GET', '/concessions/defaulters?min=' + $('#mn').value); $('#out').innerHTML = l.length ? '<p class="muted">' + l.length + ' student(s), total due ' + money(l.reduce((a, s) => a + s.net, 0)) + '</p>' + table(['Student', 'Class', 'Months', 'Fee', 'Concession', 'Late fine', 'Amount due', 'Guardian', 'Mobile'], l.map((s) => '<tr><td>' + esc(s.name) + '</td><td>' + esc(s.class) + '</td><td>' + s.months + '</td><td>' + money(s.gross) + '</td><td>- ' + money(s.concession) + '</td><td>+ ' + money(s.fine) + '</td><td><b>' + money(s.net) + '</b></td><td>' + esc(s.guardian) + '</td><td>' + esc(s.mobile) + '</td></tr>')) : '<p class="muted">No defaulters.</p>'; }
       $('#go').addEventListener('click', draw); $('#cv').addEventListener('click', () => dl('/concessions/defaulters.csv?min=' + $('#mn').value)); draw();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '.dc-exp{color:#b45309;font-weight:600}.dc-late{color:#b91c1c;font-weight:600}.dc-ok{color:#15803d}.dc-no{color:#b91c1c}';
+  document.head.appendChild(st);
+  const MAXB = 600 * 1024;
+  async function fetchBlob(url) { const r = await fetch('/api' + url, { credentials: 'same-origin', headers: { 'x-requested-with': 'school-app' } }); if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'Download failed.'); } return r.blob(); }
+  async function download(url, name) { const b = await fetchBlob(url), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+  async function upload(pid, ent, id, tid, file, exp, toast) {
+    if (file.size > MAXB) { toast('File is too large. Maximum 600 KB.'); return false; }
+    const blob = new Blob([await file.arrayBuffer()], { type: file.type || 'application/octet-stream' });
+    const r = await fetch('/api/documents/person/' + ent + '/' + id + '/' + tid + '?filename=' + encodeURIComponent(file.name) + (exp ? '&expires_on=' + exp : ''), { method: 'PUT', headers: { 'content-type': file.type || 'application/octet-stream', 'x-requested-with': 'school-app' }, body: blob, credentials: 'same-origin' });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); toast(j.error || 'Document not saved.'); return false; }
+    return true;
+  }
+  window.SCHOOL_PLUGINS.push({ id: 'documents', label: 'Documents', roles: 'at', group: 'People', feature: 'documents',
+    view: async (el, { api, esc, toast, table, opts, hint, openModal, me, $ }) => {
+      const isAdmin = !me || me.role === 'admin';
+      el.innerHTML = '<h1>Documents</h1>' + hint('Keep scanned documents (birth certificate, Aadhaar copy, transfer certificate, certificates) for each student and staff member. PDF, JPG, PNG or WebP, up to 600 KB each.' + (isAdmin ? '' : ' You can view documents of your own class students.')) +
+        '<div class="bar"><label>Show<select id="dk"><option value="student">Students</option>' + (isAdmin ? '<option value="staff">Staff</option>' : '') + '</select></label><label id="dcw">Class<select id="dc"></select></label>' +
+        (isAdmin ? '<button type="button" class="sec" id="dtypes">Document types</button><button type="button" class="sec" id="dmiss">Missing documents</button><button type="button" class="sec" id="dexp">Expiring soon</button>' : '') + '</div><div id="dl"></div>';
+      const classes = await api('GET', '/classes'); $('#dc').innerHTML = opts(classes, '', 'All classes');
+      const draw = async () => {
+        const k = $('#dk').value; $('#dcw').style.display = k === 'student' ? '' : 'none';
+        const r = await api('GET', '/documents/people/' + k + ($('#dc').value && k === 'student' ? '?class_id=' + $('#dc').value : ''));
+        $('#dl').innerHTML = r.people.length ? table(['Name', k === 'student' ? 'Class' : 'Role', 'Required documents held', ''], r.people.map((p) => '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.detail) + '</td><td class="' + (p.have >= r.required ? 'dc-ok' : 'dc-no') + '">' + p.have + ' of ' + r.required + '</td><td><button type="button" class="sec dop" data-id="' + p.id + '" data-n="' + esc(p.name) + '">Open</button></td></tr>')) : '<p class="muted">Nobody to show.</p>';
+      };
+      const person = async (ent, id, name) => {
+        const d = await api('GET', '/documents/person/' + ent + '/' + id), by = new Map(d.docs.map((x) => [x.doc_type_id, x]));
+        const body = () => '<h2>' + esc(name) + '</h2>' + (d.types.length ? table(['Document', 'File', 'Expires', ''], d.types.map((t) => { const x = by.get(t.id); return '<tr><td>' + esc(t.name) + (t.required ? ' *' : '') + '</td><td>' + (x ? esc(x.filename) + ' (' + Math.ceil(x.size / 1024) + ' KB)' : '<span class="dc-no">Missing</span>') + '</td><td>' + (x && x.expires_on ? esc(x.expires_on) : '-') + '</td><td>' + (x ? '<button type="button" class="sec dget" data-id="' + x.id + '" data-f="' + esc(x.filename) + '">Download</button>' : '') + (isAdmin ? ' <label class="sec" style="cursor:pointer;display:inline-block">' + (x ? 'Replace' : 'Upload') + '<input type="file" class="dup" hidden accept="application/pdf,image/jpeg,image/png,image/webp" data-t="' + t.id + '" data-x="' + (t.has_expiry ? 1 : 0) + '"></label>' + (x ? ' <button type="button" class="sec ddel" data-id="' + x.id + '">Delete</button>' : '') : '') + '</td></tr>'; })) + '<p class="muted">* required</p>' : '<p class="muted">No document types yet.</p>');
+        openModal(body());
+        const root = document.getElementById('modal-body') || document;
+        root.onclick = async (e) => {
+          const g = e.target.closest('.dget'), x = e.target.closest('.ddel');
+          if (g) { try { await download('/documents/file/' + g.dataset.id, g.dataset.f); } catch (er) { toast(er.message); } }
+          if (x && confirm('Delete this document?')) { await api('DELETE', '/documents/file/' + x.dataset.id); toast('Deleted.'); person(ent, id, name); draw(); }
+        };
+        root.onchange = async (e) => {
+          const f = e.target.closest('.dup'); if (!f || !f.files[0]) return;
+          let exp = ''; if (f.dataset.x === '1') { exp = prompt('Expiry date (YYYY-MM-DD), or leave blank:') || ''; if (exp && !/^\d{4}-\d{2}-\d{2}$/.test(exp)) { toast('Date must look like 2027-03-31.'); return; } }
+          if (await upload(null, ent, id, f.dataset.t, f.files[0], exp, toast)) { toast('Document saved.'); person(ent, id, name); draw(); }
+        };
+      };
+      $('#dl').addEventListener('click', (e) => { const b = e.target.closest('.dop'); if (b) person($('#dk').value, b.dataset.id, b.dataset.n); });
+      $('#dk').addEventListener('change', draw); $('#dc').addEventListener('change', draw);
+      if (isAdmin) {
+        $('#dmiss').addEventListener('click', async () => {
+          const k = $('#dk').value, rows = await api('GET', '/documents/missing?entity=' + k);
+          openModal('<h2>Missing documents (' + (k === 'student' ? 'students' : 'staff') + ')</h2><div class="bar"><button type="button" id="dcsv">Download CSV</button></div>' + (rows.length ? table(['Name', 'Class or role', 'Missing'], rows.map((r) => '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.detail) + '</td><td>' + esc(r.missing.join(', ')) + '</td></tr>')) : '<p class="muted">Nothing is missing.</p>'));
+          document.getElementById('dcsv').addEventListener('click', () => download('/documents/missing.csv?entity=' + k, 'missing-documents.csv').catch((er) => toast(er.message)));
+        });
+        $('#dexp').addEventListener('click', async () => {
+          const rows = await api('GET', '/documents/expiring?days=60');
+          openModal('<h2>Expiring within 60 days</h2>' + (rows.length ? table(['Person', 'Document', 'Expires', 'Days left'], rows.map((r) => '<tr><td>' + esc(r.person) + ' (' + esc(r.entity) + ')</td><td>' + esc(r.type) + '</td><td>' + esc(r.expires_on) + '</td><td class="' + (r.days_left < 0 ? 'dc-late' : 'dc-exp') + '">' + (r.days_left < 0 ? 'Expired' : r.days_left) + '</td></tr>')) : '<p class="muted">No documents are expiring soon.</p>'));
+        });
+        $('#dtypes').addEventListener('click', async () => {
+          const show = async () => {
+            const ts = await api('GET', '/documents/types');
+            openModal('<h2>Document types</h2>' + table(['For', 'Name', 'Required', 'Has expiry', ''], ts.map((t) => '<tr><td>' + esc(t.applies) + '</td><td>' + esc(t.name) + '</td><td>' + (t.required ? 'Yes' : 'No') + '</td><td>' + (t.has_expiry ? 'Yes' : 'No') + '</td><td><button type="button" class="sec dtd" data-id="' + t.id + '">Remove</button></td></tr>')) +
+              '<div class="bar"><label>For<select id="tn1"><option value="student">Student</option><option value="staff">Staff</option></select></label><label>Name<input id="tn2" maxlength="60"></label><label><input type="checkbox" id="tn3" checked> Required</label><label><input type="checkbox" id="tn4"> Has expiry</label><button type="button" id="tnadd">Add type</button></div>');
+            document.getElementById('tnadd').addEventListener('click', async () => { try { await api('POST', '/documents/types', { applies: $('#tn1').value, name: $('#tn2').value, required: $('#tn3').checked, has_expiry: $('#tn4').checked }); show(); } catch (er) { toast(er.message); } });
+            document.querySelectorAll('.dtd').forEach((b) => b.addEventListener('click', async () => { if (confirm('Remove this type and all documents of this type?')) { await api('DELETE', '/documents/types/' + b.dataset.id); show(); draw(); } }));
+          };
+          show();
+        });
+      }
+      draw();
     } });
 })();
 
@@ -399,6 +730,88 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
 })();
 ;(function(){
 (function () {
+  if (!document.getElementById('lib2-css')) {
+    const st = document.createElement('style'); st.id = 'lib2-css';
+    st.textContent = '.l2lab{display:inline-block;border:1px dashed #999;padding:6px 8px;margin:4px;width:210px;text-align:center;vertical-align:top;font-size:12px;background:#fff}.l2card{display:inline-block;border:1px solid #444;border-radius:8px;padding:8px 10px;margin:6px;width:260px;vertical-align:top;background:#fff;font-size:12px}.l2card b{font-size:14px}@media print{body *{visibility:hidden}#l2print,#l2print *{visibility:visible}#l2print{position:absolute;left:0;top:0}}';
+    document.head.appendChild(st);
+  }
+  // Code 39 barcode as hand-written SVG (no libraries)
+  const C39 = { '0': 'nnnwwnwnn', '1': 'wnnwnnnnw', '2': 'nnwwnnnnw', '3': 'wnwwnnnnn', '4': 'nnnwwnnnw', '5': 'wnnwwnnnn', '6': 'nnwwwnnnn', '7': 'nnnwnnwnw', '8': 'wnnwnnwnn', '9': 'nnwwnnwnn', A: 'wnnnnwnnw', B: 'nnwnnwnnw', C: 'wnwnnwnnn', D: 'nnnnwwnnw', E: 'wnnnwwnnn', F: 'nnwnwwnnn', G: 'nnnnnwwnw', H: 'wnnnnwwnn', I: 'nnwnnwwnn', J: 'nnnnwwwnn', K: 'wnnnnnnww', L: 'nnwnnnnww', M: 'wnwnnnnwn', N: 'nnnnwnnww', O: 'wnnnwnnwn', P: 'nnwnwnnwn', Q: 'nnnnnnwww', R: 'wnnnnnwwn', S: 'nnwnnnwwn', T: 'nnnnwnwwn', U: 'wwnnnnnnw', V: 'nwwnnnnnw', W: 'wwwnnnnnn', X: 'nwnnwnnnw', Y: 'wwnnwnnnn', Z: 'nwwnwnnnn', '-': 'nwnnnnwnw', '.': 'wwnnnnwnn', ' ': 'nwwnnnwnn', '*': 'nwnnwnwnn' };
+  function code39(text, h) {
+    const s = '*' + String(text).toUpperCase().replace(/[^0-9A-Z.\- ]/g, '') + '*', n = 1, w = 3; let x = 10, bars = '';
+    for (const ch of s) { const p = C39[ch]; for (let i = 0; i < 9; i++) { const wd = p[i] === 'w' ? w : n; if (i % 2 === 0) bars += '<rect x="' + x + '" y="0" width="' + wd + '" height="' + h + '" fill="#000"/>'; x += wd; } x += n; }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (x + 10) + ' ' + h + '" width="190" height="' + Math.round(h * 190 / (x + 10)) + '" role="img" aria-label="Barcode ' + s.replace(/\*/g, '') + '">' + bars + '</svg>';
+  }
+  window.SCHOOL_PLUGINS.push({ id: 'library2', label: 'Library desk', roles: 'at', group: 'Facilities', feature: 'library',
+    view: async (el, { api, esc, toast, table, opts, hint, money, $ }) => {
+      const classes = await api('GET', '/classes');
+      el.innerHTML = '<h1>Library desk</h1>' + hint('Issue and return books here. The loan period, the number of books a child may hold and the fine per day come from the rules below. A child with an unpaid fine cannot borrow. If every copy is out, reserve the book; the next student in the queue is shown as <b>ready</b> when it comes back.') +
+        '<div class="panel"><h2>Issue a book</h2><div class="bar"><label>Book<select id="l2b"></select></label><label>Class<select id="l2c">' + opts(classes) + '</select></label><label>Student<select id="l2s"></select></label><button type="button" id="l2i">Issue</button><button type="button" class="sec" id="l2r">Reserve instead</button></div></div>' +
+        '<div class="panel"><h2>Books out</h2><div id="l2o"></div></div><div class="panel"><h2>Reservations</h2><div id="l2v"></div></div>' +
+        '<div class="panel"><h2>Overdue fines to collect</h2><div id="l2f"></div></div>' +
+        '<div class="panel"><h2>Library rules</h2><div class="bar"><label>Loan days<input type="number" id="r1" min="1" max="120"></label><label>Books per student<input type="number" id="r2" min="1" max="20"></label><label>Books per staff<input type="number" id="r3" min="1" max="50"></label><label>Fine per day (Rs)<input type="number" id="r4" min="0" max="1000"></label><button type="button" id="rs">Save rules</button></div><p class="muted">Staff borrowing is not recorded in the library yet, so the staff limit is saved for later.</p></div>';
+      const run = async (fn) => { try { await fn(); } catch (e) { toast(e.message || 'Failed'); } };
+      let rules;
+      const students = async () => { const l = await api('GET', '/library2/students?class_id=' + $('#l2c').value); $('#l2s').innerHTML = l.map((s) => '<option value="' + s.id + '">' + esc(s.name) + ' (roll ' + s.roll + ')</option>').join(''); };
+      const draw = async () => {
+        const d = await api('GET', '/library2/desk'); rules = d.rules;
+        $('#l2b').innerHTML = d.books.map((b) => '<option value="' + b.id + '">' + esc(b.title) + ' (' + b.available + ' of ' + b.copies + ' free' + (b.reserved ? ', ' + b.reserved + ' reserved' : '') + ')</option>').join('');
+        $('#l2o').innerHTML = d.loans.length ? table(['Book', 'Student', 'Issued', 'Due', ''], d.loans.map((i) => '<tr><td>' + esc(i.title) + '</td><td>' + esc(i.name) + ' (' + esc(i.class) + ')</td><td>' + i.issued_on + '</td><td>' + i.due_on + (i.late_days ? ' <span class="tag bad">' + i.late_days + ' day(s) late, fine ' + money(i.fine) + '</span>' : '') + '</td><td><button type="button" class="rt" data-id="' + i.id + '">Return</button></td></tr>')) : '<p class="muted">No books are out.</p>';
+        $('#l2v').innerHTML = d.reservations.length ? table(['Book', 'Student', 'Asked on', 'Place', 'Status', ''], d.reservations.map((v) => '<tr><td>' + esc(v.title) + '</td><td>' + esc(v.name) + ' (' + esc(v.class) + ')</td><td>' + v.asked_on + '</td><td>' + v.place + '</td><td>' + (v.status === 'ready' ? '<span class="tag">Ready, copy is waiting</span>' : 'Waiting') + '</td><td><button type="button" class="sec cx" data-id="' + v.id + '">Cancel</button></td></tr>')) : '<p class="muted">No reservations.</p>';
+        $('#r1').value = rules.loan_days; $('#r2').value = rules.max_student; $('#r3').value = rules.max_staff; $('#r4').value = rules.fine_per_day;
+        const f = await api('GET', '/library2/fines?status=pending');
+        $('#l2f').innerHTML = f.length ? table(['Student', 'Book', 'Days late', 'Fine', ''], f.map((x) => '<tr><td>' + esc(x.name) + ' (' + esc(x.class) + ')</td><td>' + esc(x.title) + '</td><td>' + x.late_days + '</td><td>' + money(x.amount) + '</td><td><button type="button" class="fp" data-id="' + x.id + '" data-a="pay">Collected</button> <button type="button" class="sec fp" data-id="' + x.id + '" data-a="waive">Waive</button></td></tr>')) : '<p class="muted">No unpaid fines.</p>';
+      };
+      $('#l2c').onchange = () => run(students);
+      $('#l2i').onclick = () => run(async () => { const r = await api('POST', '/library2/issue', { book_id: Number($('#l2b').value), student_id: Number($('#l2s').value) }); toast('Issued for ' + r.loan_days + ' days.'); await draw(); });
+      $('#l2r').onclick = () => run(async () => { await api('POST', '/library2/reservations', { book_id: Number($('#l2b').value), student_id: Number($('#l2s').value) }); toast('Reserved.'); await draw(); });
+      $('#rs').onclick = () => run(async () => { await api('PUT', '/library2/rules', { loan_days: Number($('#r1').value), max_student: Number($('#r2').value), max_staff: Number($('#r3').value), fine_per_day: Number($('#r4').value) }); toast('Rules saved.'); await draw(); });
+      el.onclick = (e) => run(async () => {
+        const r = e.target.closest('.rt'), c = e.target.closest('.cx'), f = e.target.closest('.fp');
+        if (r) { const x = await api('POST', '/library2/return/' + r.dataset.id); toast((x.fine ? 'Returned late. Fine ' + money(x.fine) + '. ' : 'Returned. ') + (x.reserved_for ? 'Held for ' + x.reserved_for + '.' : '')); await draw(); }
+        else if (c) { await api('DELETE', '/library2/reservations/' + c.dataset.id); await draw(); }
+        else if (f) { await api('POST', '/library2/fines/' + f.dataset.id + '/' + f.dataset.a, {}); toast(f.dataset.a === 'pay' ? 'Fine collected.' : 'Fine waived.'); await draw(); }
+      });
+      await students(); await draw();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'library2rep', label: 'Library reports', roles: 'at', group: 'Facilities', feature: 'library',
+    view: async (el, { api, esc, toast, table, opts, hint, money, $ }) => {
+      const classes = await api('GET', '/classes');
+      el.innerHTML = '<h1>Library reports</h1>' + hint('See what is read most, who reads most, which classes borrow, books nobody has borrowed, overdue loans and fines. Print barcode labels for books and cards for members, and add many books at once from a CSV file.') +
+        '<div id="l2s"></div><div class="panel"><h2>Overdue books</h2><div id="l2od"></div></div><div class="panel"><h2>Fine history</h2><div id="l2fh"></div></div>' +
+        '<div class="panel"><h2>Add books from a file</h2><div class="bar"><a href="#" id="l2t">Download template</a><input type="file" id="l2file" accept=".csv,text/csv"><button type="button" id="l2chk" class="sec">Check file</button><button type="button" id="l2imp">Import</button></div><div id="l2res"></div></div>' +
+        '<div class="panel"><h2>Print labels and cards</h2><div class="bar"><button type="button" id="l2pl">Book barcode labels</button><label>Class<select id="l2mc">' + opts(classes, '', 'All classes') + '</select></label><button type="button" id="l2pm">Member cards</button><button type="button" class="sec" id="l2pp">Print</button></div><div id="l2print"></div></div>';
+      const run = async (fn) => { try { await fn(); } catch (e) { toast(e.message || 'Failed'); } };
+      const s = await api('GET', '/library2/stats');
+      const mini = (t, h, rows) => '<div class="panel"><h2>' + t + '</h2>' + (rows.length ? table(h, rows) : '<p class="muted">Nothing yet.</p>') + '</div>';
+      const fines = Object.fromEntries(s.fines.map((f) => [f.status, f]));
+      $('#l2s').innerHTML = '<p>Fines: pending <b>' + money((fines.pending || { amount: 0 }).amount) + '</b>, collected <b>' + money((fines.paid || { amount: 0 }).amount) + '</b>, waived <b>' + money((fines.waived || { amount: 0 }).amount) + '</b>.</p><div class="grid2">' +
+        mini('Most borrowed books', ['Book', 'Times'], s.top.map((r) => '<tr><td>' + esc(r.title) + '</td><td>' + r.n + '</td></tr>')) +
+        mini('Most active readers', ['Student', 'Class', 'Books'], s.readers.map((r) => '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.class) + '</td><td>' + r.n + '</td></tr>')) +
+        mini('Borrowing by class', ['Class', 'Loans', 'Students'], s.byClass.map((r) => '<tr><td>' + esc(r.class) + '</td><td>' + r.n + '</td><td>' + r.students + '</td></tr>')) +
+        mini('Never borrowed', ['Book', 'Copies'], s.never.map((r) => '<tr><td>' + esc(r.title) + '</td><td>' + r.copies + '</td></tr>')) + '</div>';
+      const od = await api('GET', '/library2/overdue');
+      $('#l2od').innerHTML = od.length ? table(['Student', 'Class', 'Book', 'Due', 'Days late', 'Fine so far'], od.map((r) => '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.class) + '</td><td>' + esc(r.title) + '</td><td>' + r.due_on + '</td><td>' + r.late_days + '</td><td>' + money(r.fine) + '</td></tr>')) : '<p class="muted">Nothing is overdue.</p>';
+      const fh = await api('GET', '/library2/fines');
+      $('#l2fh').innerHTML = fh.length ? table(['Student', 'Book', 'Days late', 'Fine', 'Status', 'Settled'], fh.map((r) => '<tr><td>' + esc(r.name) + ' (' + esc(r.class) + ')</td><td>' + esc(r.title) + '</td><td>' + r.late_days + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.status) + '</td><td>' + (r.settled_on || '') + '</td></tr>')) : '<p class="muted">No fines yet.</p>';
+      const up = async (dry) => {
+        const f = $('#l2file').files[0]; if (!f) return toast('Choose a CSV file first.');
+        const r = await fetch('/api/library2/books/import' + (dry ? '?dry=1' : ''), { method: 'POST', headers: { 'content-type': 'text/csv', 'x-requested-with': 'school-app' }, body: await f.text(), credentials: 'same-origin' }), j = await r.json();
+        if (!r.ok) return toast(j.error || 'Upload failed');
+        $('#l2res').innerHTML = '<p>' + (j.errors.length ? '<b>Nothing saved.</b> Fix these rows:' : dry ? 'File is fine: ' + j.counts.added + ' new, ' + j.counts.updated + ' existing (copies added).' : 'Imported: ' + j.counts.added + ' new, ' + j.counts.updated + ' existing.') + '</p>' + (j.errors.length ? '<ul>' + j.errors.map((e) => '<li>Line ' + e.line + ': ' + esc(e.error) + '</li>').join('') + '</ul>' : '');
+      };
+      $('#l2t').onclick = (e) => { e.preventDefault(); window.open('/api/library2/books/template'); };
+      $('#l2chk').onclick = () => run(() => up(true)); $('#l2imp').onclick = () => run(() => up(false));
+      $('#l2pl').onclick = () => run(async () => { const l = await api('GET', '/library2/labels'); $('#l2print').innerHTML = l.map((b) => '<div class="l2lab">' + code39(b.code, 40) + '<br><b>' + esc(b.code) + '</b><br>' + esc(b.title) + (b.shelf ? '<br>Shelf ' + esc(b.shelf) : '') + '</div>').join('') || '<p class="muted">No books.</p>'; });
+      $('#l2pm').onclick = () => run(async () => { const l = await api('GET', '/library2/members?class_id=' + $('#l2mc').value); $('#l2print').innerHTML = l.map((m) => '<div class="l2card"><b>Library member</b><br>' + esc(m.name) + '<br>Class ' + esc(m.class) + ', roll ' + m.roll + '<br>' + code39(m.code, 36) + '<br>' + esc(m.code) + '</div>').join('') || '<p class="muted">No students.</p>'; });
+      $('#l2pp').onclick = () => window.print();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
   const st = document.createElement('style');
   st.textContent = '.msgb{padding:8px 10px;margin:6px 0;border-radius:8px;background:#f1f3f8;max-width:80%}.msgb.me{background:#dfe9ff;margin-left:auto}.msgb small{color:#667}.ubadge{background:#c0392b;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:4px}.ptmgrid td button{padding:2px 8px}';
   document.head.appendChild(st);
@@ -452,6 +865,137 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
       const pc = $('#pc'); if (pc) pc.addEventListener('click', async () => { await api('POST', '/ptm/days', { day: $('#pd').value, title: $('#pt').value, start_time: $('#ps').value, end_time: $('#pe').value, slot_minutes: Number($('#pl').value) }); toast('PTM day created.'); days(); });
       days();
     } });
+})();
+
+})();
+;(function(){
+// Parent portal: pages for role 'p' (parent). Child chosen in the sidebar switcher (me.child_id).
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '.kidsw{display:block;padding:10px 16px;color:#fff;font-size:12px}.kidsw select{width:100%;margin-top:4px}.pkid{display:flex;align-items:center;gap:12px;margin-bottom:12px}.pkid img{border-radius:50%;object-fit:cover;width:64px;height:64px;background:#e6eaf2}.pcal{display:flex;flex-wrap:wrap;gap:3px;margin:6px 0}.pcal i{display:inline-block;width:30px;padding:4px 0;text-align:center;font-style:normal;font-size:12px;border-radius:4px;background:#e6eaf2}.pcal i.P{background:#dff3e5;color:#1b6b34}.pcal i.A{background:#fbe4e2;color:#a32}.pmsg{padding:6px 10px;margin:6px 0;border-radius:8px;background:#eef2f8}.pmsg.me{background:#dff3e5}';
+  document.head.appendChild(st);
+  const P = (id, label, group, feature, view) => window.SCHOOL_PLUGINS.push({ id, label, roles: 'p', group, feature, view });
+  const K = (me) => me.child_id;
+  const none = (el, t) => { el.innerHTML += '<p class="muted">' + t + '</p>'; };
+  const head = (t, h, hint) => '<h1>' + t + '</h1>' + hint(h);
+  const kidTop = (me, esc) => { const k = (me.children || []).find((x) => String(x.id) === String(me.child_id)); return k ? '<div class="pkid"><img alt="" src="/api/parent/children/' + k.id + '/photo?v=1" onerror="this.style.visibility=\'hidden\'"><div><b>' + esc(k.name) + '</b><br><span class="muted">Class ' + esc(k.class) + ', roll ' + esc(k.roll) + '</span></div></div>' : ''; };
+  const noKid = (el, me) => { if (K(me)) return false; el.innerHTML = '<p class="muted">No child is linked to this login. Please ask the school office.</p>'; return true; };
+  const cp = (k) => '/parent/children/' + k;
+
+  P('ptoday', 'Today', 'Home', null, async (el, { api, esc, money, mlabel, hint, toast, table, me }) => {
+    if (noKid(el, me)) return;
+    const k = K(me), [s, bus, pays, cfg] = await Promise.all([api('GET', cp(k) + '/summary'), api('GET', cp(k) + '/bus').catch(() => null), api('GET', '/parent/payments').catch(() => []), api('GET', '/parent/pay/config').catch(() => ({}))]);
+    const att = s.attendance, pr = att.filter((a) => a.status === 'P').length, ab = att.filter((a) => a.status === 'A').length;
+    el.innerHTML = head('Today', 'A quick view of your child: attendance this month, fees due and the school bus.', hint) + kidTop(me, esc) +
+      '<div class="cards"><div class="card"><div class="n">' + esc(s.today === 'P' ? 'Present' : s.today === 'A' ? 'Absent' : 'Not marked') + '</div><div class="l">Today</div></div><div class="card"><div class="n">' + pr + ' / ' + (pr + ab) + '</div><div class="l">Days present this month</div></div><div class="card"><div class="n">' + (s.fees.months_due ? money(s.fees.amount) : 'Nil') + '</div><div class="l">Fees due (' + s.fees.months_due + ' month(s))</div></div></div>' +
+      '<div class="panel"><h2>Attendance this month</h2><div class="pcal">' + (att.length ? att.map((a) => '<i class="' + esc(a.status) + '" title="' + esc(a.day) + '">' + Number(a.day.slice(8)) + '</i>').join('') : '<span class="muted">Nothing marked yet.</span>') + '</div></div>' +
+      '<div class="panel"><h2>Fees</h2>' + (s.fees.months_due ? '<p>Due: ' + s.fees.months.map((m) => esc(mlabel(m))).join(', ') + '</p>' + (cfg.provider ? '<div class="bar"><label>Months to pay<input id="pm" type="number" min="1" max="' + s.fees.months_due + '" value="' + s.fees.months_due + '" style="width:80px"></label><button type="button" id="pb">Pay online</button></div>' : '<p class="muted">Online payment is not on. Please pay at the school office.</p>') : '<p>All fees are paid. Thank you.</p>') +
+      (pays.length ? '<h2>Recent payments</h2>' + table(['When', 'Child', 'Amount', 'Months', 'Status'], pays.slice(0, 5).map((p) => '<tr><td>' + esc(p.at) + '</td><td>' + esc(p.student) + '</td><td>' + money(p.amount) + '</td><td>' + p.months + '</td><td>' + esc(p.status) + '</td></tr>')) : '') + '</div>' +
+      '<div class="panel"><h2>Bus</h2>' + (bus && bus.route ? '<p>' + esc(bus.route) + ' (' + esc(bus.bus || '') + ')' + (bus.live ? ' - <a href="' + esc(bus.map) + '" target="_blank" rel="noopener">bus is live, open map</a>' : ' - not live now') + '</p>' : '<p class="muted">No bus assigned.</p>') + '</div>';
+    const b = el.querySelector('#pb');
+    if (b) b.addEventListener('click', async () => {
+      b.disabled = true;
+      try {
+        const r = await api('POST', cp(k) + '/pay', { months: Number(el.querySelector('#pm').value) || 1 });
+        if (r.provider === 'mock') { if (!confirm('Demo payment of ' + money(r.amount) + ' for ' + r.months + ' month(s). Pretend to pay?')) { b.disabled = false; return; } await api('POST', '/parent/pay/' + r.payment_id + '/confirm-mock', {}); toast('Payment received.'); el.innerHTML = ''; return window.dispatchEvent(new Event('hashchange')); }
+        toast('This school uses an online gateway that works in the mobile app. Please pay there or at the office.');
+      } catch (e) { /* toast shown */ }
+      b.disabled = false;
+    });
+  });
+
+  P('phomework', 'Homework', 'My child', 'homework', async (el, { api, esc, table, hint, me }) => {
+    if (noKid(el, me)) return; const r = await api('GET', cp(K(me)) + '/homework');
+    el.innerHTML = head('Homework', 'Homework set for your child\'s class.', hint) + (r.length ? table(['Subject', 'Task', 'Due'], r.map((x) => '<tr><td>' + esc(x.subject) + '</td><td>' + esc(x.task) + '</td><td>' + esc(String(x.due || '').slice(0, 10)) + '</td></tr>')) : '<p class="muted">No homework.</p>');
+  });
+  P('pdiary', 'Class diary', 'My child', 'diary', async (el, { api, esc, table, hint, me }) => {
+    if (noKid(el, me)) return; const r = await api('GET', cp(K(me)) + '/diary');
+    el.innerHTML = head('Class diary', 'What happened in class, plus personal notes from teachers.', hint) + (r.length ? table(['Date', 'Type', 'Subject', 'Note', 'By'], r.map((x) => '<tr><td>' + esc(x.day) + '</td><td>' + esc(x.kind) + (x.personal ? ' <span class="tag warn">personal</span>' : '') + '</td><td>' + esc(x.subject || '-') + '</td><td>' + esc(x.body) + '</td><td>' + esc(x.author) + '</td></tr>')) : '<p class="muted">Nothing yet.</p>');
+  });
+  P('preport', 'Report card', 'My child', 'exams', async (el, { api, esc, table, hint, me }) => {
+    if (noKid(el, me)) return; const r = await api('GET', cp(K(me)) + '/report'), by = {};
+    r.forEach((x) => { (by[x.exam] = by[x.exam] || []).push(x); });
+    el.innerHTML = head('Report card', 'Marks for each exam.', hint) + (Object.keys(by).length ? Object.keys(by).map((e) => '<div class="panel"><h2>' + esc(e) + '</h2>' + table(['Subject', 'Marks'], by[e].map((x) => '<tr><td>' + esc(x.subject) + '</td><td>' + esc(x.marks == null ? '-' : x.marks) + '</td></tr>')) + '</div>').join('') : '<p class="muted">No marks yet.</p>');
+  });
+  P('pnotices', 'Notices', 'School', 'notices', async (el, { api, esc, hint }) => {
+    const r = await api('GET', '/parent/notices');
+    el.innerHTML = head('Notices', 'Announcements from the school.', hint) + (r.length ? r.map((n) => '<div class="panel"><h2>' + esc(n.title) + (n.urgent ? ' <span class="tag bad">urgent</span>' : '') + '</h2><p>' + esc(n.body) + '</p><small class="muted">' + esc(n.at) + '</small></div>').join('') : '<p class="muted">No notices.</p>');
+  });
+  P('pcalendar', 'Calendar', 'School', 'calendar', async (el, { api, esc, table, hint }) => {
+    const r = await api('GET', '/parent/events');
+    el.innerHTML = head('Calendar', 'Coming holidays, exams and events.', hint) + (r.length ? table(['From', 'To', 'What', 'Type', 'Note'], r.map((x) => '<tr><td>' + esc(x.start_day) + '</td><td>' + esc(x.end_day) + '</td><td>' + esc(x.title) + '</td><td>' + esc(x.kind) + '</td><td>' + esc(x.note || '') + '</td></tr>')) : '<p class="muted">Nothing coming up.</p>');
+  });
+
+  P('pleave', 'Leave', 'My child', 'leave', async (el, { api, esc, table, hint, toast, todayIso, me }) => {
+    if (noKid(el, me)) return; const k = K(me);
+    const draw = async () => {
+      const r = await api('GET', cp(k) + '/leave');
+      el.innerHTML = head('Leave', 'Tell the school when your child will be away. The class teacher or office approves it.', hint) + '<div class="panel"><h2>Apply for leave</h2><div class="bar"><label>From<input type="date" id="lf1" value="' + todayIso() + '"></label><label>To<input type="date" id="lf2" value="' + todayIso() + '"></label><label>Reason<input id="lr" maxlength="200" size="30"></label><button type="button" id="la">Apply</button></div></div>' +
+        (r.length ? table(['From', 'To', 'Reason', 'Status', 'Remark'], r.map((x) => '<tr><td>' + esc(x.from_day) + '</td><td>' + esc(x.to_day) + '</td><td>' + esc(x.reason) + '</td><td><span class="tag ' + (x.status === 'approved' ? 'ok' : x.status === 'rejected' ? 'bad' : 'warn') + '">' + esc(x.status) + '</span></td><td>' + esc(x.remark || '') + '</td></tr>')) : '<p class="muted">No leave requests.</p>');
+      el.querySelector('#la').addEventListener('click', async () => { await api('POST', cp(k) + '/leave', { from_day: el.querySelector('#lf1').value, to_day: el.querySelector('#lf2').value, reason: el.querySelector('#lr').value }); toast('Leave sent.'); draw(); });
+    };
+    await draw();
+  });
+
+  P('pmessages', 'Messages', 'School', 'messages', async (el, { api, esc, table, hint, toast, openModal, me }) => {
+    if (noKid(el, me)) return; const k = K(me);
+    const draw = async () => {
+      const r = await api('GET', cp(k) + '/threads');
+      el.innerHTML = head('Messages', 'Write to your child\'s class teacher or to the school office.', hint) + '<div class="panel"><h2>New message</h2><div class="bar"><label>To<select id="mt"><option value="teacher">Class teacher</option><option value="office">Office</option></select></label><label>Subject<input id="ms" maxlength="100"></label><label>Message<input id="mb" maxlength="1000" size="40"></label><button type="button" id="mg">Send</button></div></div>' +
+        (r.length ? table(['Subject', 'With', 'Last', 'Status', ''], r.map((t) => '<tr data-id="' + t.id + '"><td>' + esc(t.subject) + (t.parent_unread ? ' <span class="tag bad">new</span>' : '') + '</td><td>' + esc(t.to_office ? 'Office' : t.teacher || '-') + '</td><td>' + esc(t.at) + '</td><td>' + esc(t.status) + '</td><td><button type="button" class="sec op">Open</button></td></tr>')) : '<p class="muted">No conversations yet.</p>');
+      el.querySelector('#mg').addEventListener('click', async () => { await api('POST', cp(k) + '/threads', { to: el.querySelector('#mt').value, subject: el.querySelector('#ms').value, body: el.querySelector('#mb').value }); toast('Sent.'); draw(); });
+      el.querySelectorAll('.op').forEach((b) => b.addEventListener('click', async () => {
+        const id = b.closest('tr').dataset.id, show = async () => {
+          const d = await api('GET', cp(k) + '/threads/' + id); await api('POST', cp(k) + '/threads/' + id + '/read', {});
+          openModal('<h2>' + esc(d.thread.subject) + '</h2>' + d.messages.map((m) => '<div class="pmsg' + (m.sender_role === 'parent' ? ' me' : '') + '"><b>' + esc(m.sender_name) + '</b> <small class="muted">' + esc(m.at) + '</small><br>' + esc(m.body) + '</div>').join('') + (d.thread.status === 'closed' ? '<p class="muted">Closed.</p>' : '<div class="bar"><input id="rb" maxlength="1000" size="40"><button type="button" id="rs">Reply</button></div>'));
+          const rs = document.getElementById('rs'); if (rs) rs.addEventListener('click', async () => { await api('POST', cp(k) + '/threads/' + id + '/messages', { body: document.getElementById('rb').value }); show(); });
+        }; show();
+      }));
+    };
+    await draw();
+  });
+
+  P('pptm', 'PTM booking', 'School', 'messages', async (el, { api, esc, hint, toast, me }) => {
+    if (noKid(el, me)) return;
+    const draw = async () => {
+      const r = (await api('GET', '/parent/ptm')).filter((x) => String(x.child_id) === String(K(me)));
+      el.innerHTML = head('PTM booking', 'Pick a time to meet the class teacher on a parent-teacher meeting day.', hint) + (r.length ? r.map((x, i) => '<div class="panel"><h2>' + esc(x.day.title) + ' - ' + esc(x.day.day) + '</h2><p>With ' + esc(x.teacher) + ' (' + esc(x.day.start_time) + ' to ' + esc(x.day.end_time) + ')</p><div class="bar">' + (x.slots.length ? x.slots.map((s) => '<button type="button" class="' + (s.mine ? '' : 'sec') + '" data-s="' + s.id + '" data-m="' + (s.mine ? 1 : 0) + '">' + esc(s.starts) + (s.mine ? ' (yours - cancel)' : '') + '</button>').join('') : '<span class="muted">No free slots.</span>') + '</div></div>').join('') : '<p class="muted">No meeting days announced.</p>');
+      el.querySelectorAll('button[data-s]').forEach((b) => b.addEventListener('click', async () => { await api('POST', cp(K(me)) + '/ptm/' + (b.dataset.m === '1' ? 'cancel' : 'book'), { slot_id: Number(b.dataset.s) }); toast(b.dataset.m === '1' ? 'Cancelled.' : 'Booked.'); draw(); }));
+    };
+    await draw();
+  });
+
+  P('ppickup', 'Pickup authorisation', 'My child', 'gate', async (el, { api, esc, table, hint, toast, me }) => {
+    if (noKid(el, me)) return; const k = K(me);
+    const draw = async () => {
+      const r = await api('GET', cp(k) + '/pickup');
+      el.innerHTML = head('Pickup authorisation', 'Only the people listed here, with their 4-digit PIN, may collect your child from the gate.', hint) + '<div class="panel"><h2>Add a person</h2><div class="bar"><label>Name<input id="an"></label><label>Relation<input id="ar"></label><label>Mobile<input id="am"></label><label>4-digit PIN<input id="ap" maxlength="4" size="5"></label><button type="button" id="aa">Add</button></div></div>' +
+        (r.authorised.length ? table(['Name', 'Relation', 'Mobile', ''], r.authorised.map((a) => '<tr data-id="' + a.id + '"><td>' + esc(a.name) + '</td><td>' + esc(a.relation) + '</td><td>' + esc(a.mobile || '') + '</td><td><button type="button" class="sec rm">Remove</button></td></tr>')) : '<p class="muted">Nobody added yet.</p>') +
+        '<h2>Recent pickups</h2>' + (r.log.length ? table(['When', 'Collected by', 'Verified', 'Note'], r.log.map((l) => '<tr><td>' + esc(String(l.at).replace('T', ' ').slice(0, 16)) + '</td><td>' + esc(l.collected_by) + '</td><td>' + (l.verified ? 'Yes' : 'No') + '</td><td>' + esc(l.note || '') + '</td></tr>')) : '<p class="muted">None.</p>');
+      el.querySelector('#aa').addEventListener('click', async () => { await api('POST', cp(k) + '/pickup', { name: el.querySelector('#an').value, relation: el.querySelector('#ar').value, mobile: el.querySelector('#am').value, pin: el.querySelector('#ap').value }); toast('Added.'); draw(); });
+      el.querySelectorAll('.rm').forEach((b) => b.addEventListener('click', async () => { if (!confirm('Remove this person?')) return; await api('DELETE', cp(k) + '/pickup/' + b.closest('tr').dataset.id); draw(); }));
+    };
+    await draw();
+  });
+
+  P('pwallet', 'Wallet and health', 'My child', null, async (el, { api, esc, table, money, hint, me }) => {
+    if (noKid(el, me)) return; const k = K(me), [w, h] = await Promise.all([api('GET', cp(k) + '/wallet').catch(() => null), api('GET', cp(k) + '/health').catch(() => null)]);
+    el.innerHTML = head('Wallet and health', 'Canteen wallet balance and your child\'s health record kept by the school.', hint) +
+      '<div class="panel"><h2>Canteen wallet</h2>' + (w ? '<p>Balance: <b>' + money(w.balance) + '</b></p>' + (w.ledger.length ? table(['When', 'Type', 'Amount', 'Balance', 'Note'], w.ledger.map((l) => '<tr><td>' + esc(l.at) + '</td><td>' + esc(l.kind) + '</td><td>' + money(l.amount) + '</td><td>' + money(l.balance_after) + '</td><td>' + esc(l.note || '') + '</td></tr>')) : '') : '<p class="muted">Not available for this school.</p>') + '</div>' +
+      '<div class="panel"><h2>Health</h2>' + (h ? (h.record ? '<p>Blood group: ' + esc(h.record.blood_group || '-') + '. Allergies: ' + esc(h.record.allergies || 'none') + '. Conditions: ' + esc(h.record.conditions || 'none') + '. Emergency: ' + esc(h.record.emergency_name || '-') + ' ' + esc(h.record.emergency_phone || '') + '.</p>' : '<p class="muted">No health record yet.</p>') + (h.vaccines.length ? '<h2>Vaccines</h2>' + table(['Vaccine', 'Given on'], h.vaccines.map((v) => '<tr><td>' + esc(v.vaccine) + '</td><td>' + esc(v.given_on) + '</td></tr>')) : '') + (h.visits.length ? '<h2>Medical room visits</h2>' + table(['Date', 'Complaint', 'Action', 'Parent told'], h.visits.map((v) => '<tr><td>' + esc(v.visit_on) + '</td><td>' + esc(v.complaint) + '</td><td>' + esc(v.action || '') + '</td><td>' + (v.parent_informed ? 'Yes' : 'No') + '</td></tr>')) : '') : '<p class="muted">Not available for this school.</p>') + '</div>';
+  });
+  P('pmaterial', 'Study material', 'My child', 'learning', async (el, { api, esc, table, hint, me }) => {
+    if (noKid(el, me)) return; const r = await api('GET', cp(K(me)) + '/material');
+    el.innerHTML = head('Study material', 'Notes and links shared by teachers for your child\'s class.', hint) + (r.length ? table(['Subject', 'Title', 'Details', 'By', 'Date'], r.map((m) => '<tr><td>' + esc(m.subject || '-') + '</td><td>' + (/^https?:\/\//i.test(m.url || '') ? '<a href="' + esc(m.url) + '" target="_blank" rel="noopener">' + esc(m.title) + '</a>' : esc(m.title)) + '</td><td>' + esc(m.description || m.content || '') + '</td><td>' + esc(m.author || '') + '</td><td>' + esc(m.at) + '</td></tr>')) : '<p class="muted">Nothing shared yet.</p>');
+  });
+  P('pbehaviour', 'Behaviour and achievements', 'My child', 'learning', async (el, { api, esc, table, hint, me }) => {
+    if (noKid(el, me)) return; const r = await api('GET', cp(K(me)) + '/behaviour');
+    el.innerHTML = head('Behaviour and achievements', 'Awards, achievements and concerns noted by teachers.', hint) + (r.length ? table(['Date', 'Type', 'Title', 'Note', 'By'], r.map((x) => '<tr><td>' + esc(x.day) + '</td><td><span class="tag ' + (/achiev|award|good|praise/i.test(x.kind) ? 'ok' : 'warn') + '">' + esc(x.kind) + '</span></td><td>' + esc(x.title) + '</td><td>' + esc(x.note || '') + '</td><td>' + esc(x.recorded_by || '') + '</td></tr>')) : '<p class="muted">Nothing recorded.</p>');
+  });
+  P('pbus', 'Bus', 'My child', 'transport', async (el, { api, esc, hint, me }) => {
+    if (noKid(el, me)) return; const k = K(me), b = await api('GET', cp(k) + '/bus');
+    el.innerHTML = head('Bus', 'Your child\'s bus route, driver and live location when the driver is on the road.', hint) + (b.route ? '<div class="panel"><h2>' + esc(b.route) + '</h2><p>Bus: ' + esc(b.bus || '-') + '</p><p>Stops: ' + esc(Array.isArray(b.stops) ? b.stops.join(', ') : b.stops || '-') + '</p>' + (b.driver ? '<div class="pkid">' + (b.driver.has_photo ? '<img alt="" src="/api/parent/children/' + k + '/driver-photo">' : '') + '<div>Driver: <b>' + esc(b.driver.name) + '</b><br>' + esc(b.driver.phone || '') + '</div></div>' : '') + '<p>' + (b.live ? '<span class="tag ok">Live</span> <a href="' + esc(b.map) + '" target="_blank" rel="noopener">Open map</a>' : '<span class="tag">Not live now</span>') + '</p></div>' : '<p class="muted">No bus assigned.</p>');
+  });
 })();
 
 })();
@@ -543,6 +1087,96 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
 })();
 ;(function(){
 (function () {
+  const sty = document.createElement('style');
+  sty.textContent = '.ro-sel{min-width:110px}.ro-note{color:#666;font-size:.85em}';
+  document.head.appendChild(sty);
+  const uid = () => 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+
+  window.SCHOOL_PLUGINS.push({ id: 'promotion', label: 'Promotion', roles: 'a', group: 'Set up', feature: 'rollover',
+    view: async (el, { api, esc, toast, table, opts, hint, $, $$ }) => {
+      const classes = await api('GET', '/classes');
+      el.innerHTML = '<h1>Promotion</h1>' + hint('At the end of the year, move students to the next class, keep those who repeat, and mark those who leave. Check the preview, then apply. The latest promotion can be undone.') +
+        '<div class="panel"><h2>1. Class order</h2><p class="ro-note">Choose which class follows which. The last class has no next class, so its students leave as alumni.</p><div id="rord"></div><div class="bar"><button type="button" id="rsave">Save class order</button></div></div>' +
+        '<div class="panel"><h2>2. Promote a class</h2><div class="bar"><label>Class<select id="rc">' + opts(classes, '', 'Choose a class') + '</select></label><button type="button" id="rload">Show students</button></div><div id="rprev"></div></div>' +
+        '<div class="panel"><h2>3. History</h2><div id="rhist"></div></div>' +
+        '<div class="panel"><h2>4. Session</h2><div id="rsess"></div></div>';
+      const run = async (fn) => { try { await fn(); } catch (e) { toast(e.message || 'Failed'); } };
+      let order = [];
+      const drawOrder = async () => {
+        order = await api('GET', '/rollover/order');
+        $('#rord').innerHTML = table(['Class', 'Is followed by'], order.map((o) => '<tr><td>' + esc(o.name) + '</td><td><select class="ro-ord ro-sel" data-id="' + o.id + '"><option value="">None (final class)</option>' +
+          order.filter((x) => x.id !== o.id).map((x) => '<option value="' + x.id + '"' + (x.id === o.next_class_id ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></td></tr>'));
+      };
+      $('#rsave').onclick = () => run(async () => {
+        await api('PUT', '/rollover/order', { order: $$('.ro-ord').map((s) => ({ class_id: Number(s.dataset.id), next_class_id: s.value ? Number(s.value) : null })) });
+        toast('Class order saved'); await drawOrder();
+      });
+      let batchId = uid(), cur = null;
+      $('#rload').onclick = () => run(async () => {
+        const cid = $('#rc').value; if (!cid) return toast('Choose a class');
+        cur = await api('GET', '/rollover/preview?class_id=' + cid); batchId = uid();
+        if (!cur.students.length) { $('#rprev').innerHTML = '<p>No active students in this class.</p>'; return; }
+        const nm = cur.next ? cur.next.name : null;
+        $('#rprev').innerHTML = '<p class="ro-note">' + (nm ? 'Promoted students move to ' + esc(nm) + ' with new roll numbers in name order.' : 'This is the final class: "Promote" means the student leaves as alumni.') +
+          (cur.pass_mark == null ? ' No pass mark is set, so everyone starts as promote.' : ' Decisions are pre-filled from the latest exam with pass mark ' + cur.pass_mark + '.') + '</p>' +
+          table(['Roll', 'Student', 'Result', 'Decision', 'Reason (if leaving)'], cur.students.map((s) => '<tr><td>' + s.roll + '</td><td>' + esc(s.name) + '</td><td class="ro-note">' + esc(s.note) + '</td><td><select class="ro-dec ro-sel" data-id="' + s.id + '">' +
+            [['promote', nm ? 'Promote' : 'Promote (leave, final class)'], ['repeat', 'Repeat'], ['leave', 'Leave (transfer certificate)']].map((o) => '<option value="' + o[0] + '"' + (o[0] === s.action ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></td><td><input class="ro-rs" data-id="' + s.id + '" maxlength="200"></td></tr>')) +
+          '<div class="bar"><button type="button" id="rprevb">Preview</button><button type="button" id="rapply" disabled>Apply promotion</button></div><div id="rsum"></div>';
+        const decisions = () => $$('.ro-dec').map((d) => ({ student_id: Number(d.dataset.id), action: d.value, reason: ($$('.ro-rs').find((x) => x.dataset.id === d.dataset.id) || {}).value || '' }));
+        $('#rprevb').onclick = () => {
+          const d = decisions(), n = (a) => d.filter((x) => x.action === a).length;
+          const lv = n('leave') + (nm ? 0 : n('promote'));
+          $('#rsum').innerHTML = '<div class="panel"><b>' + (nm ? n('promote') + ' to ' + esc(nm) + ', ' : '') + n('repeat') + ' repeat in the same class, ' + lv + ' leave the school.</b></div>';
+          $('#rapply').disabled = false;
+        };
+        $$('.ro-dec').forEach((s) => { s.onchange = () => { $('#rapply').disabled = true; $('#rsum').innerHTML = ''; }; });
+        $('#rapply').onclick = () => run(async () => {
+          const b = $('#rapply'); b.disabled = true; // double click guard; the batch id also protects the server
+          try {
+            const r = await api('POST', '/rollover/apply', { batch_id: batchId, class_id: Number(cid), decisions: decisions() });
+            toast(r.already ? 'This promotion was already applied' : 'Promotion applied');
+            $('#rprev').innerHTML = '<p>Done. Reload this class to see who is left.</p>'; await drawHist();
+          } catch (e) { b.disabled = false; throw e; }
+        });
+      });
+      const drawHist = async () => {
+        const h = await api('GET', '/rollover/history');
+        $('#rhist').innerHTML = h.length ? table(['When', 'Class', 'By', 'Promoted', 'Repeat', 'Left', ''], h.map((r) => '<tr><td>' + esc(String(r.created_at).slice(0, 16).replace('T', ' ')) + '</td><td>' + esc(r.class) + '</td><td>' + esc(r.created_by) + '</td><td>' + r.promoted + '</td><td>' + r.repeated + '</td><td>' + r.left_count + '</td><td>' +
+          (r.undone_at ? 'Undone' : r.can_undo ? '<button type="button" class="ro-undo" data-id="' + r.id + '">Undo</button>' : '') + '</td></tr>')) : '<p>No promotions yet.</p>';
+      };
+      $('#rhist').onclick = (e) => { const b = e.target.closest('.ro-undo'); if (!b) return; if (!confirm('Undo the latest promotion? Students go back to their old class and roll number.')) return; run(async () => { await api('POST', '/rollover/undo', { batch_id: Number(b.dataset.id) }); toast('Promotion undone'); await drawHist(); }); };
+      const drawSess = async () => {
+        const s = await api('GET', '/rollover/session');
+        $('#rsess').innerHTML = '<p>Current session started on <b>' + esc(s.session_start) + '</b>. Starting a new session only changes this date (fees are counted from it). No data is deleted.</p><div class="bar"><label>New session start<input type="date" id="rns"></label><button type="button" id="rnsb">Start new session</button></div>' +
+          (s.log.length ? table(['Changed on', 'From', 'To', 'By'], s.log.map((l) => '<tr><td>' + esc(String(l.changed_at).slice(0, 10)) + '</td><td>' + esc(l.old_start) + '</td><td>' + esc(l.new_start) + '</td><td>' + esc(l.changed_by) + '</td></tr>')) : '');
+        $('#rnsb').onclick = () => run(async () => { const d = $('#rns').value; if (!d) return toast('Pick a date'); if (!confirm('Start the new session on ' + d + '?')) return; await api('POST', '/rollover/session', { start_date: d }); toast('New session started'); await drawSess(); });
+      };
+      await drawOrder(); await drawHist(); await drawSess();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'alumni', label: 'Alumni and leavers', roles: 'a', group: 'Set up', feature: 'rollover',
+    view: async (el, { api, esc, toast, table, hint, $ }) => {
+      el.innerHTML = '<h1>Alumni and leavers</h1>' + hint('Students who have left the school, with the reason and date. Print a transfer certificate for any of them.') + '<div id="al"></div>';
+      const rows = await api('GET', '/rollover/alumni');
+      $('#al').innerHTML = rows.length ? table(['Student', 'Admission no.', 'Last class', 'Left on', 'Reason', ''], rows.map((r) => '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.code) + '</td><td>' + esc(r.class) + '</td><td>' + esc(r.left_on) + '</td><td>' + esc(r.reason) + '</td><td><button type="button" class="al-tc" data-id="' + r.id + '">Transfer certificate</button></td></tr>')) : '<p>No leavers yet.</p>';
+      $('#al').onclick = async (e) => {
+        const b = e.target.closest('.al-tc'); if (!b) return;
+        try {
+          const d = await api('GET', '/rollover/certificate/' + b.dataset.id);
+          const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print');
+          const f = (l, v) => '<tr><td style="padding:6px 12px;color:#555">' + l + '</td><td style="padding:6px 12px"><b>' + esc(v || '-') + '</b></td></tr>';
+          w.document.write('<!doctype html><title>Transfer certificate</title><body style="font-family:Georgia,serif;max-width:680px;margin:40px auto;border:3px double #333;padding:30px"><h1 style="text-align:center;margin:0">' + esc(d.school) + '</h1><h2 style="text-align:center">Transfer Certificate</h2>' +
+            '<p>This is to certify that the student below was on the rolls of this school and has left on the date shown.</p><table>' + f('Name', d.name) + f('Admission no.', d.code) + f('Gender', d.gender) + f('Date of birth', d.dob) + f('Guardian', d.guardian) + f('Last class', d.class) + f('Date of leaving', d.left_on) + f('Reason', d.reason) + '</table>' +
+            '<p style="margin-top:70px;display:flex;justify-content:space-between"><span>Class teacher</span><span>Principal</span></p><script>window.onload=function(){window.print()}<\/script></body>');
+          w.document.close();
+        } catch (x) { toast(x.message || 'Failed'); }
+      };
+    } });
+})();
+
+})();
+;(function(){
+(function () {
   const st = document.createElement('style');
   st.textContent = '.sl-row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:8px 0}.sl-po{display:none}.sl-tag{padding:2px 8px;border-radius:10px;font-size:12px;background:#eee}.sl-approved{background:#d4f4dd}.sl-rejected{background:#f9d6d6}.sl-pending{background:#fff0c2}@media print{.sl-po{display:inline!important}body *{visibility:hidden}#sl-print,#sl-print *{visibility:visible}#sl-print{position:absolute;left:0;top:0}.sl-noprint{display:none!important}}';
   document.head.appendChild(st);
@@ -609,6 +1243,123 @@ window.SCHOOL_PLUGINS.push({ id: 'canteen', label: 'Canteen', roles: 'a', group:
         }; });
       };
       await draw();
+    } });
+})();
+
+})();
+;(function(){
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '.t2red{background:#fde2e2;color:#a40000;padding:2px 8px;border-radius:10px}.t2amb{background:#fff0cc;color:#8a5a00;padding:2px 8px;border-radius:10px}.t2ok{background:#dff3e3;color:#17612b;padding:2px 8px;border-radius:10px}@media print{.t2noprint,nav,header,.hint{display:none!important}.t2sheet{page-break-after:always}}';
+  document.head.appendChild(st);
+  const badge = (days, on) => '<span class="' + (days < 0 || days <= 7 ? 't2red' : days <= 30 ? 't2amb' : 't2ok') + '">' + (days < 0 ? 'Expired ' + (-days) + ' d ago' : days + ' days') + '</span> ' + on;
+
+  window.SCHOOL_PLUGINS.push({ id: 'transportfees', label: 'Transport fees', roles: 'a', group: 'Facilities', feature: 'transport',
+    view: async (el, { api, esc, toast, table, opts, hint, openModal, money, mlabel, me, $ }) => {
+      el.innerHTML = '<h1>Transport fees</h1>' + hint('<b>What this is for:</b> set a monthly fee for each bus stop, put students on a route and stop, then collect the monthly bus fee and print a receipt. Months are paid oldest first.') +
+        '<div id="sm"></div><div class="grid2"><div class="panel"><h2>Collect transport fee</h2><div class="bar"><label>Student with dues<select id="cs"></select></label></div><div id="cd"></div></div><div class="panel"><h2>Recent receipts</h2><div id="rc"></div></div></div>' +
+        '<div class="panel"><h2>Stops and monthly fees</h2><div id="rt"></div></div>' +
+        '<div class="panel"><h2>Assign a student to a stop</h2><div class="bar"><label>Class<select id="ac"></select></label><label>Student<select id="as"></select></label><label>Route<select id="ar"></select></label><label>Stop<select id="ap"></select></label><label>Fee starts<input id="am" type="month"></label><button id="ab" type="button">Assign</button></div></div>' +
+        '<div class="panel"><h2>Students on transport</h2><div id="rd"></div></div><div class="panel"><h2>All students with dues</h2><div id="dl"></div></div>';
+      let routes = [], dues = [];
+      const classes = await api('GET', '/classes'); $('#ac').innerHTML = opts(classes);
+      $('#am').value = new Date().toISOString().slice(0, 7);
+      async function fillStu() { const r = await api('GET', '/students?class_id=' + $('#ac').value); $('#as').innerHTML = r.map((x) => '<option value="' + x.id + '">' + esc(x.name) + ' (' + x.roll + ')</option>').join(''); }
+      function fillStops() { const r = routes.find((x) => String(x.id) === $('#ar').value); $('#ap').innerHTML = r ? r.stops.map((s) => '<option value="' + s.id + '">' + esc(s.name) + ' - ' + money(s.monthly_fee) + '</option>').join('') : ''; }
+      async function drawSum() {
+        const s = await api('GET', '/transportfees/summary');
+        $('#sm').innerHTML = '<div class="panel"><h2>Summary</h2><p>Collected this month <b>' + money(s.collected_this_month) + '</b> | Fee billed per month <b>' + money(s.expected_per_month) + '</b> | Total due <b>' + money(s.total_due) + '</b> from ' + s.students_with_dues + ' student(s)</p>' +
+          table(['Route', 'Bus', 'Students', 'Seats', 'Occupancy'], s.routes.map((r) => '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.bus || '') + '</td><td>' + r.students + '</td><td>' + (r.seats || '-') + '</td><td>' + (r.seats ? '<span class="' + (r.students > r.seats ? 't2red' : r.students / r.seats > 0.9 ? 't2amb' : 't2ok') + '">' + Math.round(r.students * 100 / r.seats) + '%</span>' : '-') + '</td></tr>')) + '</div>';
+      }
+      async function drawRoutes() {
+        routes = await api('GET', '/transportfees/routes');
+        $('#rt').innerHTML = routes.length ? routes.map((r) => '<h3>' + esc(r.name) + ' <small class="muted">' + esc(r.bus || '') + '</small></h3><div class="bar"><label>Seats in bus<input class="seat" data-r="' + r.id + '" type="number" min="1" max="200" value="' + (r.seats || '') + '" style="width:80px"></label><button class="sec ss" data-r="' + r.id + '" type="button">Save seats</button></div>' +
+          table(['Stop', 'Monthly fee', ''], r.stops.map((s) => '<tr data-s="' + s.id + '"><td><input class="sn" value="' + esc(s.name) + '" maxlength="80"></td><td><input class="sf" type="number" min="0" value="' + s.monthly_fee + '" style="width:90px"></td><td><button class="sec su" type="button">Save</button> <button class="sec sd" type="button">Delete</button></td></tr>').concat(['<tr><td><input class="nn" data-r="' + r.id + '" placeholder="New stop name" maxlength="80"></td><td><input class="nf" data-r="' + r.id + '" type="number" min="0" placeholder="Fee" style="width:90px"></td><td><button class="na" data-r="' + r.id + '" type="button">Add stop</button></td></tr>']))).join('') : '<p class="muted">No routes yet. Add routes under Transport first.</p>';
+        $('#ar').innerHTML = routes.map((r) => '<option value="' + r.id + '">' + esc(r.name) + '</option>').join(''); fillStops();
+      }
+      async function drawRiders() {
+        const l = await api('GET', '/transportfees/riders');
+        $('#rd').innerHTML = l.length ? table(['Student', 'Class', 'Route', 'Stop', 'Fee / month', 'From', ''], l.map((x) => '<tr data-id="' + x.id + '"><td>' + esc(x.name) + '</td><td>' + esc(x.class) + '</td><td>' + esc(x.route) + '</td><td>' + esc(x.stop) + '</td><td>' + money(x.fee) + '</td><td>' + esc(x.start_month.slice(0, 7)) + '</td><td><button class="sec rm" type="button">Remove</button></td></tr>')) : '<p class="muted">No students assigned yet.</p>';
+      }
+      async function drawDues() {
+        dues = await api('GET', '/transportfees/dues');
+        $('#cs').innerHTML = dues.length ? dues.map((d) => '<option value="' + d.id + '">' + esc(d.name) + ' - ' + esc(d.class) + '</option>').join('') : '<option value="">(nobody owes)</option>';
+        $('#dl').innerHTML = dues.length ? table(['Student', 'Class', 'Route / stop', 'Months due', 'Amount due', 'Guardian', 'Mobile'], dues.map((d) => '<tr><td>' + esc(d.name) + '</td><td>' + esc(d.class) + '</td><td>' + esc(d.route) + ' / ' + esc(d.stop) + '</td><td>' + d.months.map(mlabel).map(esc).join(', ') + '</td><td><b>' + money(d.total) + '</b></td><td>' + esc(d.guardian) + '</td><td>' + esc(d.mobile) + '</td></tr>')) : '<p><span class="tag ok">All transport fees are paid</span></p>';
+        drawCollect();
+      }
+      function drawCollect() {
+        const d = dues.find((x) => String(x.id) === $('#cs').value);
+        $('#cd').innerHTML = d ? '<p>Due: <b>' + d.months.map(mlabel).map(esc).join(', ') + '</b><br>' + esc(d.route) + ' / ' + esc(d.stop) + ' at ' + money(d.fee) + ' per month</p><div class="bar"><label>Months to pay<select id="cn">' + d.months.map((m, i) => '<option value="' + (i + 1) + '"' + (i + 1 === d.months.length ? ' selected' : '') + '>' + (i + 1) + ' (' + money(d.fee * (i + 1)) + ')</option>').join('') + '</select></label><label>Mode<select id="cm"><option>Cash</option><option>UPI</option><option>Card</option><option>Cheque</option></select></label><button id="cg" type="button">Collect and issue receipt</button></div>' : '<p class="muted">Nothing due.</p>';
+      }
+      async function drawRc() { const l = await api('GET', '/transportfees/receipts'); $('#rc').innerHTML = l.length ? '<table><tbody>' + l.slice(0, 8).map((r) => '<tr data-id="' + r.id + '" style="cursor:pointer"><td>' + esc(r.no) + '</td><td>' + esc(r.name) + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.paid_on) + '</td></tr>').join('') + '</tbody></table>' : '<p class="muted">No receipts yet.</p>'; }
+      async function receipt(id) { const r = await api('GET', '/transportfees/receipts/' + id); openModal('<div class="receipt"><h3>' + esc(me.school) + '</h3><p style="text-align:center;margin:2px 0 10px">Transport fee receipt</p><p>Receipt no: <b>' + esc(r.no) + '</b> &nbsp; Date: ' + esc(r.paid_on) + '</p><p>Student: <b>' + esc(r.name) + '</b> (' + esc(r.code) + '), Class ' + esc(r.class) + '</p><p>Route / stop: ' + esc(r.route || '') + '</p><p>Months: ' + (r.months || []).map(mlabel).map(esc).join(', ') + '</p><p>Amount: <b>' + money(r.amount) + '</b> by ' + esc(r.mode) + '</p></div><p><button type="button" onclick="window.print()">Print</button></p>'); }
+      const refresh = () => Promise.all([drawSum(), drawRiders(), drawDues(), drawRc()]);
+      $('#ac').addEventListener('change', fillStu); $('#ar').addEventListener('change', fillStops); $('#cs').addEventListener('change', drawCollect);
+      $('#ab').addEventListener('click', async () => { await api('PUT', '/transportfees/riders', { student_id: $('#as').value, route_id: $('#ar').value, stop_id: $('#ap').value, start_month: $('#am').value + '-01' }); toast('Student assigned'); refresh(); });
+      el.addEventListener('click', async (e) => {
+        const b = e.target.closest('button'), tr = e.target.closest('#rc tr');
+        if (tr && !b) return receipt(tr.dataset.id);
+        if (!b) return;
+        if (b.id === 'cg') { const r = await api('POST', '/transportfees/collect', { student_id: $('#cs').value, count: $('#cn').value, mode: $('#cm').value }); toast('Fee collected'); await refresh(); receipt(r.id); }
+        else if (b.classList.contains('rm')) { if (!confirm('Remove this student from transport? Past receipts stay.')) return; await api('DELETE', '/transportfees/riders/' + b.closest('tr').dataset.id); refresh(); }
+        else if (b.classList.contains('ss')) { await api('PUT', '/transportfees/routes/' + b.dataset.r, { seats: el.querySelector('.seat[data-r="' + b.dataset.r + '"]').value }); toast('Seats saved'); drawSum(); }
+        else if (b.classList.contains('su')) { const r = b.closest('tr'); await api('PUT', '/transportfees/stops/' + r.dataset.s, { name: r.querySelector('.sn').value, monthly_fee: r.querySelector('.sf').value }); toast('Stop saved'); refresh(); drawRoutes(); }
+        else if (b.classList.contains('sd')) { if (!confirm('Delete this stop?')) return; await api('DELETE', '/transportfees/stops/' + b.closest('tr').dataset.s); drawRoutes(); }
+        else if (b.classList.contains('na')) { const r = b.dataset.r; await api('POST', '/transportfees/stops', { route_id: r, name: el.querySelector('.nn[data-r="' + r + '"]').value, monthly_fee: el.querySelector('.nf[data-r="' + r + '"]').value }); toast('Stop added'); drawRoutes(); }
+      });
+      await fillStu(); await drawRoutes(); refresh();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'routesheets', label: 'Route sheets', roles: 'a', group: 'Facilities', feature: 'transport',
+    view: async (el, { api, esc, hint, $ }) => {
+      el.innerHTML = '<h1>Route sheets</h1>' + hint('<b>What this is for:</b> a printable list for each bus, stop by stop, with the guardian mobile number. Give one copy to the driver.') + '<div class="panel t2noprint"><div class="bar"><label>Route<select id="r"></select></label><button id="p" type="button">Print</button></div></div><div id="o"></div>';
+      const routes = await api('GET', '/transportfees/routes'); $('#r').innerHTML = routes.map((r) => '<option value="' + r.id + '">' + esc(r.name) + '</option>').join('');
+      async function draw() {
+        if (!$('#r').value) { $('#o').innerHTML = '<p class="muted">No routes yet.</p>'; return; }
+        const d = await api('GET', '/routesheets/' + $('#r').value), n = d.stops.reduce((a, s) => a + s.students.length, 0);
+        $('#o').innerHTML = '<div class="panel t2sheet"><h2>' + esc(d.route.name) + '</h2><p>Bus <b>' + esc(d.route.bus || '-') + '</b> | Driver <b>' + esc((d.driver && d.driver.name) || d.route.driver || '-') + '</b> ' + esc((d.driver && d.driver.phone) || '') + ' | Students <b>' + n + '</b>' + (d.route.seats ? ' of ' + d.route.seats + ' seats' : '') + '</p>' +
+          (d.stops.length ? d.stops.map((s, i) => '<h3>' + (i + 1) + '. ' + esc(s.name) + ' (' + s.students.length + ')</h3>' + (s.students.length ? '<table><thead><tr><th>Student</th><th>Class</th><th>Guardian</th><th>Mobile</th></tr></thead><tbody>' + s.students.map((x) => '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.class) + '</td><td>' + esc(x.guardian) + '</td><td>' + esc(x.mobile) + '</td></tr>').join('') + '</tbody></table>' : '<p class="muted">No students at this stop.</p>')).join('') : '<p class="muted">No stops set. Add them under Transport fees.</p>') + '</div>';
+      }
+      $('#r').addEventListener('change', draw); $('#p').addEventListener('click', () => window.print()); draw();
+    } });
+
+  window.SCHOOL_PLUGINS.push({ id: 'vehicles', label: 'Vehicle compliance', roles: 'a', group: 'Facilities', feature: 'transport',
+    view: async (el, { api, esc, toast, table, hint, money, $ }) => {
+      el.innerHTML = '<h1>Vehicle compliance</h1>' + hint('<b>What this is for:</b> keep bus papers (insurance, fitness, permit, pollution, tax), driver licences, services and fuel in one place. Red means expired or within 7 days, amber means within 30 days.') +
+        '<div class="panel"><h2>Expiring in 30 days</h2><div id="ex"></div></div><div id="bx"></div>' +
+        '<div class="grid2"><div class="panel"><h2>Add or renew a document</h2><div class="bar"><label>Bus<select id="db"></select></label><label>Document<select id="dk"></select></label></div><div class="bar"><label>Number<input id="dn" maxlength="60"></label><label>Expires on<input id="dx" type="date"></label><button id="da" type="button">Save</button></div></div>' +
+        '<div class="panel"><h2>Driver licences</h2><div id="lc"></div></div></div>' +
+        '<div class="grid2"><div class="panel"><h2>Log a service</h2><div class="bar"><label>Bus<select id="sb"></select></label><label>Date<input id="sd" type="date"></label></div><div class="bar"><label>Work done<input id="sw" maxlength="200" style="width:220px"></label><label>Cost Rs<input id="sc" type="number" min="0" style="width:90px"></label><label>Next due<input id="sn" type="date"></label><button id="sa" type="button">Add</button></div></div>' +
+        '<div class="panel"><h2>Log fuel</h2><div class="bar"><label>Bus<select id="fb"></select></label><label>Date<input id="fd" type="date"></label><label>Litres<input id="fl" type="number" min="1" step="0.1" style="width:80px"></label></div><div class="bar"><label>Cost Rs<input id="fc" type="number" min="0" style="width:90px"></label><label>Odometer km<input id="fo" type="number" min="0" style="width:100px"></label><button id="fa" type="button">Add</button></div></div></div>' +
+        '<div class="panel"><h2>Service history</h2><div id="sv"></div></div><div class="panel"><h2>Fuel log and mileage</h2><div id="fu"></div></div>';
+      const today = new Date().toISOString().slice(0, 10); ['sd', 'fd'].forEach((i) => ($('#' + i).value = today));
+      let D;
+      async function draw() {
+        D = await api('GET', '/vehicles/overview');
+        const bn = (id) => { const b = D.buses.find((x) => x.id === id); return b ? esc(b.bus || b.name) : ''; };
+        const bo = D.buses.map((b) => '<option value="' + b.id + '">' + esc((b.bus || '') + ' - ' + b.name) + '</option>').join('');
+        ['db', 'sb', 'fb'].forEach((i) => { const v = $('#' + i).value; $('#' + i).innerHTML = bo; if (v) $('#' + i).value = v; });
+        $('#dk').innerHTML = D.kinds.map((k) => '<option>' + k + '</option>').join('');
+        $('#ex').innerHTML = D.expiring.length ? table(['Item', 'Date', 'Status'], D.expiring.map((x) => '<tr><td>' + esc(x.what) + '</td><td>' + esc(x.on) + '</td><td>' + badge(x.days, '') + '</td></tr>')) : '<p><span class="tag ok">Nothing expires in the next 30 days</span></p>';
+        $('#bx').innerHTML = '<div class="panel"><h2>Documents by bus</h2>' + table(['Bus'].concat(D.kinds), D.buses.map((b) => '<tr><td>' + esc((b.bus || '') + ' ' + b.name) + '</td>' + D.kinds.map((k) => { const d = D.docs.find((x) => x.route_id === b.id && x.kind === k); return '<td>' + (d ? badge(d.days, esc(d.expires_on)) + ' <button class="sec dd" data-id="' + d.id + '" type="button">x</button>' : '<span class="muted">missing</span>') + '</td>'; }).join('') + '</tr>')) + '</div>';
+        $('#lc').innerHTML = table(['Driver', 'Licence', 'Expires', ''], D.licences.map((d) => '<tr><td>' + esc(d.name) + '</td><td>' + esc(d.licence || '-') + '</td><td>' + (d.expires_on ? badge(d.days, esc(d.expires_on)) : '<span class="muted">not set</span>') + '</td><td><input type="date" class="lx" data-id="' + d.id + '" value="' + esc(d.expires_on || '') + '"> <button class="sec ls" data-id="' + d.id + '" type="button">Save</button></td></tr>'));
+        $('#sv').innerHTML = D.service.length ? table(['Bus', 'Date', 'Work', 'Cost', 'Next due', ''], D.service.map((s) => '<tr><td>' + bn(s.route_id) + '</td><td>' + esc(s.on_date) + '</td><td>' + esc(s.work) + '</td><td>' + money(s.cost) + '</td><td>' + (s.next_due ? badge(s.days, esc(s.next_due)) : '-') + '</td><td><button class="sec sx" data-id="' + s.id + '" type="button">Delete</button></td></tr>')) : '<p class="muted">No services logged.</p>';
+        $('#fu').innerHTML = D.fuel.length ? table(['Bus', 'Date', 'Litres', 'Cost', 'Odometer', 'Km since last fill', 'Km per litre', ''], D.fuel.map((f) => '<tr><td>' + bn(f.route_id) + '</td><td>' + esc(f.on_date) + '</td><td>' + f.litres + '</td><td>' + money(f.cost) + '</td><td>' + f.odometer + '</td><td>' + (f.km == null ? '-' : f.km) + '</td><td>' + (f.kmpl == null ? '-' : '<b>' + f.kmpl + '</b>') + '</td><td><button class="sec fx" data-id="' + f.id + '" type="button">Delete</button></td></tr>')) : '<p class="muted">No fuel logged.</p>';
+      }
+      const go = (fn) => async () => { await fn(); draw(); };
+      $('#da').addEventListener('click', go(async () => { await api('PUT', '/vehicles/docs', { route_id: $('#db').value, kind: $('#dk').value, number: $('#dn').value, expires_on: $('#dx').value }); toast('Saved'); }));
+      $('#sa').addEventListener('click', go(async () => { await api('POST', '/vehicles/service', { route_id: $('#sb').value, on_date: $('#sd').value, work: $('#sw').value, cost: $('#sc').value, next_due: $('#sn').value }); toast('Service logged'); $('#sw').value = ''; }));
+      $('#fa').addEventListener('click', go(async () => { await api('POST', '/vehicles/fuel', { route_id: $('#fb').value, on_date: $('#fd').value, litres: $('#fl').value, cost: $('#fc').value, odometer: $('#fo').value }); toast('Fuel logged'); }));
+      el.addEventListener('click', async (e) => {
+        const b = e.target.closest('button'); if (!b || !b.dataset.id) return; const id = b.dataset.id;
+        if (b.classList.contains('dd')) { if (!confirm('Remove this document record?')) return; await api('DELETE', '/vehicles/docs/' + id); }
+        else if (b.classList.contains('sx')) { if (!confirm('Delete this service entry?')) return; await api('DELETE', '/vehicles/service/' + id); }
+        else if (b.classList.contains('fx')) { if (!confirm('Delete this fuel entry?')) return; await api('DELETE', '/vehicles/fuel/' + id); }
+        else if (b.classList.contains('ls')) { await api('PUT', '/vehicles/licence/' + id, { expires_on: el.querySelector('.lx[data-id="' + id + '"]').value }); toast('Licence saved'); }
+        else return;
+        draw();
+      });
+      draw();
     } });
 })();
 

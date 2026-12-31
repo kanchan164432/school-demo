@@ -4,7 +4,7 @@
   var CK = 'demo.cookies', jarData = {};
   try { jarData = JSON.parse(sessionStorage.getItem(CK) || '{}'); } catch (e) {}
   var jar = { get: function () { return jarData; }, set: function (k, v) { jarData[k] = v; sessionStorage.setItem(CK, JSON.stringify(jarData)); }, clear: function (k) { delete jarData[k]; sessionStorage.setItem(CK, JSON.stringify(jarData)); } };
-  var BUILD = 'bmyc226ge', DB = 'school-demo-' + BUILD, engine = null, resolveReady, ready = new Promise(function (r) { resolveReady = r; });
+  var BUILD = 'bmyc2bdkc', DB = 'school-demo-' + BUILD, engine = null, resolveReady, ready = new Promise(function (r) { resolveReady = r; });
   var status = document.createElement('div');
   status.id = 'demo-loading';
   status.style.cssText = 'position:fixed;inset:0;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:16px system-ui;z-index:9999;text-align:center;padding:20px';
